@@ -1,0 +1,30 @@
+{
+  "name": "neuvieme-source",
+  "version": "1.0.0",
+  "description": "La Neuvième Source — jeu d’enquête coopératif connecté (dossier imprimable + application multijoueur)",
+  "scripts": {
+    "build": "node src/build/build.mjs",
+    "print": "node src/build/print.mjs",
+    "validate": "node src/build/build.mjs && node src/build/validate.mjs",
+    "test": "node src/build/build.mjs && node --test --test-concurrency=1 tests/e2e.test.mjs",
+    "serve": "node src/build/serve.mjs 8080",
+    "release": "node src/build/validate.mjs && node src/build/build.mjs && node src/build/print.mjs && node src/build/check-print.mjs",
+    "export-text": "node src/build/export-text.mjs"
+  },
+  "author": "",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@fontsource/caveat": "^5.3.1",
+    "@fontsource/courier-prime": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/libre-baskerville": "^5.3.1",
+    "@fontsource/oswald": "^5.3.1",
+    "@fontsource/special-elite": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "jsqr": "^1.4.0",
+    "pngjs": "^7.0.0",
+    "qrcode": "^1.5.4"
+  },
+  "type": "module",
+  "private": true
+}
