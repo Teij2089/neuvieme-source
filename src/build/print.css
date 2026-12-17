@@ -1,0 +1,105 @@
+/* ===== Impression A4 ===== */
+@page { size: A4; margin: 13mm 13mm 15mm 13mm; }
+html { font-size: 10.5pt; }
+body { margin: 0; font-family: 'Inter', sans-serif; color: #111; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { break-after: page; }
+.page:last-child { break-after: auto; }
+.sheet { box-shadow: none; border-color: #999; }
+.piece { break-inside: auto; }
+.grid tr, .kv tr, .form-grid tr, .plate, .frame, .qa p, .ticket { break-inside: avoid; }
+h2, h3, h4 { break-after: avoid; }
+.cols { columns: 2; }
+.plates { grid-template-columns: 1fr 1fr; }
+.plates .plate:first-child { grid-column: 1 / -1; }
+.plates:has(.plate:nth-child(4)) .plate:first-child { grid-column: auto; }
+.plate .ill svg { max-height: 82mm; }
+.frames { grid-template-columns: 1fr 1fr; }
+.map .ill svg, .ill.map svg { max-height: 128mm; }
+.type-cctv .frame .ill svg { max-height: 60mm; }
+.press-photo .ill svg { max-height: 70mm; }
+
+/* Bandeau de pièce */
+.band { display: grid; grid-template-columns: 22mm 1fr auto; gap: 4mm; align-items: center; border: 1.5pt solid #111; padding: 2.5mm 3mm; margin-bottom: 4mm; break-inside: avoid; }
+.band-env { font-size: 7pt; text-transform: uppercase; letter-spacing: .08em; }
+.band-id { font-family: 'Oswald'; font-size: 22pt; font-weight: 600; line-height: 1; }
+.band-title { font-family: 'Oswald'; font-size: 13pt; line-height: 1.15; }
+.band-sup { font-size: 8pt; color: #333; }
+.band-prof { font-size: 8.5pt; margin-top: 1mm; }
+.picon { font-size: 11pt; }
+.duo { border: .6pt solid #111; padding: 0 1.2mm; border-radius: 2pt; }
+.qr { width: var(--qs); text-align: center; }
+.qr svg { width: var(--qs); height: var(--qs); display: block; }
+.qr-code { font-family: 'Courier Prime', monospace; font-size: 8pt; margin-top: 1mm; white-space: nowrap; }
+
+/* Couvertures */
+.cover { height: 238mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; border: 3pt double #111; padding: 10mm; gap: 6mm; }
+.cv-top { font-family: 'Oswald'; letter-spacing: .2em; text-transform: uppercase; font-size: 11pt; }
+.cv-env { font-family: 'Oswald'; font-size: 44pt; font-weight: 600; letter-spacing: .08em; }
+.cv-act { font-family: 'Libre Baskerville'; font-style: italic; font-size: 18pt; }
+.cv-warn { font-family: 'Special Elite'; font-size: 26pt; border: 3pt solid #111; padding: 4mm 8mm; transform: rotate(-3deg); }
+.cv-warn small { font-size: 13pt; }
+.cv-list { font-family: 'Courier Prime'; font-size: 10pt; max-width: 140mm; }
+.cv-legend { display: flex; gap: 8mm; font-size: 11pt; }
+.truth { font-size: 13pt; border: 1pt solid #111; padding: 3mm 6mm; }
+.startbox { display: flex; gap: 6mm; align-items: center; border: 1.5pt solid #111; padding: 5mm; margin-top: 6mm; break-inside: avoid; }
+.startbox h3 { font-family: 'Oswald'; margin: 0 0 2mm; font-size: 14pt; }
+
+/* Plis scellés */
+.sealed { border: 2pt dashed #111; padding: 4mm; }
+.sealed-h { font-family: 'Oswald'; font-size: 12pt; letter-spacing: .04em; border-bottom: 1pt solid #111; margin-bottom: 2mm; padding-bottom: 1mm; }
+
+/* Livret de règles */
+.rules { font-size: 9.2pt; line-height: 1.38; }
+.rules h3 { font-family: 'Oswald'; font-size: 12pt; letter-spacing: .05em; margin: 3mm 0 1mm; border-bottom: 1pt solid #111; }
+.rules p { margin: 1.2mm 0; }
+.rules ul, .rules ol { margin: 1mm 0; padding-left: 5mm; }
+.rules li { margin: .6mm 0; }
+.r-title { text-align: center; border-bottom: 3pt double #111; padding-bottom: 2mm; margin-bottom: 3mm; }
+.r-big { font-family: 'Oswald'; font-size: 30pt; font-weight: 600; letter-spacing: .18em; }
+.r-hook { font-family: 'Libre Baskerville'; font-size: 9.5pt; }
+.r-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; }
+.tip { border-left: 2.5pt solid #111; padding-left: 3mm; font-style: italic; }
+.rules .grid { font-size: 8.5pt; }
+
+/* Matériel */
+.mat-h { font-family: 'Oswald'; font-size: 15pt; margin: 0 0 3mm; }
+.cutgrid { display: grid; gap: 0; }
+.cut { border: 1pt dashed #444; padding: 4mm; break-inside: avoid; position: relative; }
+.cutgrid.sus { grid-template-columns: 1fr 1fr; }
+.card-sus { display: grid; grid-template-columns: 30mm 1fr; grid-template-rows: auto auto; gap: 3mm; min-height: 115mm; }
+.card-sus .cs-ph svg { width: 30mm; height: auto; }
+.card-sus .qr { grid-column: 1; }
+.cs-code { font-family: 'Oswald'; font-size: 9pt; }
+.cs-name { font-family: 'Oswald'; font-size: 15pt; font-weight: 600; line-height: 1.1; }
+.cs-role { font-size: 8.5pt; font-style: italic; margin: 1mm 0; }
+.card-sus p { font-size: 8.8pt; }
+.cutgrid.prof { grid-template-columns: 1fr 1fr; }
+.card-prof { min-height: 60mm; }
+.cp-icon { font-size: 28pt; line-height: 1; }
+.cp-name { font-family: 'Oswald'; font-size: 16pt; }
+.cutgrid.scr { grid-template-columns: repeat(4, 1fr); margin-bottom: 6mm; }
+.card-scr { display: flex; flex-direction: column; align-items: center; gap: 2mm; text-align: center; }
+.scr-l { font-family: 'Oswald'; font-size: 10pt; }
+.cutgrid.lab { grid-template-columns: 1fr 1fr; }
+.env-label { text-align: center; padding: 6mm; }
+.el-t { font-family: 'Oswald'; letter-spacing: .15em; text-transform: uppercase; }
+.el-e { font-family: 'Oswald'; font-size: 24pt; font-weight: 600; }
+.el-w { font-family: 'Special Elite'; margin-top: 2mm; }
+
+/* Livret de solution */
+.sol-page h1 { font-family: 'Oswald'; font-size: 18pt; margin: 0 0 3mm; border-bottom: 2pt solid #111; }
+.sol-page h2 { font-family: 'Oswald'; font-size: 12pt; margin: 4mm 0 1mm; }
+.sol-page p, .sol-page li { font-size: 9.5pt; line-height: 1.4; }
+.sol-page .grid { font-size: 8.4pt; }
+.lead { font-family: 'Libre Baskerville'; font-size: 10.5pt !important; }
+.nw { white-space: nowrap; }
+.epi-print p { font-family: 'Libre Baskerville'; font-size: 10pt; line-height: 1.6; text-align: justify; }
+.access-card .btn, .mailcard .btn { display: none; }
+.ac-ico svg { width: 14mm; height: 14mm; }
+/* Compacité des pièces denses (évite qu'une ligne isolée passe à la page suivante) */
+.type-map .grid td, .type-report .grid td { padding-top: .6mm; padding-bottom: .6mm; }
+.sealed .sealed-transcript { font-size: 7.6pt; line-height: 1.3; padding: 3mm 4mm; }
+.sealed .sealed-transcript h4 { margin: 1.6mm 0 .6mm; }
+.sealed .sealed-transcript ul { margin: 0; padding-left: 4mm; }
+.sealed .sealed-transcript p { margin: .6mm 0; }
+.band-prof .dist { color: #333; }

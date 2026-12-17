@@ -1,4 +1,5 @@
 // Illustrations vectorielles générées (aucune image externe). Lisibles en niveaux de gris.
+import { LICORNE } from './illus-licorne.mjs';
 
 function rng(seed) {
   let s = seed >>> 0;
@@ -241,7 +242,7 @@ export function portrait(p = {}, name = '') {
   </svg>`;
 }
 
-const ILL = { pool, prints, hatch, thermesplan, facade, oldphoto, wall, lifeguard, parking, poster, concert };
+const ILL = { pool, prints, hatch, thermesplan, facade, oldphoto, wall, lifeguard, parking, poster, concert, ...LICORNE };
 export const ILLUSTRATIONS = Object.keys(ILL);
 export function illustration(id, params = {}) {
   if (id === 'cctv') return cctv(params);

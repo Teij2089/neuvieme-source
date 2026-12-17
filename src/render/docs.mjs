@@ -4,7 +4,7 @@ import { illustration, cctv } from './illustrations.mjs';
 
 const P = (arr) => (arr || []).map((p) => `<p>${rich(p)}</p>`).join('');
 const KV = (rows, cls = 'kv') => `<table class="${cls}">${(rows || []).map(([k, v]) => `<tr><th scope="row">${rich(k)}</th><td>${rich(v)}</td></tr>`).join('')}</table>`;
-const TABLE = (cols, rows, cls = 'grid') => `<table class="${cls}"><thead><tr>${cols.map((c) => `<th scope="col">${rich(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${rich(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const TABLE = (cols, rows, cls = 'grid') => `<table class="${cls}"><thead><tr>${cols.map((c) => `<th scope="col">${rich(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td${/^\s*\d{1,2}[:h]\d{2}(:\d{2})?\s*$/.test(String(c)) ? ' class="nw"' : ''}>${rich(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
 function head(piece, opts = {}) {
   return `<header class="pc-head"><span class="pc-id">${esc(piece.id)}</span><span class="pc-title">${rich(piece.title)}</span>${opts.profile ? `<span class="pc-prof" title="Profil ${esc(opts.profile.name)}">${esc(opts.profile.icon)} ${esc(opts.profile.name)}</span>` : ''}</header>`;
@@ -146,7 +146,7 @@ const renderers = {
     </div>`;
   },
   phone(c) {
-    return `<div class="sheet access-card"><div class="ac-ico" aria-hidden="true"><svg viewBox="0 0 40 30" width="72" height="54"><rect x="1" y="1" width="38" height="28" rx="3" fill="none" stroke="#111" stroke-width="2"/><rect x="4" y="4" width="32" height="22" fill="#ddd"/></svg></div><h3>Scellé numérique</h3><p>${rich(c.ref)}</p><p>Ouvrez l’écran <b>Tablette</b> de l’application (QR ci-contre, ou code <b>TABLETTE</b>). Un code à 4 chiffres est requis.</p><a class="btn" href="#/tablet">Ouvrir la tablette</a></div>`;
+    return `<div class="sheet access-card"><div class="ac-ico" aria-hidden="true"><svg viewBox="0 0 40 30" width="72" height="54"><rect x="1" y="1" width="38" height="28" rx="3" fill="none" stroke="#111" stroke-width="2"/><rect x="4" y="4" width="32" height="22" fill="#ddd"/></svg></div><h3>Scellé numérique</h3><p>${rich(c.ref)}</p><p>Ouvrez l’écran <b>${esc(c.screenName || 'Tablette')}</b> de l’application (QR ci-contre, ou code <b>${esc(c.code || 'TABLETTE')}</b>). Un code à 4 chiffres est requis.</p><a class="btn" href="#/tablet">Ouvrir ${esc(c.openLabel || 'la tablette')}</a></div>`;
   },
   mail(c) {
     return `<div class="sheet access-card"><div class="ac-ico" aria-hidden="true"><svg viewBox="0 0 40 30" width="72" height="54"><rect x="1" y="4" width="38" height="24" fill="none" stroke="#111" stroke-width="2"/><path d="M1,4 L20,18 L39,4" fill="none" stroke="#111" stroke-width="2"/></svg></div><h3>Messagerie de la victime</h3><p>${rich(c.ref)}</p><p>Ouvrez l’écran <b>Messagerie</b> de l’application (code <b>MAIL</b>). Mot de passe requis.</p><a class="btn" href="#/mail">Ouvrir la messagerie</a></div>`;
@@ -180,21 +180,23 @@ export function renderPiece(piece, opts = {}) {
 }
 
 // Transcriptions « pli scellé » pour le papier (tablette et messagerie)
-export function renderPhoneTranscript(tab) {
+export function renderPhoneTranscript(tab, ui = {}) {
+  ui = ui || {};
   return `<div class="sheet typed sealed-transcript">
-    <h3 class="doc-title">Transcription de la tablette de la victime</h3>
+    <h3 class="doc-title">Transcription : ${esc((ui.device || 'Tablette de la victime').toLowerCase())}</h3>
     <p class="small">Contenu tel qu’il apparaît une fois l’appareil déverrouillé. Messages et appels sont synchronisés avec son téléphone (${esc(tab.number)}).</p>
     <h4>Messages</h4>${tab.threads.map((t) => `<p><b>${rich(t.with)}</b> (${esc(t.number)})</p><ul>${t.msgs.map((m) => `<li>${m[0] === 'out' ? '→ envoyé' : '← reçu'} ${esc(m[1])} : « ${rich(m[2])} »</li>`).join('')}</ul>`).join('')}
     <h4>Journal d’appels</h4><ul>${tab.calls.map((c) => `<li>${esc(c[0])} — ${esc(c[1])} — ${rich(c[2])} — ${esc(c[3])}</li>`).join('')}</ul>
     <h4>Photos</h4><ul>${tab.photos.map((p) => `<li>${rich(p.caption)}</li>`).join('')}</ul>
     <h4>Notes</h4><ul>${tab.notes.map((n) => `<li><b>${rich(n.title)}</b> — ${rich(n.body).replace(/\n/g, ' / ')}</li>`).join('')}</ul>
     <h4>Localisation</h4><ul>${tab.map.map((m) => `<li>${esc(m[0])} — ${rich(m[1])}</li>`).join('')}</ul>
-    <h4>Santé (montre synchronisée)</h4><ul>${tab.health.rows.map((r) => `<li>${r.map(esc).join(' — ')}</li>`).join('')}</ul><p class="small">${rich(tab.health.note)}</p>
+    <h4>${esc(ui.healthTitle || 'Santé (montre synchronisée)')}</h4><ul>${tab.health.rows.map((r) => `<li>${r.map(esc).join(' — ')}</li>`).join('')}</ul><p class="small">${rich(tab.health.note)}</p>
   </div>`;
 }
 
-export function renderMailTranscript(mails) {
-  return `<div class="sheet typed sealed-transcript"><h3 class="doc-title">Transcription de la messagerie de la victime</h3>
+export function renderMailTranscript(mails, ui = {}) {
+  ui = ui || {};
+  return `<div class="sheet typed sealed-transcript"><h3 class="doc-title">Transcription : ${esc((ui.mail || 'Messagerie de la victime').toLowerCase())}</h3>
   ${mails.map((m) => `<div class="mail-print"><div class="small"><b>${esc(m.box)}</b> — <b>De :</b> ${rich(m.from)} — <b>À :</b> ${rich(m.to)} — ${esc(m.date)}</div><div><b>Objet :</b> ${rich(m.subject)}</div>${m.body.split('\n\n').map((x) => `<p>${rich(x).replace(/\n/g, '<br>')}</p>`).join('')}</div>`).join('')}</div>`;
 }
 

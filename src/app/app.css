@@ -230,3 +230,33 @@ table.grid.dark td, table.grid.dark th { border-bottom: 1px solid #333; padding:
 .paper-wrap .sheet { overflow-x: auto; }
 .paper-wrap table { overflow-wrap: normal; word-break: normal; font-size: .82em; }
 .paper-wrap td, .paper-wrap th { hyphens: manual; min-width: 2.6em; }
+/* Navigation entre pièces : barre collante au-dessus des onglets, présente sur toutes les vues de pièce */
+.pnav { position: sticky; bottom: calc(60px + var(--safe-b)); z-index: 15; display: grid; grid-template-columns: 1fr auto 1fr; gap: .5rem; align-items: center; margin: 1rem -.4rem 0; padding: .5rem; background: #111318ee; border: 1px solid var(--line); border-radius: var(--r); backdrop-filter: blur(6px); }
+.pnav .btn { margin: 0; justify-content: center; }
+.pnav .pn-next { justify-self: end; }
+.pnav .pn-list { font-variant-numeric: tabular-nums; }
+body:has(.pnav) .toast { bottom: calc(10rem + var(--safe-b)); }
+
+/* Légendes des fils : au premier plan, fond clair contrasté, toujours lisibles et modifiables */
+.board .lklayer { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+.board .lklabel { position: absolute; pointer-events: auto; max-width: 160px; padding: .18rem .5rem; border: 2px solid #d33d2f; border-radius: 6px; background: #fff7d6; color: #1b1208; font: 700 13px/1.25 'Inter', system-ui, sans-serif; text-align: center; box-shadow: 0 3px 8px #000a; cursor: pointer; overflow-wrap: anywhere; }
+.board .lklabel:focus-visible { outline: 3px solid var(--acc); }
+.node { z-index: 2; }
+.board svg.links { z-index: 1; }
+.linklist { list-style: none; padding: 0; margin: 0; }
+.linklist li { display: flex; align-items: center; gap: .3rem; padding: .35rem 0; border-bottom: 1px solid var(--line); }
+.linklist .grow { flex: 1; }
+.linklist .lkt { display: inline-block; margin-left: .3rem; padding: 0 .35rem; background: #fff7d6; color: #1b1208; border-radius: 4px; font-weight: 600; }
+.linklist .btn { min-height: 40px; padding: .3rem .7rem; }
+/* Bandeau de reconnexion */
+.netbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: .7rem; max-width: 760px; margin: 0 auto; padding: .6rem 1rem; background: #3b2a0c; color: #ffe7b5; border-bottom: 2px solid var(--acc); font-size: .9rem; line-height: 1.35; }
+.netbar[hidden] { display: none; }
+.netbar .grow { flex: 1; }
+.netbar .btn { min-height: 38px; padding: .3rem .8rem; }
+.netbar .spin { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 3px solid #ffe7b544; border-top-color: #ffe7b5; animation: nsspin 1s linear infinite; }
+@keyframes nsspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .netbar .spin { animation: none; } }
+/* Choix de l'enquête (accueil) */
+.episodes { margin-top: 2rem; text-align: left; }
+.episodes h2 { font-size: 1.1rem; }
+.episodes .item.current { opacity: .75; }
