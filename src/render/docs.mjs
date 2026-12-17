@@ -4,7 +4,7 @@ import { illustration, cctv } from './illustrations.mjs';
 
 const P = (arr) => (arr || []).map((p) => `<p>${rich(p)}</p>`).join('');
 const KV = (rows, cls = 'kv') => `<table class="${cls}">${(rows || []).map(([k, v]) => `<tr><th scope="row">${rich(k)}</th><td>${rich(v)}</td></tr>`).join('')}</table>`;
-const TABLE = (cols, rows, cls = 'grid') => `<table class="${cls}"><thead><tr>${cols.map((c) => `<th scope="col">${rich(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${rich(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const TABLE = (cols, rows, cls = 'grid') => `<table class="${cls}"><thead><tr>${cols.map((c) => `<th scope="col">${rich(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td${/^\s*\d{1,2}[:h]\d{2}(:\d{2})?\s*$/.test(String(c)) ? ' class="nw"' : ''}>${rich(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
 function head(piece, opts = {}) {
   return `<header class="pc-head"><span class="pc-id">${esc(piece.id)}</span><span class="pc-title">${rich(piece.title)}</span>${opts.profile ? `<span class="pc-prof" title="Profil ${esc(opts.profile.name)}">${esc(opts.profile.icon)} ${esc(opts.profile.name)}</span>` : ''}</header>`;

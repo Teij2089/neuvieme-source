@@ -47,6 +47,7 @@ strong { font-weight: 700; }
 .grid thead th { background: #e4e1d8; font-weight: 700; }
 .grid.mono, .grid.reg { font-family: 'Courier Prime', monospace; }
 .grid .num, .inv .num { text-align: right; white-space: nowrap; }
+td.nw { white-space: nowrap; }
 .notes { padding-left: 1.1rem; font-size: .86rem; }
 .notes li { margin: .25rem 0; }
 

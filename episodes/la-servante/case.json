@@ -1,0 +1,5405 @@
+{
+ "meta": {
+  "title": "La Servante",
+  "subtitle": "Une enquête au Théâtre de la Licorne",
+  "tagline": "Dans chaque théâtre, une lampe veille toute la nuit sur la scène vide. Cette nuit-là, quelqu’un l’a éteinte.",
+  "version": "1.0.0",
+  "players": "1 à 4 enquêteurs",
+  "duration": "3 h 30 à 4 h 30",
+  "age": "14 ans et +",
+  "salt": "VALMAURE-1872-LS",
+  "truthCode": "RIDEAU-DE-NEIGE",
+  "setting": "Valmaure, ville fictive de la vallée de l’Orbe. Théâtre de la Licorne, nuit de première du samedi 21 au dimanche 22 novembre 2026.",
+  "playerRole": "Vous appartenez à la police judiciaire, antenne de Montverne, saisie le dimanche 22 novembre 2026 à 9 h par le parquet pour reprendre les constatations du commissariat de Valmaure.",
+  "disclaimer": "Tous les personnages, lieux, théâtres, entreprises et numéros de téléphone de ce jeu sont fictifs. Les numéros utilisés appartiennent aux plages réservées à la fiction.",
+  "secrets": [
+   "VIDAL1987",
+   "déposé sous son nom",
+   "arbogast_confession",
+   "Simon Vidal",
+   "Porte-Dauphine",
+   "SOUFFLEUR"
+  ]
+ },
+ "victim": {
+  "name": "Bertrand Lescure",
+  "age": 63,
+  "born": "14/06/1963",
+  "role": "Directeur du Théâtre de la Licorne depuis 2009, metteur en scène, ancien comédien de la troupe.",
+  "portrait": "Exigeant, charmeur, superstitieux comme un vieux machiniste. Entré à la Licorne comme jeune comédien en 1985, il en a pris la direction vingt-quatre ans plus tard. Depuis quelques jours, il répétait à qui voulait l’entendre que « ce texte a une histoire ».",
+  "discovery": "Le dimanche 22 novembre 2026 à 6 h 50, Odile Ferrand, agente d’entretien, découvre le corps de Bertrand Lescure dans le dessous de scène du Théâtre de la Licorne, sous la trappe 3 restée ouverte. Une bougie brûle encore à côté de lui. Sur le plateau, la servante, la lampe qui veille sur la scène vide, est débranchée."
+ },
+ "acts": [
+  {
+   "id": 1,
+   "title": "Acte I — La trappe 3",
+   "envelope": "Enveloppe 1",
+   "summary": "Découverte du corps sous la trappe 3. Pour le commissariat, Bertrand Lescure est tombé dans le noir après la coupure de courant. Les constatations montrent un corps déplacé et une bougie allumée à 1 h 50.",
+   "intro": "Dimanche 22 novembre, 9 h. Le Théâtre de la Licorne a joué sa plus belle première depuis vingt ans. Ce matin, son directeur est mort dans le dessous de scène, sous une trappe ouverte, à côté d’une bougie. Le commissariat de Valmaure parle d’une chute dans le noir. Le parquet de Montverne veut en être sûr.",
+   "objectives": [
+    "Prendre connaissance des pièces de l’enveloppe 1.",
+    "Déverrouiller le téléphone de la victime.",
+    "Entendre les premiers témoins et relever leurs mensonges.",
+    "Établir si Bertrand Lescure est vraiment mort à l’endroit où on l’a trouvé, et à quelle heure la bougie a été allumée."
+   ],
+   "gate": "acte2"
+  },
+  {
+   "id": 2,
+   "title": "Acte II — Les cintres",
+   "envelope": "Enveloppe 2",
+   "summary": "L’autopsie écarte la chute. L’enregistrement de la piste HF 4 date le coup à 23 h 41. Le corps est descendu par la porteuse 14, et les responsables sont revenus par la porte du quai. Le texte de la pièce n’est pas de celui qu’on croit.",
+   "intro": "Lundi 23 novembre, 8 h. L’autopsie est arrivée dans la nuit, et avec elle une clé USB : l’ingénieure du son avait laissé tourner son enregistreur. Quelque part au-dessus de la scène, quelqu’un a menti.",
+   "objectives": [
+    "Comprendre comment et quand Bertrand Lescure est mort.",
+    "Déterminer comment son corps est descendu jusqu’au dessous de scène.",
+    "Trouver par où les responsables de la mise en scène sont revenus.",
+    "Découvrir qui a vraiment écrit « Le Roi d’hiver »."
+   ],
+   "gate": "acte3"
+  },
+  {
+   "id": 3,
+   "title": "Acte III — Le cahier du souffleur",
+   "envelope": "Enveloppe 3",
+   "summary": "L’arme, la messagerie, le cahier du souffleur : vérifier chaque alibi, et désigner l’assassin et son complice.",
+   "intro": "Lundi 23 novembre, 14 h. Une gueuse ensanglantée vient d’être retrouvée dans la benne du quai. La conférence de presse que Bertrand Lescure avait prévue à 11 h n’a pas eu lieu. Vous avez jusqu’à ce soir pour dire ce qu’il voulait révéler, et qui l’en a empêché.",
+   "objectives": [
+    "Exploiter la perquisition du quai et les analyses de l’arme.",
+    "Ouvrir l’ordinateur de la victime.",
+    "Briser les alibis qui doivent l’être, confirmer les autres.",
+    "Désigner l’assassin, son complice, l’arme, le lieu, l’heure, le mobile et la mise en scène."
+   ],
+   "gate": null
+  }
+ ],
+ "profiles": [
+  {
+   "id": "terrain",
+   "name": "Terrain",
+   "icon": "▲",
+   "desc": "Lieux, plans, cintres, accès, perquisitions et photographies. Vous savez qui est passé où, et par où."
+  },
+  {
+   "id": "scientifique",
+   "name": "Scientifique",
+   "icon": "●",
+   "desc": "Corps, analyses, téléphone, enregistrements et relevés techniques. Vous savez ce que disent les preuves matérielles."
+  },
+  {
+   "id": "interrogatoire",
+   "name": "Interrogatoire",
+   "icon": "■",
+   "desc": "Auditions et témoignages. Vous savez ce que disent les gens — et ce qu’ils taisent."
+  },
+  {
+   "id": "archives",
+   "name": "Archives",
+   "icon": "◆",
+   "desc": "Registres, presse, courriers, programmes et vieux papiers. Vous savez ce que le théâtre a écrit, et oublié."
+  }
+ ],
+ "distribution": {
+  "1": {
+   "players": [
+    {
+     "id": "solo",
+     "name": "Enquêteur",
+     "desc": "Toutes les pièces du dossier."
+    }
+   ]
+  },
+  "2": {
+   "players": [
+    {
+     "id": "A",
+     "name": "Enquêteur A",
+     "desc": "Pièces marquées A : une moitié du terrain, du labo, des auditions et des archives."
+    },
+    {
+     "id": "B",
+     "name": "Enquêteur B",
+     "desc": "Pièces marquées B : l’autre moitié."
+    }
+   ]
+  },
+  "3": {
+   "players": [
+    {
+     "id": "terrain",
+     "name": "Enquêteur Terrain",
+     "desc": "Lieux, plans, cintres, perquisitions, et une partie des archives."
+    },
+    {
+     "id": "scientifique",
+     "name": "Enquêteur Scientifique",
+     "desc": "Corps, analyses, téléphone, enregistrements, et une partie des archives."
+    },
+    {
+     "id": "interrogatoire",
+     "name": "Enquêteur Interrogatoire",
+     "desc": "Auditions, témoignages, et une partie des archives."
+    }
+   ]
+  },
+  "4": {
+   "players": [
+    {
+     "id": "terrain",
+     "name": "Enquêteur Terrain",
+     "desc": "Lieux, plans, cintres, accès, perquisitions, photographies."
+    },
+    {
+     "id": "scientifique",
+     "name": "Enquêteur Scientifique",
+     "desc": "Corps, autopsie, analyses, téléphone, enregistrements."
+    },
+    {
+     "id": "interrogatoire",
+     "name": "Enquêteur Interrogatoire",
+     "desc": "Auditions et témoignages."
+    },
+    {
+     "id": "archives",
+     "name": "Enquêteur Archives",
+     "desc": "Registres, presse, courriers, programmes, contrats."
+    }
+   ]
+  }
+ },
+ "hintCosts": {
+  "levels": [
+   3,
+   6,
+   12
+  ],
+  "factor": {
+   "1": 0.5,
+   "2": 0.67,
+   "3": 0.84,
+   "4": 1
+  },
+  "freeFirstLevelSolo": true,
+  "wrongAccusationPenalty": 10
+ },
+ "candle": {
+  "length": 30,
+  "rate": 3.5,
+  "stub": 12.5,
+  "out": "06:50"
+ },
+ "places": [
+  {
+   "id": "licorne",
+   "name": "Théâtre de la Licorne",
+   "desc": "Théâtre à l’italienne de 1872, place du Marché-aux-Grains. Brûlé le 3 mars 1987, rouvert en 1989. Cage de scène de 21 m, cintres à contrepoids, dessous à 3,5 m sous le plateau."
+  },
+  {
+   "id": "cenacle",
+   "name": "Bar Le Cénacle",
+   "desc": "Bar des artistes, rue Haute, 300 m du théâtre. Ferme à 1 h."
+  },
+  {
+   "id": "moderne",
+   "name": "Bar Le Moderne",
+   "desc": "Bar musical, quai de l’Orbe, 600 m du théâtre. Ferme à 2 h."
+  },
+  {
+   "id": "liondor",
+   "name": "Hôtel du Lion d’Or",
+   "desc": "Hôtel, place de la République, 450 m du théâtre. Veilleur de nuit."
+  },
+  {
+   "id": "tanneurs",
+   "name": "12, rue des Tanneurs",
+   "desc": "Appartement de Stéphane Kerboul, 3,1 km du théâtre."
+  },
+  {
+   "id": "villa",
+   "name": "Villa Lescure",
+   "desc": "Domicile des Lescure, chemin des Clos, 2 km du théâtre."
+  },
+  {
+   "id": "peage",
+   "name": "Péage de Montverne-Nord",
+   "desc": "Barrière de péage de l’autoroute, 38 km du théâtre."
+  }
+ ],
+ "travel": [
+  {
+   "from": "licorne",
+   "to": "cenacle",
+   "km": 0.3,
+   "min": 4,
+   "mode": "à pied"
+  },
+  {
+   "from": "licorne",
+   "to": "moderne",
+   "km": 0.6,
+   "min": 7,
+   "mode": "à pied"
+  },
+  {
+   "from": "licorne",
+   "to": "liondor",
+   "km": 0.45,
+   "min": 6,
+   "mode": "à pied"
+  },
+  {
+   "from": "cenacle",
+   "to": "liondor",
+   "km": 0.3,
+   "min": 4,
+   "mode": "à pied"
+  },
+  {
+   "from": "licorne",
+   "to": "tanneurs",
+   "km": 3.1,
+   "min": 9,
+   "mode": "voiture"
+  },
+  {
+   "from": "licorne",
+   "to": "villa",
+   "km": 2,
+   "min": 6,
+   "mode": "voiture"
+  },
+  {
+   "from": "licorne",
+   "to": "peage",
+   "km": 38,
+   "min": 30,
+   "mode": "voiture"
+  },
+  {
+   "from": "foyer",
+   "to": "galerie",
+   "km": 0,
+   "min": 5,
+   "mode": "à pied, par la porte de communication et l’escalier de service"
+  },
+  {
+   "from": "regie",
+   "to": "galerie",
+   "km": 0,
+   "min": 4,
+   "mode": "à pied, par la porte de communication et l’escalier de service"
+  },
+  {
+   "from": "artistes",
+   "to": "galerie",
+   "km": 0,
+   "min": 3,
+   "mode": "à pied, par l’escalier de fer"
+  },
+  {
+   "from": "plateau",
+   "to": "galerie",
+   "km": 0,
+   "min": 3,
+   "mode": "à pied, par l’escalier de fer"
+  }
+ ],
+ "suspects": [
+  {
+   "id": "arbogast",
+   "code": "S1",
+   "name": "Gilles Arbogast",
+   "age": 63,
+   "role": "Auteur du « Roi d’hiver »",
+   "portrait": {
+    "hair": "default",
+    "shade": 0.45,
+    "glasses": true
+   },
+   "bio": "Ancien secrétaire de la troupe de la Licorne, devenu professeur de lettres à Montverne. « Le Roi d’hiver », sa première pièce, écrite « en deux hivers », est promise à une reprise parisienne et à un prix.",
+   "motive": "Bertrand Lescure savait que « Le Roi d’hiver » était l’œuvre de Simon Vidal, mort dans l’incendie de 1987, et allait le révéler le lundi 23 novembre.",
+   "alibi": "Dit être resté au foyer jusqu’à 0 h 15, puis au Cénacle, puis rentré à l’hôtel du Lion d’Or vers 1 h 15.",
+   "secret": "Il a tué Bertrand Lescure à 23 h 41 sur la galerie de chargement, puis maquillé le crime avec Raphaël Duroc entre 1 h 35 et 2 h 08.",
+   "lie": "Il affirme ne pas avoir parlé à Bertrand Lescure après le discours, puis être rentré à l’hôtel à 1 h 15.",
+   "lieReason": "Cacher son rendez-vous au gril, le meurtre et son retour au théâtre.",
+   "exclusion": "Aucune : il quitte le foyer à 23 h 18, appelle la victime à 23 h 24, entre avec le code 09 à 23 h 31, appelle Duroc à 23 h 44 ; son téléphone est au théâtre de 1 h 35 à 2 h 08 ; il rentre à l’hôtel à 2 h 20.",
+   "exclusionPieces": [],
+   "liePieces": [
+    "A11",
+    "B08",
+    "A14",
+    "C04",
+    "C05"
+   ]
+  },
+  {
+   "id": "duroc",
+   "code": "S2",
+   "name": "Raphaël Duroc",
+   "age": 52,
+   "role": "Régisseur général du théâtre",
+   "portrait": {
+    "hair": "beanie",
+    "shade": 0.55,
+    "beard": true
+   },
+   "bio": "Vingt ans de régie à la Licorne. Tient les clés, les plannings, la console lumière et le tableau électrique. Endetté depuis la faillite de sa société de location de matériel.",
+   "motive": "Gilles Arbogast lui a obtenu la régie générale de la reprise parisienne. Si la vérité éclate lundi, il n’y aura pas de reprise.",
+   "alibi": "Dit avoir été seul en régie jusqu’à la fermeture, puis au Cénacle, puis rentré chez lui à 1 h 10.",
+   "secret": "Rappelé par Arbogast à 23 h 44, il l’a aidé à descendre le corps par la porteuse 14 et à maquiller la scène, en rentrant par la porte du quai avec sa clé.",
+   "lie": "Il affirme être rentré chez lui à 1 h 10 et ne pas être revenu au théâtre.",
+   "lieReason": "Cacher sa participation à la mise en scène.",
+   "exclusion": "N’a pas porté le coup : il enregistre la console lumière en régie à 23 h 40 et à 23 h 43, à 4 min de la galerie. Mais il est le complice.",
+   "exclusionPieces": [
+    "B09",
+    "A04"
+   ],
+   "liePieces": [
+    "B07",
+    "C05",
+    "C15"
+   ]
+  },
+  {
+   "id": "claire",
+   "code": "S3",
+   "name": "Claire Lescure",
+   "age": 58,
+   "role": "Épouse de la victime",
+   "portrait": {
+    "hair": "bob",
+    "shade": 0.35
+   },
+   "bio": "Restauratrice de tableaux. Mariée à Bertrand depuis trente ans. Le couple vivait séparément depuis le printemps.",
+   "motive": "Bertrand avait demandé le divorce et menaçait de révéler sa liaison avec Stéphane Kerboul.",
+   "alibi": "Dit être rentrée directement après le discours et ne plus avoir eu de nouvelles de son mari.",
+   "secret": "Elle a pris un taxi à 23 h 33 pour rejoindre Stéphane Kerboul chez lui, rue des Tanneurs.",
+   "lie": "Elle affirme n’avoir eu aucune nouvelle de son mari après le discours.",
+   "lieReason": "Cacher sa liaison et où elle a passé la nuit.",
+   "exclusion": "À 23 h 41, elle est dans un taxi entre le théâtre (prise en charge 23 h 33) et la rue des Tanneurs (dépose 23 h 45).",
+   "exclusionPieces": [
+    "C09",
+    "C11"
+   ],
+   "liePieces": [
+    "A09",
+    "A14"
+   ]
+  },
+  {
+   "id": "ines",
+   "code": "S4",
+   "name": "Inès Varenne",
+   "age": 34,
+   "role": "Comédienne, rôle de Sélène",
+   "portrait": {
+    "hair": "long",
+    "shade": 0.3
+   },
+   "bio": "Comédienne permanente de la Licorne depuis six ans. Révélée par le rôle de Sélène, la fille du Roi.",
+   "motive": "Bertrand Lescure l’a écartée de la reprise parisienne au profit d’une actrice connue, et le lui a fait savoir par son agent.",
+   "alibi": "Dit avoir quitté le théâtre à 23 h 15 avec Malo Guérin, sans jamais y revenir.",
+   "secret": "Revenue à 23 h 22, elle a glissé une lettre de démission sous la porte du bureau de Lescure, puis est ressortie à 23 h 24.",
+   "lie": "Elle affirme n’être jamais revenue au théâtre après 23 h 15.",
+   "lieReason": "Ne pas avoir à expliquer sa lettre rageuse, écrite le soir même.",
+   "exclusion": "Elle apparaît dans le direct vidéo du Moderne, à 7 min à pied, de 23 h 32 à 23 h 58.",
+   "exclusionPieces": [
+    "C10",
+    "C16"
+   ],
+   "liePieces": [
+    "A12",
+    "A06"
+   ]
+  },
+  {
+   "id": "malo",
+   "code": "S5",
+   "name": "Malo Guérin",
+   "age": 41,
+   "role": "Machiniste-cintrier",
+   "portrait": {
+    "hair": "messy",
+    "shade": 0.5
+   },
+   "bio": "Responsable des cintres et des trappes. Connaît chaque porteuse par son numéro et chaque gueuse par son poids.",
+   "motive": "Lescure lui a adressé un avertissement après l’incident de la porteuse 14 et menaçait de le licencier.",
+   "alibi": "Dit avoir quitté le théâtre à 23 h 15 et passé la nuit au Moderne jusqu’à la fermeture.",
+   "secret": "Il a signé la feuille de contrôle de 23 h sans vérifier la porteuse 14, pressé de rejoindre le Moderne.",
+   "lie": "Il affirme n’avoir jamais eu de problème avec Bertrand Lescure.",
+   "lieReason": "Ne pas être soupçonné, la mise en scène semblant accuser sa négligence.",
+   "exclusion": "Il est dans le direct vidéo du Moderne de 23 h 32 à 23 h 58 et y paie par carte à 1 h 47, pendant la descente du corps.",
+   "exclusionPieces": [
+    "C10",
+    "C16"
+   ],
+   "liePieces": [
+    "A10",
+    "B13"
+   ]
+  },
+  {
+   "id": "kerboul",
+   "code": "S6",
+   "name": "Stéphane Kerboul",
+   "age": 61,
+   "role": "Président de l’association du théâtre",
+   "portrait": {
+    "hair": "bald",
+    "shade": 0.55,
+    "glasses": true
+   },
+   "bio": "Notable de Valmaure, ancien banquier. Préside le conseil d’administration de l’association qui gère la Licorne.",
+   "motive": "Lescure avait inscrit sa révocation à l’ordre du jour du conseil du lundi 23 novembre ; il était aussi l’amant de Claire Lescure.",
+   "alibi": "Dit être resté à la réception jusqu’à 0 h 15, puis rentré seul chez lui.",
+   "secret": "Claire Lescure l’attendait chez lui depuis 23 h 45.",
+   "lie": "Il affirme ne connaître Claire Lescure que comme l’épouse du directeur.",
+   "lieReason": "Cacher sa liaison avec la femme de la victime.",
+   "exclusion": "Il est photographié au foyer à 23 h 40 et à 23 h 42, à 5 min de la galerie.",
+   "exclusionPieces": [
+    "C08",
+    "A04"
+   ],
+   "liePieces": [
+    "B17",
+    "C09",
+    "C11"
+   ]
+  },
+  {
+   "id": "corvin",
+   "code": "S7",
+   "name": "Jean-Baptiste Corvin",
+   "age": 79,
+   "role": "Ancien souffleur, archiviste bénévole",
+   "portrait": {
+    "hair": "default",
+    "shade": 0.7,
+    "beard": true,
+    "glasses": true
+   },
+   "bio": "Souffleur de la Licorne de 1968 à 2004, il veille aujourd’hui sur les archives du théâtre. Marche avec une canne depuis une opération de la hanche.",
+   "motive": "Il reprochait à Lescure de vouloir transformer la mémoire de son ami Simon en « coup de communication ».",
+   "alibi": "Dit être resté au foyer jusqu’à la fin de la réception.",
+   "secret": "C’est lui qui a reconnu le texte et remis à Lescure son cahier du souffleur de 1987.",
+   "lie": "Il affirme n’avoir jamais lu ce texte avant les répétitions.",
+   "lieReason": "Il a peur de Gilles Arbogast et se reproche d’avoir gardé le silence trente-neuf ans.",
+   "exclusion": "Il est photographié au foyer à 23 h 40 et à 23 h 42 ; il ne peut d’ailleurs pas monter les cinq étages de l’escalier de fer.",
+   "exclusionPieces": [
+    "C08",
+    "A04"
+   ],
+   "liePieces": [
+    "B17",
+    "C03",
+    "C12"
+   ]
+  },
+  {
+   "id": "sorel",
+   "code": "S8",
+   "name": "Mathilde Sorel",
+   "age": 47,
+   "role": "Adjointe au maire, chargée de la culture",
+   "portrait": {
+    "hair": "updo",
+    "shade": 0.4
+   },
+   "bio": "Adjointe à la culture de Valmaure, en campagne pour les municipales. Représentait la ville à la première.",
+   "motive": "Lescure bloquait la vente de la parcelle du quai, que la mairie avait promise à un promoteur.",
+   "alibi": "Dit être restée à la réception jusqu’à minuit.",
+   "secret": "Elle a quitté la réception à 23 h 26 pour retrouver le promoteur à Montverne, en toute discrétion.",
+   "lie": "Elle affirme être restée à la réception jusqu’à minuit.",
+   "lieReason": "Cacher un rendez-vous compromettant en pleine campagne.",
+   "exclusion": "Partie du foyer à 23 h 26, elle passe le péage de Montverne-Nord, à 30 min de route, à 23 h 58 : venue de la galerie à 23 h 41, elle n’aurait pu y être avant 0 h 14.",
+   "exclusionPieces": [
+    "C09",
+    "A04"
+   ],
+   "liePieces": [
+    "B17",
+    "C08"
+   ]
+  }
+ ],
+ "culprit": "arbogast",
+ "accomplice": "duroc",
+ "timeline": [
+  {
+   "t": "03/03/1987 16:20",
+   "what": "Incendie du Théâtre de la Licorne pendant une répétition. Simon Vidal, 29 ans, auteur de la troupe, meurt dans les loges.",
+   "who": [],
+   "src": [
+    "A13",
+    "B10"
+   ]
+  },
+  {
+   "t": "04/03/1987",
+   "what": "Gilles Arbogast, secrétaire de la troupe, garde le manuscrit du « Roi d’hiver ». Jean-Baptiste Corvin garde son cahier du souffleur.",
+   "who": [
+    "arbogast",
+    "corvin"
+   ],
+   "src": [
+    "B10",
+    "C12"
+   ]
+  },
+  {
+   "t": "09/11 10:40",
+   "what": "Corvin écrit à Lescure : il a reconnu chaque réplique et lui apporte le cahier du souffleur.",
+   "who": [
+    "corvin"
+   ],
+   "src": [
+    "C03"
+   ]
+  },
+  {
+   "t": "12/11 18:30",
+   "what": "Incident de la porteuse 14 en répétition ; avertissement écrit à Malo Guérin le lendemain.",
+   "who": [
+    "malo"
+   ],
+   "src": [
+    "B13"
+   ]
+  },
+  {
+   "t": "19/11 21:02",
+   "what": "Lescure écrit à Arbogast : « Tu me le diras toi-même, samedi, au gril. »",
+   "who": [
+    "arbogast"
+   ],
+   "src": [
+    "C03",
+    "A14"
+   ]
+  },
+  {
+   "t": "21/11 19:15",
+   "what": "Piles neuves dans les émetteurs HF (autonomie 6 h 40).",
+   "who": [],
+   "src": [
+    "B05"
+   ]
+  },
+  {
+   "t": "21/11 19:30",
+   "what": "Lancement de l’enregistreur multipiste (timecode 00:00:00).",
+   "who": [],
+   "src": [
+    "B05",
+    "B06"
+   ]
+  },
+  {
+   "t": "21/11 23:05",
+   "what": "Discours de Lescure sur scène, micro HF 4 à la ceinture.",
+   "who": [],
+   "src": [
+    "A16"
+   ]
+  },
+  {
+   "t": "21/11 23:18",
+   "what": "Arbogast quitte le foyer par la rue.",
+   "who": [
+    "arbogast"
+   ],
+   "src": [
+    "C08"
+   ]
+  },
+  {
+   "t": "21/11 23:22",
+   "what": "Inès Varenne revient (code 04), glisse sa lettre sous la porte du bureau, ressort à 23 h 24.",
+   "who": [
+    "ines"
+   ],
+   "src": [
+    "A06",
+    "B14"
+   ]
+  },
+  {
+   "t": "21/11 23:24",
+   "what": "Arbogast appelle Lescure (1 min 10).",
+   "who": [
+    "arbogast"
+   ],
+   "src": [
+    "A14",
+    "C05"
+   ]
+  },
+  {
+   "t": "21/11 23:26",
+   "what": "Mathilde Sorel quitte la réception.",
+   "who": [
+    "sorel"
+   ],
+   "src": [
+    "C08"
+   ]
+  },
+  {
+   "t": "21/11 23:31",
+   "what": "Entrée par la porte des artistes avec le code invités 09 (Arbogast).",
+   "who": [
+    "arbogast"
+   ],
+   "src": [
+    "A06",
+    "B08"
+   ]
+  },
+  {
+   "t": "21/11 23:33",
+   "what": "Claire Lescure prend un taxi pour la rue des Tanneurs (dépose 23 h 45).",
+   "who": [
+    "claire"
+   ],
+   "src": [
+    "C09"
+   ]
+  },
+  {
+   "t": "21/11 23:38",
+   "what": "SMS de Lescure à Claire depuis l’escalier du gril ; elle répond à 23 h 40.",
+   "who": [
+    "claire"
+   ],
+   "src": [
+    "A14"
+   ]
+  },
+  {
+   "t": "21/11 23:39",
+   "what": "Lescure atteint la galerie de chargement (+5 étages).",
+   "who": [],
+   "src": [
+    "A14"
+   ]
+  },
+  {
+   "t": "21/11 23:40",
+   "what": "Duroc enregistre la console lumière en régie (puis à 23 h 43). Photos du foyer : Kerboul et Corvin (23 h 40 et 23 h 42).",
+   "who": [
+    "duroc",
+    "kerboul",
+    "corvin"
+   ],
+   "src": [
+    "B09",
+    "C08"
+   ]
+  },
+  {
+   "t": "21/11 23:41",
+   "what": "Arbogast frappe Lescure avec une gueuse sur la galerie de chargement, côté jardin (timecode 04:11:07).",
+   "who": [
+    "arbogast"
+   ],
+   "src": [
+    "B06",
+    "B01",
+    "C02"
+   ]
+  },
+  {
+   "t": "21/11 23:44",
+   "what": "Arbogast appelle Duroc (1 min 52).",
+   "who": [
+    "arbogast",
+    "duroc"
+   ],
+   "src": [
+    "C05"
+   ]
+  },
+  {
+   "t": "21/11 23:58",
+   "what": "Mathilde Sorel passe le péage de Montverne-Nord.",
+   "who": [
+    "sorel"
+   ],
+   "src": [
+    "C09"
+   ]
+  },
+  {
+   "t": "22/11 00:28",
+   "what": "Duroc arme l’alarme de la façade, puis coupe le courant général à 0 h 29.",
+   "who": [
+    "duroc"
+   ],
+   "src": [
+    "B09"
+   ]
+  },
+  {
+   "t": "22/11 00:31",
+   "what": "Arbogast et Duroc sortent par la porte des artistes.",
+   "who": [
+    "arbogast",
+    "duroc"
+   ],
+   "src": [
+    "A06",
+    "B07"
+   ]
+  },
+  {
+   "t": "22/11 00:41",
+   "what": "Arbogast et Duroc au Cénacle jusqu’à la fermeture (1 h).",
+   "who": [
+    "arbogast",
+    "duroc"
+   ],
+   "src": [
+    "C15"
+   ]
+  },
+  {
+   "t": "22/11 01:35",
+   "what": "Retour par la porte du quai (clé de Duroc) : grincement enregistré.",
+   "who": [
+    "arbogast",
+    "duroc"
+   ],
+   "src": [
+    "B06",
+    "A15"
+   ]
+  },
+  {
+   "t": "22/11 01:40",
+   "what": "Six gueuses ajoutées à la cage de la porteuse 14 ; le corps est descendu jusqu’au plateau (1 h 40 – 1 h 48), puis glissé par la trappe 3 (1 h 49).",
+   "who": [
+    "arbogast",
+    "duroc"
+   ],
+   "src": [
+    "B03",
+    "B04",
+    "A14"
+   ]
+  },
+  {
+   "t": "22/11 01:47",
+   "what": "Malo Guérin paie par carte au Moderne.",
+   "who": [
+    "malo"
+   ],
+   "src": [
+    "C10"
+   ]
+  },
+  {
+   "t": "22/11 01:50",
+   "what": "Une bougie neuve de 30 cm est allumée à côté du corps ; la servante est débranchée.",
+   "who": [
+    "arbogast",
+    "duroc"
+   ],
+   "src": [
+    "A01",
+    "A07",
+    "A08"
+   ]
+  },
+  {
+   "t": "22/11 01:55",
+   "what": "Fin de la pile de l’émetteur HF 4 (timecode 06:25:00).",
+   "who": [],
+   "src": [
+    "B05",
+    "B06"
+   ]
+  },
+  {
+   "t": "22/11 02:20",
+   "what": "Arbogast rentre au Lion d’Or, manteau couvert de poussière grise.",
+   "who": [
+    "arbogast"
+   ],
+   "src": [
+    "C04"
+   ]
+  },
+  {
+   "t": "22/11 06:50",
+   "what": "Odile Ferrand découvre le corps et souffle la bougie (il en reste 12,5 cm).",
+   "who": [],
+   "src": [
+    "A08",
+    "A01"
+   ]
+  }
+ ],
+ "pieces": [
+  {
+   "id": "A01",
+   "act": 1,
+   "profile": "terrain",
+   "duo": "A",
+   "type": "pv",
+   "title": "Procès-verbal de découverte et de constatations",
+   "support": "PV dactylographié du commissariat",
+   "content": {
+    "org": "POLICE NATIONALE — COMMISSARIAT DE VALMAURE",
+    "ref": "PV n° 2026/1874 — Procédure : découverte de cadavre",
+    "title": "PROCÈS-VERBAL DE CONSTATATIONS",
+    "meta": [
+     [
+      "Date",
+      "Dimanche 22 novembre 2026"
+     ],
+     [
+      "Rédacteur",
+      "Lieutenant Marc Tessier, OPJ"
+     ],
+     [
+      "Lieu",
+      "Théâtre de la Licorne, place du Marché-aux-Grains"
+     ]
+    ],
+    "paras": [
+     "À 6 h 52, le centre d’information et de commandement reçoit l’appel de Mme Odile FERRAND, agente d’entretien, signalant un corps dans le dessous de scène du Théâtre de la Licorne. Nous arrivons sur place à 7 h 10. Le médecin de garde, le Dr Hervé BASTIDE, requis à 7 h 12, arrive à 7 h 25.",
+     "Le théâtre est privé de courant : le tableau électrique général est sur la position « coupé ». Seuls les blocs de secours sont allumés. Sur le plateau, **la servante** (lampe sur pied qui reste allumée la nuit sur la scène) est couchée sur le plancher, **fiche débranchée**, à deux mètres de sa prise.",
+     "La **trappe 3** (1,20 m × 0,80 m), au centre-avant du plateau, est **ouverte**. Le sol de béton du dessous de scène se trouve 3,50 m plus bas.",
+     "Dans le dessous, à l’aplomb de la trappe, le corps d’un homme est allongé face contre le sol. Il est identifié par Mme FERRAND comme celui de M. Bertrand LESCURE, 63 ans, directeur du théâtre. Il porte un costume sombre et une chemise blanche. Un émetteur de micro HF, étiqueté « 4 », est fixé à sa ceinture, interrupteur sur « marche », pile vide. Son téléphone, verrouillé, est dans la poche intérieure de sa veste.",
+     "Large plaie à l’arrière du crâne. Les cheveux et le col de chemise sont **raides de sang séché**. Sous la tête, sur le béton, **très peu de sang** : une seule tache, de la taille d’une main.",
+     "Le dos de la veste est couvert d’une **poussière grise** et de **traînées de graisse noire**. Le sol du dessous est balayé et propre.",
+     "À quarante centimètres de la tête, une bougie de cire blanche est posée debout sur le béton, au milieu d’une flaque de cire figée. Mme FERRAND déclare l’avoir soufflée à son arrivée. **Longueur restante mesurée : 12,5 cm.**",
+     "La porte des artistes et la porte du quai de déchargement sont fermées à clé. Aucune effraction.",
+     "Le corps est transporté à l’institut médico-légal de Montverne à 10 h 05."
+    ],
+    "sign": "Lt M. Tessier"
+   },
+   "clue": {
+    "proves": "Trappe 3 ouverte ; servante débranchée ; très peu de sang sous la tête, sang séché dans les cheveux ; graisse noire et poussière grise au dos ; bougie de 12,5 cm.",
+    "excludes": "La chute accidentelle (avec A02).",
+    "where": "Enveloppe 1.",
+    "unlockedBy": "Disponible dès le début."
+   }
+  },
+  {
+   "id": "A02",
+   "act": 1,
+   "profile": "scientifique",
+   "duo": "B",
+   "type": "form",
+   "title": "Certificat de constat de décès",
+   "support": "Formulaire médical rempli à la main",
+   "content": {
+    "org": "CERTIFICAT DE DÉCÈS — VOLET MÉDICAL",
+    "ref": "Établi sur réquisition du commissariat de Valmaure",
+    "hand": true,
+    "fields": [
+     [
+      "Nom et prénom du défunt",
+      "LESCURE Bertrand, né le 14/06/1963"
+     ],
+     [
+      "Date et heure de l’examen",
+      "22/11/2026 — 7 h 30"
+     ],
+     [
+      "Lieu",
+      "Dessous de scène, Théâtre de la Licorne, Valmaure"
+     ],
+     [
+      "Constatations",
+      "Plaie contuse occipitale large, **ayant abondamment saigné**. Sang coagulé et sec dans les cheveux et sur le col. Rigidité installée aux quatre membres."
+     ],
+     [
+      "Heure estimée du décès",
+      "Entre 23 h le 21/11 et 3 h le 22/11 (rigidité, température)"
+     ],
+     [
+      "Cause apparente",
+      "Traumatisme crânien, probablement consécutif à une chute d’environ 3,5 m par la trappe ouverte."
+     ],
+     [
+      "Obstacle médico-légal",
+      "OUI — autopsie à prévoir"
+     ]
+    ],
+    "sign": "Dr Hervé Bastide",
+    "stamp": "Dr H. BASTIDE — Médecine générale — 4, rue des Cordiers — Valmaure"
+   },
+   "clue": {
+    "proves": "La plaie a abondamment saigné, mais pas sur le sol où gît le corps : il a saigné ailleurs. Décès entre 23 h et 3 h.",
+    "excludes": "Rien seul ; avec A01, la thèse de la chute sur place.",
+    "where": "Enveloppe 1.",
+    "unlockedBy": "Disponible dès le début."
+   }
+  },
+  {
+   "id": "A03",
+   "act": 1,
+   "profile": "terrain",
+   "duo": "A",
+   "type": "photo",
+   "title": "Planche photographique de la scène",
+   "support": "Planche photo de l’identité judiciaire",
+   "content": {
+    "ref": "Planche n° 1 — Identité judiciaire de Montverne — 22/11/2026, 7 h 50",
+    "plates": [
+     {
+      "ill": "dessous",
+      "caption": "Photo 1 — Le dessous de scène, à l’aplomb de la trappe 3 ouverte. Le corps est retiré ; sa position est marquée à la craie. Sous l’emplacement de la tête, **une seule petite tache de sang**."
+     },
+     {
+      "ill": "bougie",
+      "caption": "Photo 2 — La bougie, soufflée par Mme Ferrand. Règle graduée : **12,5 cm**. Sous la base, l’étiquette de l’accessoiriste : « Licorne — 30 cm »."
+     },
+     {
+      "ill": "servante",
+      "caption": "Photo 3 — La servante, couchée sur le plateau, sa fiche arrachée de la prise de sécurité. L’ampoule est intacte."
+     }
+    ]
+   },
+   "clue": {
+    "proves": "Peu de sang sous la tête ; bougie de 12,5 cm, neuve à l’origine (30 cm) ; servante débranchée volontairement.",
+    "excludes": "La chute sur place.",
+    "where": "Enveloppe 1.",
+    "unlockedBy": "Disponible dès le début."
+   }
+  },
+  {
+   "id": "A04",
+   "act": 1,
+   "profile": "terrain",
+   "duo": "B",
+   "type": "map",
+   "title": "Plan du Théâtre de la Licorne et durées de trajet",
+   "support": "Plan de sécurité annoté et tableau des trajets",
+   "content": {
+    "ref": "Théâtre de la Licorne — plan de sécurité incendie, révision 2025",
+    "ill": "licorneplan",
+    "notes": [
+     "La nuit, on n’entre côté scène que par la **porte des artistes** (digicode, journal en A06).",
+     "Les **portes de la façade** (hall et foyer) sont sous **alarme**, mise en service par le régisseur à la fermeture.",
+     "La **porte du quai de déchargement**, à l’arrière côté jardin, ferme **à clé**, sans digicode ni alarme. Ses gonds sont réputés pour **grincer**.",
+     "La **porte de communication** entre la salle et la scène se ferme au code ; elle est verrouillée après le discours du soir de première.",
+     "La **régie** (console lumière) est au fond de la salle, au premier balcon.",
+     "Cage de scène : **plateau**, **dessous** (3,50 m plus bas), **galerie de chargement** côté jardin (5 étages par l’escalier de fer) et **gril**.",
+     "Exutoires de désenfumage du toit : commande électrique seulement, depuis le tableau de sécurité."
+    ],
+    "table": {
+     "cols": [
+      "Trajet",
+      "Distance",
+      "Durée"
+     ],
+     "rows": [
+      [
+       "Foyer → galerie de chargement (porte de communication, escalier de service)",
+       "—",
+       "5 min à pied"
+      ],
+      [
+       "Régie → galerie de chargement (porte de communication, escalier de service)",
+       "—",
+       "4 min à pied"
+      ],
+      [
+       "Porte des artistes → galerie de chargement (escalier de fer)",
+       "—",
+       "3 min à pied"
+      ],
+      [
+       "Plateau → galerie de chargement (escalier de fer)",
+       "—",
+       "3 min à pied"
+      ],
+      [
+       "Théâtre → bar Le Cénacle",
+       "300 m",
+       "4 min à pied"
+      ],
+      [
+       "Théâtre → bar Le Moderne",
+       "600 m",
+       "7 min à pied"
+      ],
+      [
+       "Théâtre → hôtel du Lion d’Or",
+       "450 m",
+       "6 min à pied"
+      ],
+      [
+       "Bar Le Cénacle → hôtel du Lion d’Or",
+       "300 m",
+       "4 min à pied"
+      ],
+      [
+       "Théâtre → rue des Tanneurs",
+       "3,1 km",
+       "9 min en voiture"
+      ],
+      [
+       "Théâtre → villa Lescure, chemin des Clos",
+       "2 km",
+       "6 min en voiture"
+      ],
+      [
+       "Théâtre → péage de Montverne-Nord",
+       "38 km",
+       "30 min en voiture"
+      ]
+     ]
+    }
+   },
+   "clue": {
+    "proves": "Accès de nuit : porte des artistes (journal), façade (alarme), porte du quai (clé seule, grince). Toutes les durées de trajet.",
+    "excludes": "—",
+    "where": "Enveloppe 1.",
+    "unlockedBy": "Disponible dès le début."
+   }
+  },
+  {
+   "id": "A05",
+   "act": 1,
+   "profile": "scientifique",
+   "duo": "A",
+   "type": "form",
+   "title": "Inventaire des scellés et des effets personnels",
+   "support": "Formulaire de l’identité judiciaire",
+   "content": {
+    "org": "IDENTITÉ JUDICIAIRE DE MONTVERNE — INVENTAIRE",
+    "ref": "Affaire LESCURE — 22/11/2026",
+    "fields": [
+     [
+      "Scellé n° 1",
+      "Portefeuille : papiers d’identité, 85 €, carte bancaire. Dans un rabat, un post-it manuscrit : « Code : l’année où tout a brûlé, à l’envers. »"
+     ],
+     [
+      "Scellé n° 2",
+      "Trousseau de 4 clés : bureau de direction, régie, **porte du quai de déchargement**, villa."
+     ],
+     [
+      "Scellé n° 3",
+      "Téléphone Orca 12, verrouillé par un code à 4 chiffres. Batterie : 9 %."
+     ],
+     [
+      "Scellé n° 4",
+      "Émetteur de micro HF n° 4, avec son micro-cravate. Interrupteur sur « marche ». Pile vide."
+     ],
+     [
+      "Scellé n° 5",
+      "Bougie de cire blanche, longueur restante 12,5 cm, étiquette « Licorne — 30 cm »."
+     ],
+     [
+      "Scellé n° 6",
+      "Servante (lampe sur pied, ampoule de 100 W), fiche débranchée."
+     ],
+     [
+      "Observations",
+      "Aucune allumette ni aucun briquet sur la victime, qui ne fumait pas."
+     ]
+    ],
+    "sign": "Brigadier-chef L. Aubry",
+    "stamp": "IDENTITÉ JUDICIAIRE — MONTVERNE"
+   },
+   "clue": {
+    "proves": "Règle du code du téléphone ; la clé du quai de la victime était sur elle ; pas d’allumettes sur la victime.",
+    "excludes": "—",
+    "where": "Enveloppe 1.",
+    "unlockedBy": "Disponible dès le début."
+   }
+  },
+  {
+   "id": "A06",
+   "act": 1,
+   "profile": "archives",
+   "trio": "terrain",
+   "duo": "B",
+   "type": "table",
+   "title": "Journal du digicode de la porte des artistes",
+   "support": "Extraction de la centrale du digicode",
+   "content": {
+    "org": "THÉÂTRE DE LA LICORNE — PORTE DES ARTISTES (digicode Accesia)",
+    "title": "Journal du samedi 21/11 18:00 au dimanche 22/11 07:00",
+    "cols": [
+     "Heure",
+     "Code",
+     "Événement"
+    ],
+    "rows": [
+     [
+      "18:02",
+      "Code 02 (R. Duroc)",
+      "Entrée"
+     ],
+     [
+      "18:10",
+      "Code 01 (B. Lescure)",
+      "Entrée"
+     ],
+     [
+      "18:21",
+      "Code 05 (M. Guérin)",
+      "Entrée"
+     ],
+     [
+      "18:26",
+      "Code 07 (Y. Tazi)",
+      "Entrée"
+     ],
+     [
+      "18:40",
+      "Code 04 (I. Varenne)",
+      "Entrée"
+     ],
+     [
+      "18:45",
+      "Code 03 (comédiens de la troupe)",
+      "Entrée"
+     ],
+     [
+      "23:12",
+      "—",
+      "Sortie (bouton intérieur)"
+     ],
+     [
+      "23:16",
+      "—",
+      "Sortie (bouton intérieur)"
+     ],
+     [
+      "23:22",
+      "Code 04 (I. Varenne)",
+      "Entrée"
+     ],
+     [
+      "23:24",
+      "—",
+      "Sortie (bouton intérieur)"
+     ],
+     [
+      "23:31",
+      "Code 09 (invités de la première)",
+      "Entrée"
+     ],
+     [
+      "00:31",
+      "—",
+      "Sortie (bouton intérieur)"
+     ],
+     [
+      "06:48",
+      "Code 08 (O. Ferrand)",
+      "Entrée"
+     ]
+    ],
+    "notes": [
+     "Le **code 09** est le code des invités de la première, communiqué le soir même à M. Arbogast, M. Kerboul, Mme Sorel et Mme Lescure.",
+     "Le journal n’enregistre ni le nombre de personnes qui passent, ni l’identité de qui sort.",
+     "Après le discours, les comédiens et les invités sont sortis par le foyer et la façade."
+    ]
+   },
+   "clue": {
+    "proves": "Inès revient à 23 h 22 ; un invité entre avec le code 09 à 23 h 31 ; dernière sortie à 0 h 31 ; aucune entrée ensuite avant 6 h 48.",
+    "excludes": "—",
+    "where": "Enveloppe 1.",
+    "unlockedBy": "Disponible dès le début."
+   }
+  },
+  {
+   "id": "A07",
+   "act": 1,
+   "profile": "scientifique",
+   "duo": "B",
+   "type": "table",
+   "title": "Fiche de l’accessoiriste : les bougies du spectacle",
+   "support": "Fiche technique et comptage du stock",
+   "content": {
+    "org": "THÉÂTRE DE LA LICORNE — ACCESSOIRES (N. Pujol, accessoiriste)",
+    "title": "« Le Roi d’hiver » — acte III, scène 2 : « La veille du roi »",
+    "cols": [
+     "Article",
+     "Valeur"
+    ],
+    "rows": [
+     [
+      "Bougie de cire blanche « Licorne », Ø 3 cm",
+      "Longueur neuve : **30 cm**"
+     ],
+     [
+      "Combustion mesurée en répétition (flamme libre, sans courant d’air)",
+      "**3,5 cm par heure**, régulière du début à la fin"
+     ],
+     [
+      "Usage en scène",
+      "Six bougies allumées en coulisse à 22 h 20, soufflées au salut, jetées après le spectacle"
+     ],
+     [
+      "Boîte de bougies neuves, comptage du samedi 21/11 à 22 h 55",
+      "12"
+     ],
+     [
+      "Boîte de bougies neuves, comptage de la police le dimanche 22/11 à 9 h 30",
+      "11"
+     ]
+    ],
+    "notes": [
+     "Les bougies du spectacle sont **neuves à chaque représentation** : on n’en garde jamais d’entamées.",
+     "La boîte est rangée dans la coulisse côté jardin, au pied de l’escalier de fer."
+    ]
+   },
+   "clue": {
+    "proves": "Une bougie neuve de 30 cm a été prise après 22 h 55 ; elle brûle à 3,5 cm/h.",
+    "excludes": "—",
+    "where": "Enveloppe 1.",
+    "unlockedBy": "Disponible dès le début."
+   }
+  },
+  {
+   "id": "A08",
+   "act": 1,
+   "profile": "interrogatoire",
+   "duo": "A",
+   "type": "pv",
+   "title": "Audition d’Odile Ferrand",
+   "support": "Procès-verbal d’audition de témoin",
+   "content": {
+    "org": "POLICE NATIONALE — COMMISSARIAT DE VALMAURE",
+    "ref": "PV n° 2026/1875 — Audition de témoin",
+    "title": "PROCÈS-VERBAL D’AUDITION",
+    "meta": [
+     [
+      "Date",
+      "Dimanche 22 novembre 2026, 8 h 15"
+     ],
+     [
+      "Témoin",
+      "Mme Odile FERRAND, 59 ans, agente d’entretien"
+     ],
+     [
+      "Enquêteur",
+      "Lt M. Tessier"
+     ]
+    ],
+    "qa": [
+     [
+      "Racontez votre arrivée.",
+      "Je suis entrée par la porte des artistes à 6 h 48, avec mon code. Tout était noir. Pas la servante. En vingt-deux ans, je n’ai jamais vu la scène sans sa servante."
+     ],
+     [
+      "Qu’avez-vous vu ?",
+      "Une lueur qui montait de la trappe 3, au milieu du plateau. Je suis descendue par l’escalier du dessous. Il était là, M. Lescure, la figure contre le sol. Et une bougie à côté de lui."
+     ],
+     [
+      "Qu’avez-vous fait de la bougie ?",
+      "Je l’ai soufflée, j’ai eu peur du feu. J’ai regardé ma montre pour dire l’heure aux policiers : il était **6 h 50**. J’ai appelé avec le téléphone de la loge du concierge à 6 h 52."
+     ],
+     [
+      "La trappe était-elle ouverte d’habitude ?",
+      "Jamais la nuit. Malo la verrouille après le spectacle, avec la clé carrée."
+     ],
+     [
+      "Et la servante ?",
+      "Elle était couchée, débranchée. M. Lescure, jamais il ne l’aurait débranchée. Il disait : « Un théâtre sans servante, c’est une maison où on laisse entrer les morts. »"
+     ]
+    ],
+    "sign": "Lu et approuvé — O. Ferrand"
+   },
+   "clue": {
+    "proves": "La bougie a été soufflée à 6 h 50 ; la trappe 3 est normalement verrouillée la nuit ; Lescure n’aurait jamais débranché la servante.",
+    "excludes": "—",
+    "where": "Enveloppe 1.",
+    "unlockedBy": "Disponible dès le début."
+   }
+  },
+  {
+   "id": "A09",
+   "act": 1,
+   "profile": "interrogatoire",
+   "duo": "B",
+   "type": "pv",
+   "title": "Audition de Claire Lescure",
+   "support": "Procès-verbal d’audition",
+   "content": {
+    "org": "POLICE NATIONALE — COMMISSARIAT DE VALMAURE",
+    "ref": "PV n° 2026/1876 — Audition",
+    "title": "PROCÈS-VERBAL D’AUDITION",
+    "meta": [
+     [
+      "Date",
+      "Dimanche 22 novembre 2026, 8 h 40"
+     ],
+     [
+      "Personne entendue",
+      "Mme Claire LESCURE, 58 ans, restauratrice de tableaux, épouse de la victime"
+     ],
+     [
+      "Enquêteur",
+      "Lt M. Tessier"
+     ]
+    ],
+    "qa": [
+     [
+      "Racontez-nous votre soirée.",
+      "J’ai assisté à la première, puis au discours de mon mari. Je suis partie vers 23 h 30 et je suis rentrée directement à la villa."
+     ],
+     [
+      "Avez-vous eu des nouvelles de votre mari ensuite ?",
+      "Non. **Je n’ai plus eu aucune nouvelle de lui après le discours.** Ni appel, ni message."
+     ],
+     [
+      "Comment allait votre couple ?",
+      "Mal. Il avait demandé le divorce au printemps. Nous vivions chacun de notre côté."
+     ],
+     [
+      "Avait-il des soucis ?",
+      "Ces derniers jours, il parlait de « rendre à quelqu’un ce qui lui appartient ». Je n’ai pas cherché à comprendre."
+     ]
+    ],
+    "sign": "Lu et approuvé — C. Lescure"
+   },
+   "clue": {
+    "proves": "Claire nie tout contact avec son mari après le discours.",
+    "excludes": "—",
+    "where": "Enveloppe 1.",
+    "unlockedBy": "Disponible dès le début."
+   }
+  },
+  {
+   "id": "A10",
+   "act": 1,
+   "profile": "interrogatoire",
+   "duo": "A",
+   "type": "pv",
+   "title": "Audition de Malo Guérin",
+   "support": "Procès-verbal d’audition",
+   "content": {
+    "org": "POLICE NATIONALE — COMMISSARIAT DE VALMAURE",
+    "ref": "PV n° 2026/1877 — Audition",
+    "title": "PROCÈS-VERBAL D’AUDITION",
+    "meta": [
+     [
+      "Date",
+      "Dimanche 22 novembre 2026, 9 h 10"
+     ],
+     [
+      "Personne entendue",
+      "M. Malo GUÉRIN, 41 ans, machiniste-cintrier"
+     ],
+     [
+      "Enquêteur",
+      "Brigadier S. Kaci"
+     ]
+    ],
+    "qa": [
+     [
+      "Votre soirée ?",
+      "Contrôle d’après-spectacle à 23 h : trappes verrouillées, porteuses vérifiées, j’ai signé la feuille. Je suis sorti avec Inès vers 23 h 15. Au coin de la rue, elle a dit qu’elle avait oublié quelque chose et elle est repartie. Je l’ai attendue en fumant, cinq minutes. Puis on est allés au Moderne jusqu’à la fermeture, à 2 h."
+     ],
+     [
+      "La trappe 3 ?",
+      "Je l’ai verrouillée moi-même, avec la clé carrée. Il n’y en a que deux : la mienne et le double accroché au tableau de régie."
+     ],
+     [
+      "Quelqu’un aurait-il pu entrer par l’arrière ?",
+      "Par le quai ? La porte du quai, si quelqu’un l’ouvre, tout le monde l’entend : **elle grince comme un âne, un long grincement aigu**, on l’entend jusqu’au gril."
+     ],
+     [
+      "Vos rapports avec M. Lescure ?",
+      "Jamais eu de problème avec lui. Un patron exigeant, c’est tout."
+     ]
+    ],
+    "sign": "Lu et approuvé — M. Guérin"
+   },
+   "clue": {
+    "proves": "La porte du quai grince d’un long grincement aigu ; la trappe 3 était verrouillée à 23 h ; Malo dit n’avoir aucun problème avec Lescure.",
+    "excludes": "—",
+    "where": "Enveloppe 1.",
+    "unlockedBy": "Disponible dès le début."
+   }
+  },
+  {
+   "id": "A11",
+   "act": 1,
+   "profile": "interrogatoire",
+   "duo": "B",
+   "type": "pv",
+   "title": "Audition de Gilles Arbogast",
+   "support": "Procès-verbal d’audition",
+   "content": {
+    "org": "POLICE NATIONALE — COMMISSARIAT DE VALMAURE",
+    "ref": "PV n° 2026/1878 — Audition",
+    "title": "PROCÈS-VERBAL D’AUDITION",
+    "meta": [
+     [
+      "Date",
+      "Dimanche 22 novembre 2026, 9 h 30"
+     ],
+     [
+      "Personne entendue",
+      "M. Gilles ARBOGAST, 63 ans, auteur dramatique, domicilié à Montverne, descendu à l’hôtel du Lion d’Or"
+     ],
+     [
+      "Enquêteur",
+      "Lt M. Tessier"
+     ]
+    ],
+    "qa": [
+     [
+      "Votre soirée après le discours ?",
+      "Le foyer, les invités, les félicitations. Je suis resté au foyer jusqu’à minuit et quart. Ensuite Le Cénacle avec Raphaël Duroc, et l’hôtel vers 1 h 15."
+     ],
+     [
+      "Avez-vous parlé à Bertrand Lescure après son discours ?",
+      "**Non, je ne lui ai pas parlé après son discours.** Tout le monde se l’arrachait."
+     ],
+     [
+      "Comment avez-vous écrit cette pièce ?",
+      "En deux hivers, ici, à Valmaure. Un roi qui refuse de voir venir le printemps. Une pièce sur la vieillesse, je suppose."
+     ],
+     [
+      "Que voulait-il dire par « ce texte a une histoire » ?",
+      "Bertrand adorait les mystères. Il voulait faire parler de la pièce avant Paris."
+     ]
+    ],
+    "sign": "Lu et approuvé — G. Arbogast"
+   },
+   "clue": {
+    "proves": "Arbogast dit n’avoir pas parlé à Lescure après le discours et être resté au foyer jusqu’à 0 h 15.",
+    "excludes": "—",
+    "where": "Enveloppe 1.",
+    "unlockedBy": "Disponible dès le début."
+   }
+  },
+  {
+   "id": "A12",
+   "act": 1,
+   "profile": "interrogatoire",
+   "duo": "A",
+   "type": "pv",
+   "title": "Audition d’Inès Varenne",
+   "support": "Procès-verbal d’audition",
+   "content": {
+    "org": "POLICE NATIONALE — COMMISSARIAT DE VALMAURE",
+    "ref": "PV n° 2026/1879 — Audition",
+    "title": "PROCÈS-VERBAL D’AUDITION",
+    "meta": [
+     [
+      "Date",
+      "Dimanche 22 novembre 2026, 10 h"
+     ],
+     [
+      "Personne entendue",
+      "Mme Inès VARENNE, 34 ans, comédienne"
+     ],
+     [
+      "Enquêteur",
+      "Brigadier S. Kaci"
+     ]
+    ],
+    "qa": [
+     [
+      "Votre nuit ?",
+      "Je suis partie à 23 h 15 avec Malo, on est allés au Moderne. **Je ne suis jamais revenue au théâtre.**"
+     ],
+     [
+      "La reprise à Paris ?",
+      "On m’a remplacée. Je l’ai appris par mon agent, jeudi. Ça fait partie du métier, paraît-il."
+     ],
+     [
+      "Que pensiez-vous de M. Lescure ?",
+      "Un grand metteur en scène. Un homme qui ne vous regarde plus le jour où il n’a plus besoin de vous."
+     ]
+    ],
+    "sign": "Lu et approuvé — I. Varenne"
+   },
+   "clue": {
+    "proves": "Inès dit n’être jamais revenue au théâtre après 23 h 15.",
+    "excludes": "—",
+    "where": "Enveloppe 1.",
+    "unlockedBy": "Disponible dès le début."
+   }
+  },
+  {
+   "id": "A13",
+   "act": 1,
+   "profile": "archives",
+   "trio": "scientifique",
+   "duo": "B",
+   "type": "press",
+   "title": "Article : « La Licorne joue ce soir sa première la plus attendue »",
+   "support": "Page du quotidien local",
+   "content": {
+    "masthead": "L’Orbe républicaine",
+    "date": "Samedi 21 novembre 2026",
+    "issue": "N° 28 114 — 1,60 €",
+    "kicker": "VALMAURE — THÉÂTRE",
+    "headline": "« Le Roi d’hiver » : la Licorne joue ce soir sa première la plus attendue",
+    "standfirst": "Écrite par un enfant du pays, mise en scène par le directeur Bertrand Lescure, la pièce est déjà promise à une reprise parisienne. Le directeur promet « une histoire que personne ne connaît encore ».",
+    "photo": {
+     "ill": "facadelicorne",
+     "caption": "La façade de la Licorne, place du Marché-aux-Grains."
+    },
+    "byline": "Par Lise Montel",
+    "paras": [
+     "Un roi qui refuse de voir venir le printemps, sa fille Sélène, son fou Flavien, et un ambassadeur venu lui annoncer la fin de l’hiver : « Le Roi d’hiver », drame en vers de Gilles Arbogast, ancien secrétaire de la troupe devenu professeur de lettres, est créé ce soir à 20 h 30. Inès Varenne y joue Sélène ; Bertrand Lescure, qui signe la mise en scène, a lui-même joué dans la troupe dans les années 1980.",
+     "Un théâtre parisien s’est déjà déclaré intéressé. « C’est la plus belle pièce que j’aie montée, confie Bertrand Lescure. Et ce texte a une histoire que personne ne connaît encore. »",
+     "La soirée se poursuivra par une réception au foyer, offerte par la ville, en présence de Mathilde Sorel, adjointe à la culture, et de Stéphane Kerboul, président de l’association du théâtre."
+    ],
+    "sidebar": {
+     "h": "La Licorne, du feu à la renaissance",
+     "paras": [
+      "Inauguré en 1872, le Théâtre de la Licorne a connu son pire jour le mardi 3 mars 1987 : en pleine répétition, un incendie ravageait la scène et les loges. La troupe y perdait l’un des siens.",
+      "Le théâtre rouvrait deux ans plus tard. De la charpente d’origine, seule une poutre, au gril, a résisté. Depuis, à chaque première, le directeur y monte pour la toucher : « pour lui dire merci ».",
+      "Jean-Baptiste Corvin, souffleur de la maison pendant trente-six ans, en a reconstitué les archives."
+     ]
+    }
+   },
+   "clue": {
+    "proves": "Année de l’incendie (1987) : code du téléphone. Le rituel de la poutre, au gril. Les personnages de la pièce.",
+    "excludes": "—",
+    "where": "Enveloppe 1.",
+    "unlockedBy": "Disponible dès le début."
+   }
+  },
+  {
+   "id": "A14",
+   "act": 1,
+   "profile": "scientifique",
+   "duo": "A",
+   "type": "phone",
+   "title": "Téléphone de la victime (scellé n° 3)",
+   "support": "Accès numérique : application, écran « Téléphone »",
+   "content": {
+    "ref": "Scellé n° 3 — Téléphone Orca 12 — poche intérieure de la victime",
+    "screen": "tablet",
+    "screenName": "Téléphone",
+    "code": "TELEPHONE",
+    "openLabel": "le téléphone"
+   },
+   "clue": {
+    "proves": "Appel de Gilles A. à 23 h 24 ; SMS à Claire à 23 h 38 et sa réponse à 23 h 40 ; « 23 h 35 : G. au gril » ; niveau +5 à 23 h 39, puis descente sans un pas à 1 h 48 et 1 h 49.",
+    "excludes": "—",
+    "where": "Enveloppe 1.",
+    "unlockedBy": "Énigme « Le code du téléphone » (7891)."
+   }
+  },
+  {
+   "id": "A15",
+   "act": 1,
+   "profile": "archives",
+   "trio": "interrogatoire",
+   "duo": "A",
+   "type": "table",
+   "title": "Registre des clés et feuille de service de la première",
+   "support": "Registre de la régie générale",
+   "content": {
+    "org": "THÉÂTRE DE LA LICORNE — RÉGIE GÉNÉRALE",
+    "title": "Registre des clés et codes sensibles (à jour au 21/11/2026)",
+    "cols": [
+     "Clé ou code",
+     "Détenteurs"
+    ],
+    "rows": [
+     [
+      "Porte du quai de déchargement (clé de sûreté, **2 exemplaires**)",
+      "B. Lescure ; R. Duroc"
+     ],
+     [
+      "Porte de communication salle / scène (code régie)",
+      "R. Duroc ; B. Lescure"
+     ],
+     [
+      "Alarme de la façade (code)",
+      "R. Duroc ; B. Lescure"
+     ],
+     [
+      "Tableau électrique général (clé de commande)",
+      "R. Duroc"
+     ],
+     [
+      "Régie son (clé)",
+      "Y. Tazi"
+     ],
+     [
+      "Verrous des trappes (clé carrée, 2 exemplaires)",
+      "M. Guérin ; double accroché au tableau de régie"
+     ]
+    ],
+    "notes": [
+     "**Feuille de service du samedi 21/11** — 19 h 15 : piles neuves dans les émetteurs HF (Y. Tazi). 20 h 30 : lever de rideau. 22 h 50 : rideau final. 23 h : contrôle d’après-spectacle (M. Guérin). 23 h 05 : discours du directeur. 23 h 15 : réception au foyer jusqu’à 0 h 15, porte de communication verrouillée. 0 h 30 : fermeture, alarme de la façade et coupure générale (R. Duroc).",
+     "Aucune clé n’a été déclarée perdue ou copiée."
+    ]
+   },
+   "clue": {
+    "proves": "Deux clés seulement pour la porte du quai : Lescure et Duroc. Horaires de la soirée.",
+    "excludes": "—",
+    "where": "Enveloppe 1.",
+    "unlockedBy": "Disponible dès le début."
+   }
+  },
+  {
+   "id": "A16",
+   "act": 1,
+   "profile": "scientifique",
+   "duo": "B",
+   "type": "audio",
+   "title": "Discours de Bertrand Lescure sur scène (23 h 05)",
+   "support": "Extrait de la captation sonore — transcription",
+   "content": {
+    "ref": "Captation sonore de la soirée — extrait remis à la presse par Y. Tazi — discours du samedi 21/11 à 23:05 — durée 3:40",
+    "lines": [
+     {
+      "sp": "Bertrand Lescure",
+      "t": "Merci. Merci à vous tous. Il y a trente-neuf ans, cette scène brûlait. Certains d’entre nous étaient là. L’un d’entre nous n’en est jamais sorti. Ce soir, comme à chaque première, je monterai tout à l’heure toucher la vieille poutre de 1872, là-haut, au gril."
+     },
+     {
+      "sp": "Bertrand Lescure",
+      "t": "Ce texte a une histoire que vous ne connaissez pas encore. Lundi, à onze heures, je vous la raconterai. Je rendrai à quelqu’un ce qui lui appartient. Et maintenant, allez boire : le foyer est à vous. Raphaël, c’est toi qui fermes la boutique."
+     }
+    ],
+    "voices": {
+     "Bertrand Lescure": {
+      "pitch": 0.85,
+      "rate": 0.95
+     }
+    }
+   },
+   "clue": {
+    "proves": "Lescure annonce qu’il monte au gril après la réception, et une révélation lundi à 11 h. L’incendie a eu lieu il y a trente-neuf ans.",
+    "excludes": "—",
+    "where": "Enveloppe 1.",
+    "unlockedBy": "Disponible dès le début."
+   },
+   "redHerring": "Laisse croire à une simple opération de communication."
+  },
+  {
+   "id": "B01",
+   "act": 2,
+   "profile": "scientifique",
+   "duo": "A",
+   "type": "report",
+   "title": "Rapport d’autopsie",
+   "support": "Rapport médico-légal",
+   "content": {
+    "org": "CHU DE MONTVERNE — INSTITUT MÉDICO-LÉGAL",
+    "ref": "Dossier IML 26-0412 — Autopsie de M. Bertrand LESCURE",
+    "title": "RAPPORT D’AUTOPSIE",
+    "meta": [
+     [
+      "Médecin légiste",
+      "Dr Aurore Lemaire"
+     ],
+     [
+      "Date de l’examen",
+      "22/11/2026, 15 h 00"
+     ],
+     [
+      "Requérant",
+      "Parquet de Montverne"
+     ]
+    ],
+    "sections": [
+     {
+      "h": "1. Cause du décès",
+      "p": [
+       "**Fracture du crâne** en région occipitale : enfoncement rectangulaire de **12 cm sur 7 cm**, à bords nets. Lésion produite par un **objet lourd** (plus de 10 kg), à face plane et arêtes vives, porté **par-derrière, de haut en bas**. Mort quasi immédiate."
+      ]
+     },
+     {
+      "h": "2. Absence de lésions de chute",
+      "p": [
+       "Aucune fracture des poignets, des avant-bras, des genoux ni du bassin. Aucune lésion du visage. Une chute de 3,50 m sur du béton aurait laissé des lésions d’appui : **il n’y en a aucune**. La plaie occipitale est l’unique blessure."
+      ]
+     },
+     {
+      "h": "3. Marques de sangle",
+      "p": [
+       "Deux bandes de compression horizontales de 5 cm de large, sous les aisselles et en travers du torse, **sans réaction vitale** : elles ont été faites **après la mort**. Fibres de polyester orange dans les plis de la chemise."
+      ]
+     },
+     {
+      "h": "4. Datation",
+      "p": [
+       "Contenu gastrique (champagne, petits fours pris vers 22 h 55 selon les témoins) : décès survenu **entre 23 h et 0 h 30 environ**."
+      ]
+     },
+     {
+      "h": "5. Mensurations et toxicologie",
+      "p": [
+       "Taille : 1,82 m. **Poids : 81 kg.** Alcoolémie : 0,2 g/L. Aucun médicament ni stupéfiant."
+      ]
+     }
+    ],
+    "sign": "Dr A. Lemaire, médecin légiste"
+   },
+   "clue": {
+    "proves": "Mort par un coup d’objet lourd (12 × 7 cm) porté par-derrière, entre 23 h et 0 h 30 ; aucune chute ; corps sanglé après la mort ; poids 81 kg.",
+    "excludes": "La chute accidentelle.",
+    "where": "Enveloppe 2.",
+    "unlockedBy": "Ouverture de l’acte II (verrou 0150)."
+   }
+  },
+  {
+   "id": "B02",
+   "act": 2,
+   "profile": "scientifique",
+   "duo": "B",
+   "type": "report",
+   "title": "Analyse des traces relevées sur la veste de la victime",
+   "support": "Rapport du laboratoire de police scientifique",
+   "content": {
+    "org": "LABORATOIRE DE POLICE SCIENTIFIQUE — MONTVERNE",
+    "ref": "Rapport n° LPS 26-2207 — Veste de M. Lescure (scellé IML 4)",
+    "title": "RAPPORT D’ANALYSE",
+    "meta": [
+     [
+      "Expert",
+      "Ingénieur Théo Marchal"
+     ],
+     [
+      "Date",
+      "23/11/2026"
+     ]
+    ],
+    "sections": [
+     {
+      "h": "1. Poussière grise",
+      "p": [
+       "Limaille et oxyde de **fonte grise**."
+      ]
+     },
+     {
+      "h": "2. Graisse noire",
+      "p": [
+       "Graisse au graphite de marque **Graphitex 2**."
+      ]
+     },
+     {
+      "h": "3. Comparaison avec les prélèvements faits dans le théâtre",
+      "p": [
+       "Prélèvements réalisés le 22/11 aux quatre niveaux de la cage de scène :"
+      ],
+      "table": {
+       "cols": [
+        "Niveau",
+        "Poussières",
+        "Graisses"
+       ],
+       "rows": [
+        [
+         "Gril",
+         "Poussière de bois, plâtre",
+         "Aucune"
+        ],
+        [
+         "Galerie de chargement",
+         "**Limaille de fonte grise**",
+         "**Graphitex 2** (rails de guidage des cages de contrepoids)"
+        ],
+        [
+         "Plateau",
+         "Poussière de bois, cire",
+         "Aucune"
+        ],
+        [
+         "Dessous de scène",
+         "Sciure, poussière de béton",
+         "Huile de machine (vérins des trappes)"
+        ]
+       ]
+      }
+     },
+     {
+      "h": "4. Conclusion",
+      "p": [
+       "Les traces de la veste correspondent uniquement à la **galerie de chargement**. Le dos de la victime est resté en contact prolongé avec son plancher."
+      ]
+     }
+    ],
+    "sign": "T. Marchal"
+   },
+   "clue": {
+    "proves": "La victime est restée longtemps couchée sur le dos sur la galerie de chargement.",
+    "excludes": "Le dessous de scène comme lieu de la mort.",
+    "where": "Enveloppe 2.",
+    "unlockedBy": "Ouverture de l’acte II (verrou 0150)."
+   }
+  },
+  {
+   "id": "B03",
+   "act": 2,
+   "profile": "terrain",
+   "duo": "A",
+   "type": "pv",
+   "title": "Constatations sur la galerie de chargement",
+   "support": "Procès-verbal de constatations",
+   "content": {
+    "org": "POLICE JUDICIAIRE — ANTENNE DE MONTVERNE",
+    "ref": "PV n° 26/PJ/0331 — Affaire LESCURE",
+    "title": "PROCÈS-VERBAL DE CONSTATATIONS",
+    "meta": [
+     [
+      "Date",
+      "Lundi 23 novembre 2026, 9 h"
+     ],
+     [
+      "Rédacteur",
+      "Capitaine Élise Faure, OPJ"
+     ],
+     [
+      "Lieu",
+      "Cage de scène, galerie de chargement côté jardin"
+     ]
+    ],
+    "paras": [
+     "Sur le plancher de la galerie de chargement, côté jardin, une zone d’environ 1 m² paraît fraîchement lavée. Le **luminol** y révèle une large réaction, ainsi que des projections sur la rambarde : du sang a coulé ici en abondance.",
+     "La **cage de contrepoids de la porteuse 14** contient **28 gueuses**. La porteuse 14 est en position haute, sa corde de commande bloquée par le frein.",
+     "Sur le tube de la porteuse 14 reste nouée une **sangle de levage orange**, coupée net au cutter.",
+     "Le râtelier des gueuses libres, contre le mur de la galerie, en contient **33**.",
+     "Chaque gueuse porte, venu de fonte, le chiffre de son poids."
+    ],
+    "sign": "Cne É. Faure"
+   },
+   "clue": {
+    "proves": "Lieu du coup : la galerie de chargement, côté jardin. La cage de la porteuse 14 contient 28 gueuses ; le râtelier n’en contient plus que 33 ; une sangle orange sur la porteuse 14.",
+    "excludes": "—",
+    "where": "Enveloppe 2.",
+    "unlockedBy": "Ouverture de l’acte II (verrou 0150)."
+   }
+  },
+  {
+   "id": "B04",
+   "act": 2,
+   "profile": "archives",
+   "trio": "terrain",
+   "duo": "B",
+   "type": "book",
+   "title": "Cahier de cintrerie : feuille de charge du « Roi d’hiver »",
+   "support": "Cahier tenu par le machiniste-cintrier",
+   "content": {
+    "title": "Cahier de cintrerie — Théâtre de la Licorne",
+    "edition": "Feuille de charge du « Roi d’hiver » — tenue par M. Guérin — mise à jour du samedi 21/11/2026, 18 h",
+    "intro": "Chaque porteuse est équilibrée par des gueuses de fonte glissées dans sa cage de contrepoids. **Une gueuse pèse 13,5 kg** et mesure 40 × 12 × 7 cm. Le poids des gueuses doit égaler celui de la porteuse et de sa charge : toute charge ajoutée à une porteuse exige le même poids de gueuses dans sa cage.",
+    "cols": [
+     "N°",
+     "Porteuse",
+     "Gueuses",
+     "Poids des gueuses",
+     "Observations"
+    ],
+    "rows": [
+     [
+      "8",
+      "Frise 1",
+      "4",
+      "54 kg",
+      "—"
+     ],
+     [
+      "9",
+      "Lumière 1 (projecteurs)",
+      "16",
+      "216 kg",
+      "—"
+     ],
+     [
+      "10",
+      "Toile de fond « forêt »",
+      "7",
+      "94,5 kg",
+      "—"
+     ],
+     [
+      "11",
+      "Lustre du roi",
+      "10",
+      "135 kg",
+      "—"
+     ],
+     [
+      "12",
+      "Lumière 2",
+      "14",
+      "189 kg",
+      "—"
+     ],
+     [
+      "13",
+      "Frise 2",
+      "4",
+      "54 kg",
+      "—"
+     ],
+     [
+      "14",
+      "Rideau de neige (acte III)",
+      "22",
+      "297 kg",
+      "Descend à l’aplomb du bord avant de la trappe 3. Incident du 12/11 : à surveiller."
+     ],
+     [
+      "15",
+      "Cyclorama",
+      "9",
+      "121,5 kg",
+      "—"
+     ],
+     [
+      "16",
+      "Lumière 3",
+      "12",
+      "162 kg",
+      "—"
+     ]
+    ],
+    "table2": {
+     "title": "Stock de gueuses libres (râtelier de la galerie de chargement)",
+     "cols": [
+      "Date",
+      "Heure",
+      "Gueuses",
+      "Visa"
+     ],
+     "rows": [
+      [
+       "21/11/2026",
+       "18:00",
+       "40",
+       "M. G."
+      ],
+      [
+       "21/11/2026",
+       "23:00 (contrôle d’après-spectacle)",
+       "40",
+       "M. G."
+      ]
+     ]
+    },
+    "footer": "Aucune modification de charge n’a été inscrite après le samedi 21/11, 18 h."
+   },
+   "clue": {
+    "proves": "La porteuse 14 portait 22 gueuses ; une gueuse pèse 13,5 kg (40 × 12 × 7 cm) ; le râtelier en comptait 40. Calcul : 6 gueuses ajoutées = 81 kg ; une 7e manque.",
+    "excludes": "—",
+    "where": "Enveloppe 2.",
+    "unlockedBy": "Ouverture de l’acte II (verrou 0150)."
+   }
+  },
+  {
+   "id": "B05",
+   "act": 2,
+   "profile": "interrogatoire",
+   "duo": "A",
+   "type": "pv",
+   "title": "Audition de Yasmine Tazi, ingénieure du son",
+   "support": "Procès-verbal d’audition de témoin",
+   "content": {
+    "org": "POLICE JUDICIAIRE — ANTENNE DE MONTVERNE",
+    "ref": "PV n° 26/PJ/0332 — Audition de témoin",
+    "title": "PROCÈS-VERBAL D’AUDITION",
+    "meta": [
+     [
+      "Date",
+      "Lundi 23 novembre 2026, 8 h 30"
+     ],
+     [
+      "Témoin",
+      "Mme Yasmine TAZI, 31 ans, ingénieure du son"
+     ],
+     [
+      "Enquêteur",
+      "Cne É. Faure"
+     ]
+    ],
+    "qa": [
+     [
+      "Comment fonctionne votre enregistreur ?",
+      "C’est un enregistreur multipiste autonome, sur batterie, dans la régie son. Une piste par micro. **J’ai lancé l’enregistrement à 19 h 30 pile**, à l’horloge de la console. Le **timecode du fichier démarre à 00:00:00** au lancement."
+     ],
+     [
+      "Et les micros HF ?",
+      "À 19 h 15, j’ai mis des **piles neuves** dans tous les émetteurs. Autonomie : **6 h 40**, je l’ai vérifiée cent fois. Le HF 4, c’est celui de Bertrand pour le discours. Il l’a gardé à la ceinture, il oubliait toujours de me le rendre."
+     ],
+     [
+      "Pourquoi l’enregistreur tournait-il encore la nuit ?",
+      "Je laisse toujours tourner après une première. J’enregistre le théâtre vide pour une installation sonore. Personne ne le savait. La régie son est fermée à clé ; je suis la seule à avoir la clé. Je suis partie à 23 h 12."
+     ],
+     [
+      "Qu’avez-vous entendu en réécoutant ?",
+      "Je ne l’ai écouté qu’une fois. Je vous ai remis la transcription de la piste 4. Je n’ai pas pu aller au bout."
+     ]
+    ],
+    "sign": "Lu et approuvé — Y. Tazi"
+   },
+   "clue": {
+    "proves": "Enregistrement lancé à 19 h 30 pile, timecode à 00:00:00 ; piles HF neuves à 19 h 15, autonomie 6 h 40.",
+    "excludes": "—",
+    "where": "Enveloppe 2.",
+    "unlockedBy": "Ouverture de l’acte II (verrou 0150)."
+   }
+  },
+  {
+   "id": "B06",
+   "act": 2,
+   "profile": "scientifique",
+   "duo": "B",
+   "type": "audio",
+   "title": "Enregistrement de la piste HF 4 (micro de Bertrand Lescure)",
+   "support": "Transcription de l’enregistrement multipiste",
+   "content": {
+    "ref": "Enregistreur multipiste de la régie son — fichier LICORNE_211126 — piste 4 (émetteur HF n° 4). Les repères entre crochets sont les **timecodes du fichier** (heures:minutes:secondes depuis le lancement).",
+    "lines": [
+     {
+      "sp": "[03:35:10] Bertrand Lescure",
+      "t": "… Raphaël, c’est toi qui fermes la boutique. (applaudissements)"
+     },
+     {
+      "sp": "[03:54:02] Bertrand Lescure",
+      "t": "(au téléphone) Oui. Merci. … Je monte, tout à l’heure. Tu sais où me trouver. Comme autrefois."
+     },
+     {
+      "sp": "[04:05:30] —",
+      "t": "Pas dans un escalier métallique. Longue montée. Respiration de plus en plus forte."
+     },
+     {
+      "sp": "[04:09:15] Bertrand Lescure",
+      "t": "Tu es venu. … Tu as relu ce que je t’ai écrit ? (voix d’homme, éloignée du micro, inaudible)"
+     },
+     {
+      "sp": "[04:10:40] Bertrand Lescure",
+      "t": "Non. Lundi, onze heures. Il le mérite. Tu le sais mieux que personne. (voix d’homme, inaudible, plus forte)"
+     },
+     {
+      "sp": "[04:11:01] Bertrand Lescure",
+      "t": "Je n’ai plus rien à te dire. (pas sur un plancher de bois, qui s’éloignent)"
+     },
+     {
+      "sp": "[04:11:07] —",
+      "t": "Choc métallique sourd, très fort. Chute d’un corps sur un plancher de bois. Plus aucune voix."
+     },
+     {
+      "sp": "[04:12:30] —",
+      "t": "Pas rapides sur le plancher, puis dans l’escalier métallique. Silence."
+     },
+     {
+      "sp": "[04:59:10] —",
+      "t": "Le ronflement de la ventilation s’arrête net. Silence complet."
+     },
+     {
+      "sp": "[06:05:12] —",
+      "t": "Long grincement métallique, aigu, venu d’en bas. Claquement d’une porte lourde."
+     },
+     {
+      "sp": "[06:10:20] —",
+      "t": "Pas sur le plancher, tout près du micro. Deux voix d’homme, chuchotées, inaudibles. Bruits de fonte qu’on manipule : six fois."
+     },
+     {
+      "sp": "[06:10:30] Voix d’homme (chuchotée)",
+      "t": "La 14. Doucement, la 14…"
+     },
+     {
+      "sp": "[06:10:40 → 06:18:00] —",
+      "t": "Frottement continu d’une corde dans une poulie. Le son de la salle se rapproche peu à peu."
+     },
+     {
+      "sp": "[06:19:05] —",
+      "t": "Glissement, puis un choc mat, plus bas."
+     },
+     {
+      "sp": "[06:20:10] —",
+      "t": "Frottement d’une allumette."
+     },
+     {
+      "sp": "[06:25:00] —",
+      "t": "Fin du signal : pile de l’émetteur HF 4 épuisée."
+     }
+    ],
+    "voices": {
+     "Bertrand Lescure": {
+      "pitch": 0.85,
+      "rate": 0.95
+     }
+    }
+   },
+   "clue": {
+    "proves": "Le coup à 04:11:07 (23 h 41 min 07 s) ; coupure du courant à 04:59:10 (0 h 29) ; grincement de la porte du quai à 06:05:12 (1 h 35) ; six gueuses chargées et descente « par la 14 » ; allumette à 06:20:10 (1 h 50).",
+    "excludes": "—",
+    "where": "Enveloppe 2.",
+    "unlockedBy": "Ouverture de l’acte II (verrou 0150)."
+   }
+  },
+  {
+   "id": "B07",
+   "act": 2,
+   "profile": "interrogatoire",
+   "duo": "A",
+   "type": "pv",
+   "title": "Audition de Raphaël Duroc",
+   "support": "Procès-verbal d’audition",
+   "content": {
+    "org": "POLICE JUDICIAIRE — ANTENNE DE MONTVERNE",
+    "ref": "PV n° 26/PJ/0333 — Audition",
+    "title": "PROCÈS-VERBAL D’AUDITION",
+    "meta": [
+     [
+      "Date",
+      "Lundi 23 novembre 2026, 9 h 30"
+     ],
+     [
+      "Personne entendue",
+      "M. Raphaël DUROC, 52 ans, régisseur général"
+     ],
+     [
+      "Enquêteur",
+      "Cne É. Faure"
+     ]
+    ],
+    "qa": [
+     [
+      "Votre nuit ?",
+      "J’étais en régie lumière jusqu’à minuit et demi : j’enregistrais la console, je préparais la représentation de dimanche. Gilles Arbogast est passé me voir vers minuit, on a parlé de Paris. J’ai crié « Je ferme ! » sur le plateau, personne n’a répondu : je croyais Bertrand parti. Alarme de la façade, coupure générale, et sortie par les artistes à 0 h 31 avec Gilles."
+     ],
+     [
+      "Ensuite ?",
+      "Le Cénacle jusqu’à la fermeture, à 1 h. **Puis je suis rentré chez moi à pied, à 1 h 10, et je me suis couché. Je ne suis pas revenu au théâtre.**"
+     ],
+     [
+      "La porte du quai ?",
+      "Il n’y a que deux clés, celle de Bertrand et la mienne. **Ma clé ne quitte jamais mon trousseau.**"
+     ],
+     [
+      "La servante ?",
+      "Elle est sur le circuit de sécurité : quand je coupe le général, elle reste allumée. Quelqu’un l’a débranchée à la main."
+     ]
+    ],
+    "sign": "Lu et approuvé — R. Duroc"
+   },
+   "clue": {
+    "proves": "Duroc dit être rentré chez lui à 1 h 10 sans revenir ; sa clé du quai ne quitte jamais son trousseau ; la servante ne s’éteint pas avec la coupure générale.",
+    "excludes": "—",
+    "where": "Enveloppe 2.",
+    "unlockedBy": "Ouverture de l’acte II (verrou 0150)."
+   }
+  },
+  {
+   "id": "B08",
+   "act": 2,
+   "profile": "interrogatoire",
+   "duo": "B",
+   "type": "pv",
+   "title": "Seconde audition de Gilles Arbogast",
+   "support": "Procès-verbal d’audition",
+   "content": {
+    "org": "POLICE JUDICIAIRE — ANTENNE DE MONTVERNE",
+    "ref": "PV n° 26/PJ/0334 — Audition",
+    "title": "PROCÈS-VERBAL D’AUDITION",
+    "meta": [
+     [
+      "Date",
+      "Lundi 23 novembre 2026, 10 h"
+     ],
+     [
+      "Personne entendue",
+      "M. Gilles ARBOGAST"
+     ],
+     [
+      "Enquêteur",
+      "Cne É. Faure"
+     ]
+    ],
+    "qa": [
+     [
+      "L’appel de 23 h 24 ?",
+      "Bon. Je l’ai appelé pour le féliciter, une minute. Il m’a dit qu’il montait saluer sa poutre."
+     ],
+     [
+      "Le code 09 à 23 h 31 ?",
+      "C’était moi. J’avais oublié mon écharpe en loge 2. Je suis entré par les artistes. Je ne suis pas monté. J’ai rejoint Raphaël en régie, et on est sortis ensemble à 0 h 31."
+     ],
+     [
+      "Ensuite ?",
+      "Le Cénacle avec Raphaël jusqu’à la fermeture. **Puis je suis rentré directement à l’hôtel du Lion d’Or, vers 1 h 15. Je ne suis pas ressorti.**"
+     ],
+     [
+      "Saviez-vous qu’il était encore là-haut ?",
+      "Non. Je pensais qu’il était redescendu depuis longtemps."
+     ]
+    ],
+    "sign": "Lu et approuvé — G. Arbogast"
+   },
+   "clue": {
+    "proves": "Arbogast reconnaît l’appel et l’entrée de 23 h 31 ; il dit être rentré à l’hôtel à 1 h 15.",
+    "excludes": "—",
+    "where": "Enveloppe 2.",
+    "unlockedBy": "Ouverture de l’acte II (verrou 0150)."
+   }
+  },
+  {
+   "id": "B09",
+   "act": 2,
+   "profile": "terrain",
+   "duo": "B",
+   "type": "table",
+   "title": "Journal de la console lumière et de la centrale technique",
+   "support": "Extraction des journaux de la régie",
+   "content": {
+    "org": "THÉÂTRE DE LA LICORNE — CENTRALE TECHNIQUE",
+    "title": "Journaux du samedi 21/11 22:50 au dimanche 22/11 08:10",
+    "cols": [
+     "Heure",
+     "Appareil",
+     "Événement"
+    ],
+    "rows": [
+     [
+      "22:52",
+      "Console lumière",
+      "Fin de conduite (mémoire 214 « Salut »)"
+     ],
+     [
+      "23:04",
+      "Console lumière",
+      "Mémoire 300 « Discours »"
+     ],
+     [
+      "23:15",
+      "Porte de communication",
+      "Verrouillage (code régie)"
+     ],
+     [
+      "23:40",
+      "Console lumière",
+      "Enregistrement du spectacle « ROI_HIVER_v12 » (session R. DUROC)"
+     ],
+     [
+      "23:43",
+      "Console lumière",
+      "Enregistrement du spectacle « ROI_HIVER_v13 » (session R. DUROC)"
+     ],
+     [
+      "00:27",
+      "Console lumière",
+      "Arrêt"
+     ],
+     [
+      "00:28",
+      "Alarme de la façade",
+      "Mise en service (code régie)"
+     ],
+     [
+      "00:29",
+      "Tableau général",
+      "Coupure générale (clé de commande). Circuit de sécurité maintenu : blocs de secours et prise de la servante."
+     ],
+     [
+      "08:05",
+      "Alarme de la façade",
+      "Mise hors service (code direction, en présence de la police)"
+     ]
+    ],
+    "notes": [
+     "La console ne peut être enregistrée que **depuis son pupitre, en régie**.",
+     "L’alarme de la façade n’a détecté **aucune ouverture ni intrusion** entre 0 h 28 et 8 h 05. Les exutoires de désenfumage n’ont pas été ouverts.",
+     "La porte du quai n’est reliée à aucun journal."
+    ]
+   },
+   "clue": {
+    "proves": "Duroc est en régie à 23 h 40 et 23 h 43 ; coupure générale à 0 h 29 (la servante reste alimentée) ; la façade et les exutoires sont restés fermés.",
+    "excludes": "Duroc pour le coup lui-même (régie à 4 min de la galerie).",
+    "where": "Enveloppe 2.",
+    "unlockedBy": "Ouverture de l’acte II (verrou 0150)."
+   }
+  },
+  {
+   "id": "B10",
+   "act": 2,
+   "profile": "archives",
+   "trio": "interrogatoire",
+   "duo": "A",
+   "type": "press",
+   "title": "Article de 1987 : « La Licorne en flammes : un mort »",
+   "support": "Page de journal ancienne, archives du théâtre",
+   "content": {
+    "masthead": "L’Écho de Valmaure",
+    "date": "Mercredi 4 mars 1987",
+    "issue": "N° 12 406 — 4,20 F",
+    "kicker": "VALMAURE — DRAME",
+    "headline": "La Licorne en flammes : un mort",
+    "standfirst": "Un incendie a ravagé hier après-midi la scène du Théâtre de la Licorne, en pleine répétition. Un jeune auteur de la troupe a péri dans les loges.",
+    "photo": {
+     "ill": "incendie",
+     "caption": "La scène de la Licorne au matin, vue depuis la salle."
+    },
+    "byline": "Par Robert Faye",
+    "paras": [
+     "Il était 16 h 20, mardi, quand un projecteur a mis le feu au rideau de fond. En quelques minutes, la scène, les cintres et les loges étaient en flammes. Le souffleur Jean-Baptiste Corvin, 39 ans, a fait évacuer la salle. Le jeune comédien Bertrand Lescure, 23 ans, a été brûlé aux mains en tentant de rejoindre les loges.",
+     "On n’a pu sauver **Simon Vidal, 29 ans**, auteur et comédien de la troupe, seule victime de l’incendie. Sa première pièce, un drame en vers sur un roi qui refuse de voir venir le printemps, était en répétition et devait être créée en mai.",
+     "« Simon écrivait la nuit, sur des cahiers d’écolier. Il ne gardait jamais de double », confie, effondré, Gilles Arbogast, 24 ans, secrétaire de la troupe."
+    ],
+    "sidebar": {
+     "h": "Un texte perdu ?",
+     "paras": [
+      "La pièce de Simon Vidal n’existait, dit-on, qu’en un seul manuscrit. On le croit détruit. Le bureau du secrétariat, à l’étage de l’administration, a pourtant été épargné par les flammes."
+     ]
+    }
+   },
+   "clue": {
+    "proves": "Le seul mort de l’incendie de 1987 est Simon Vidal, auteur d’un drame en vers sur un roi qui refuse le printemps. Arbogast était le secrétaire de la troupe ; le secrétariat n’a pas brûlé.",
+    "excludes": "—",
+    "where": "Enveloppe 2.",
+    "unlockedBy": "Ouverture de l’acte II (verrou 0150)."
+   }
+  },
+  {
+   "id": "B11",
+   "act": 2,
+   "profile": "terrain",
+   "duo": "A",
+   "type": "letter",
+   "title": "Notes manuscrites trouvées dans le bureau de Bertrand Lescure",
+   "support": "Feuillet manuscrit sur le sous-main",
+   "content": {
+    "ref": "Perquisition du bureau de direction, 23/11/2026 — feuillet sous le sous-main",
+    "lines": [
+     "Lundi 23 — 11 h, conférence de presse au foyer.",
+     "Ce texte n’est pas de celui dont le nom est sur l’affiche.",
+     "Il est de celui que l’incendie nous a pris,",
+     "le seul d’entre nous qui n’en est pas sorti.",
+     "Lui rendre son nom. Lui rendre ses droits. Prévenir sa sœur, à Lyon.",
+     "Montrer le cahier de J.-B.",
+     "— — —",
+     "Ordinateur : son nom, puis l’année où nous l’avons perdu."
+    ]
+   },
+   "clue": {
+    "proves": "Le vrai auteur est le mort de l’incendie ; règle du mot de passe de l’ordinateur.",
+    "excludes": "—",
+    "where": "Enveloppe 2.",
+    "unlockedBy": "Ouverture de l’acte II (verrou 0150)."
+   }
+  },
+  {
+   "id": "B12",
+   "act": 2,
+   "profile": "terrain",
+   "duo": "B",
+   "type": "map",
+   "title": "Coupe de la cage de scène, côté jardin",
+   "support": "Plan technique annoté",
+   "content": {
+    "ref": "Théâtre de la Licorne — coupe longitudinale de la cage de scène, plan de machinerie",
+    "ill": "cintres",
+    "notes": [
+     "La **galerie de chargement** court le long du mur côté jardin. On y charge et décharge les gueuses dans les cages de contrepoids. Le râtelier des gueuses libres y est fixé.",
+     "Chaque porteuse peut être manœuvrée depuis le plateau (corde de commande et frein) ou depuis la galerie.",
+     "La **porteuse 14** est un tube d’acier de 12 m ; en position basse, elle s’arrête à 1 m du plancher, à l’aplomb du bord avant de la **trappe 3**.",
+     "La trappe 3 s’ouvre depuis le plateau avec la clé carrée ; dessous, une chute de 3,50 m jusqu’au béton.",
+     "Si l’on accroche une charge à une porteuse sans ajouter le même poids dans sa cage, la porteuse tombe ; si l’on retire la charge sans retirer les gueuses, elle remonte en butée."
+    ],
+    "table": {
+     "cols": [
+      "Niveau",
+      "Hauteur par rapport au plateau",
+      "Accès"
+     ],
+     "rows": [
+      [
+       "Gril (poutre de 1872)",
+       "+18 m (6 étages)",
+       "Échelle depuis la galerie"
+      ],
+      [
+       "Galerie de chargement",
+       "+14,5 m (5 étages)",
+       "Escalier de fer"
+      ],
+      [
+       "Plateau",
+       "0",
+       "—"
+      ],
+      [
+       "Dessous de scène",
+       "−3,5 m (1 étage)",
+       "Escalier du dessous"
+      ]
+     ]
+    }
+   },
+   "clue": {
+    "proves": "La galerie de chargement est à 5 étages au-dessus du plateau ; la porteuse 14 descend juste au-dessus de la trappe 3 ; une porteuse délestée remonte en butée.",
+    "excludes": "—",
+    "where": "Enveloppe 2.",
+    "unlockedBy": "Ouverture de l’acte II (verrou 0150)."
+   }
+  },
+  {
+   "id": "B13",
+   "act": 2,
+   "profile": "archives",
+   "trio": "scientifique",
+   "duo": "B",
+   "type": "courrier",
+   "title": "Lettre d’avertissement de Bertrand Lescure à Malo Guérin",
+   "support": "Courrier dactylographié, copie trouvée au bureau",
+   "content": {
+    "from": [
+     "THÉÂTRE DE LA LICORNE",
+     "La direction",
+     "Place du Marché-aux-Grains — Valmaure"
+    ],
+    "to": [
+     "Monsieur Malo GUÉRIN",
+     "Machiniste-cintrier",
+     "Remise en main propre"
+    ],
+    "place": "Valmaure",
+    "date": "le 13 novembre 2026",
+    "subject": "Objet : avertissement",
+    "body": [
+     "Monsieur,",
+     "Le jeudi 12 novembre à 18 h 30, en pleine répétition de l’acte III, la porteuse 14 est descendue de deux mètres sans commande, à quelques centimètres de Mme Varenne. La cage était mal équilibrée et le frein n’avait pas été vérifié.",
+     "Ceci constitue un **avertissement**. Au prochain incident, je me verrai contraint d’engager une procédure de licenciement.",
+     "Veuillez agréer, Monsieur, mes salutations distinguées."
+    ],
+    "sign": "Bertrand Lescure, directeur"
+   },
+   "clue": {
+    "proves": "Malo a reçu un avertissement après l’incident de la porteuse 14.",
+    "excludes": "—",
+    "where": "Enveloppe 2.",
+    "unlockedBy": "Ouverture de l’acte II (verrou 0150)."
+   },
+   "redHerring": "Donne un mobile à Malo, disculpé par le Moderne (C10)."
+  },
+  {
+   "id": "B14",
+   "act": 2,
+   "profile": "archives",
+   "trio": "interrogatoire",
+   "duo": "A",
+   "type": "letter",
+   "title": "Lettre d’Inès Varenne glissée sous la porte du bureau",
+   "support": "Lettre manuscrite",
+   "content": {
+    "ref": "Trouvée sur le sol du bureau de direction, derrière la porte, le 23/11/2026",
+    "lines": [
+     "Monsieur le directeur,",
+     "Vous m’avez retiré Paris par la bouche de mon agent,",
+     "sans même me regarder.",
+     "Je ne jouerai plus Sélène après dimanche.",
+     "Ma démission est jointe.",
+     "Vous finirez seul sur votre scène vide.",
+     "Inès Varenne — samedi, 23 h 20"
+    ]
+   },
+   "clue": {
+    "proves": "Inès est revenue déposer sa démission ; elle en voulait à Lescure.",
+    "excludes": "—",
+    "where": "Enveloppe 2.",
+    "unlockedBy": "Ouverture de l’acte II (verrou 0150)."
+   },
+   "redHerring": "La dernière phrase semble une menace ; Inès est au Moderne à 23 h 41 (C10)."
+  },
+  {
+   "id": "B15",
+   "act": 2,
+   "profile": "scientifique",
+   "duo": "A",
+   "type": "report",
+   "title": "Examen de la bougie, de la servante et de la trappe 3",
+   "support": "Rapport de l’identité judiciaire",
+   "content": {
+    "org": "IDENTITÉ JUDICIAIRE DE MONTVERNE",
+    "ref": "Rapport IJ 26-0918 — Affaire LESCURE",
+    "title": "RAPPORT D’EXAMEN",
+    "meta": [
+     [
+      "Technicien",
+      "Brigadier-chef L. Aubry"
+     ],
+     [
+      "Date",
+      "23/11/2026"
+     ]
+    ],
+    "sections": [
+     {
+      "h": "1. Bougie",
+      "p": [
+       "Mèche d’origine intacte au moment de l’allumage : bougie **neuve**. Couronne de cire régulière : elle a brûlé **sans être déplacée**. Combustion vérifiée au laboratoire sur une bougie de la même boîte : 3,5 cm par heure."
+      ]
+     },
+     {
+      "h": "2. Allumette",
+      "p": [
+       "Une allumette de carton brûlée, à 10 cm de la bougie. Elle provient d’une **pochette publicitaire du bar Le Cénacle**. La pochette n’a pas été retrouvée."
+      ]
+     },
+     {
+      "h": "3. Servante",
+      "p": [
+       "Fiche arrachée de la prise de sécurité. Ampoule en état de marche. Fiche et interrupteur **essuyés** : aucune empreinte."
+      ]
+     },
+     {
+      "h": "4. Trappe 3",
+      "p": [
+       "Verrou ouvert avec la clé carrée (marques fraîches). Aucune trace de sang, de cheveux ou de choc sur les bords de la trappe. Le double de la clé carrée est accroché à sa place, au tableau de régie."
+      ]
+     }
+    ],
+    "sign": "L. Aubry"
+   },
+   "clue": {
+    "proves": "La bougie neuve a brûlé sur place ; l’allumette vient du Cénacle ; la servante a été débranchée et essuyée ; personne n’est tombé par la trappe.",
+    "excludes": "—",
+    "where": "Enveloppe 2.",
+    "unlockedBy": "Ouverture de l’acte II (verrou 0150)."
+   }
+  },
+  {
+   "id": "B16",
+   "act": 2,
+   "profile": "archives",
+   "trio": "scientifique",
+   "duo": "A",
+   "type": "courrier",
+   "title": "Convocation au conseil d’administration du lundi 23 novembre",
+   "support": "Courrier de l’association du théâtre",
+   "content": {
+    "from": [
+     "ASSOCIATION DU THÉÂTRE DE LA LICORNE",
+     "Secrétariat du conseil d’administration"
+    ],
+    "to": [
+     "Mesdames et Messieurs",
+     "les membres du conseil"
+    ],
+    "place": "Valmaure",
+    "date": "le 16 novembre 2026",
+    "subject": "Objet : conseil d’administration du lundi 23 novembre 2026, 18 h",
+    "body": [
+     "Mesdames, Messieurs,",
+     "Le conseil d’administration se réunira le lundi 23 novembre à 18 h, au foyer. Ordre du jour :",
+     "1. Approbation des comptes de l’exercice. 2. **Révocation du président, M. Stéphane Kerboul**, inscrite à la demande du directeur. 3. **Avis sur la cession de la parcelle du quai** à la société Immovalor (rapporteuse : Mme Mathilde Sorel, pour la ville) — avis défavorable du directeur. 4. Reprise parisienne du « Roi d’hiver ».",
+     "Veuillez agréer nos salutations distinguées."
+    ],
+    "sign": "Le secrétariat du conseil"
+   },
+   "clue": {
+    "proves": "Mobiles de Kerboul (révocation) et de Mme Sorel (parcelle du quai).",
+    "excludes": "—",
+    "where": "Enveloppe 2.",
+    "unlockedBy": "Ouverture de l’acte II (verrou 0150)."
+   },
+   "redHerring": "Mobiles de Kerboul et de Mme Sorel, tous deux disculpés (C08, C09)."
+  },
+  {
+   "id": "B17",
+   "act": 2,
+   "profile": "interrogatoire",
+   "duo": "B",
+   "type": "pv",
+   "title": "Auditions de Stéphane Kerboul, Mathilde Sorel et Jean-Baptiste Corvin",
+   "support": "Procès-verbaux d’audition (extraits)",
+   "content": {
+    "org": "POLICE JUDICIAIRE — ANTENNE DE MONTVERNE",
+    "ref": "PV n° 26/PJ/0335 à 0337 — Auditions",
+    "title": "PROCÈS-VERBAUX D’AUDITION (EXTRAITS)",
+    "meta": [
+     [
+      "Date",
+      "Lundi 23 novembre 2026"
+     ],
+     [
+      "Enquêteur",
+      "Lt Hugo Barral"
+     ]
+    ],
+    "qa": [
+     [
+      "M. Stéphane KERBOUL, 61 ans, président de l’association — Votre soirée ?",
+      "La réception jusqu’à 0 h 15, puis je suis rentré seul chez moi, 12, rue des Tanneurs. Mme Lescure ? **Je ne la connais que comme l’épouse du directeur.**"
+     ],
+     [
+      "Mme Mathilde SOREL, 47 ans, adjointe à la culture — Votre soirée ?",
+      "**Je suis restée à la réception jusqu’à minuit.** La ville était l’invitante : c’était mon rôle."
+     ],
+     [
+      "M. Jean-Baptiste CORVIN, 79 ans, archiviste bénévole — Connaissiez-vous ce texte ?",
+      "**Je l’ai découvert aux premières répétitions, en septembre, comme tout le monde.** Je n’ai rien à en dire."
+     ],
+     [
+      "M. CORVIN — Votre soirée ?",
+      "Le foyer, jusqu’à la fin. Je ne monte plus aux cintres depuis dix ans : ma hanche."
+     ]
+    ],
+    "sign": "Lu et approuvé — S. Kerboul, M. Sorel, J.-B. Corvin"
+   },
+   "clue": {
+    "proves": "Kerboul dit ne connaître Claire que de loin ; Mme Sorel dit être restée jusqu’à minuit ; Corvin dit avoir découvert le texte en septembre.",
+    "excludes": "—",
+    "where": "Enveloppe 2.",
+    "unlockedBy": "Ouverture de l’acte II (verrou 0150)."
+   }
+  },
+  {
+   "id": "C01",
+   "act": 3,
+   "profile": "terrain",
+   "duo": "A",
+   "type": "pv",
+   "title": "Perquisition du quai de déchargement et de la benne à décors",
+   "support": "Procès-verbal de perquisition",
+   "content": {
+    "org": "POLICE JUDICIAIRE — ANTENNE DE MONTVERNE",
+    "ref": "PV n° 26/PJ/0351 — Affaire LESCURE",
+    "title": "PROCÈS-VERBAL DE PERQUISITION",
+    "meta": [
+     [
+      "Date",
+      "Lundi 23 novembre 2026, 12 h"
+     ],
+     [
+      "Rédacteur",
+      "Cne É. Faure, OPJ"
+     ],
+     [
+      "Lieu",
+      "Quai de déchargement et benne extérieure"
+     ]
+    ],
+    "paras": [
+     "Dans la benne à décors, devant la porte du quai, sous des chutes de contreplaqué : le grand **manteau du Roi** (costume de scène, laine rouge bordée de fausse hermine), roulé autour d’une **gueuse de fonte** marquée « 13,5 kg », tachée de sang. Le costumier indique que le manteau était pendu en coulisse côté jardin, au pied de l’escalier de fer.",
+     "Dans une poche du manteau : une **pochette d’allumettes du bar Le Cénacle**, à laquelle il manque une allumette.",
+     "Porte du quai : aucune trace d’effraction. Dans le canon de la serrure, côté extérieur, **dépôt de graisse noire** frais.",
+     "Gueuses transmises au laboratoire (scellé PJ 7). Le manteau et la pochette sont placés sous scellés PJ 8 et 9."
+    ],
+    "sign": "Cne É. Faure"
+   },
+   "clue": {
+    "proves": "L’arme : une gueuse, cachée dans le manteau du Roi avec la pochette du Cénacle. La serrure du quai a été ouverte de l’extérieur avec une clé grasse.",
+    "excludes": "—",
+    "where": "Enveloppe 3.",
+    "unlockedBy": "Ouverture de l’acte III (verrou VIDAL)."
+   }
+  },
+  {
+   "id": "C02",
+   "act": 3,
+   "profile": "scientifique",
+   "duo": "B",
+   "type": "report",
+   "title": "Analyse de la gueuse retrouvée dans la benne",
+   "support": "Rapport du laboratoire de police scientifique",
+   "content": {
+    "org": "LABORATOIRE DE POLICE SCIENTIFIQUE — MONTVERNE",
+    "ref": "Rapport n° LPS 26-2231 — Scellé PJ 7",
+    "title": "RAPPORT D’ANALYSE",
+    "meta": [
+     [
+      "Expert",
+      "Ingénieur Théo Marchal"
+     ],
+     [
+      "Date",
+      "23/11/2026, 19 h"
+     ]
+    ],
+    "sections": [
+     {
+      "h": "1. Sang et cheveux",
+      "p": [
+       "Sang et cheveux sur une arête : **ADN de Bertrand Lescure**."
+      ]
+     },
+     {
+      "h": "2. Forme",
+      "p": [
+       "Face de 12 × 7 cm : correspond exactement à l’enfoncement crânien décrit à l’autopsie."
+      ]
+     },
+     {
+      "h": "3. Empreintes",
+      "p": [
+       "Aucune empreinte exploitable : la gueuse a été essuyée."
+      ]
+     },
+     {
+      "h": "4. Fibres",
+      "p": [
+       "Prises dans les aspérités de la fonte : **fibres de cachemire bleu marine**, étrangères au manteau du Roi (laine rouge) et aux vêtements de la victime. Traces de Graphitex 2."
+      ]
+     }
+    ],
+    "sign": "T. Marchal"
+   },
+   "clue": {
+    "proves": "La gueuse est l’arme ; celui qui l’a maniée portait un vêtement de cachemire bleu marine.",
+    "excludes": "—",
+    "where": "Enveloppe 3.",
+    "unlockedBy": "Ouverture de l’acte III (verrou VIDAL)."
+   }
+  },
+  {
+   "id": "C03",
+   "act": 3,
+   "profile": "archives",
+   "trio": "interrogatoire",
+   "duo": "A",
+   "type": "mail",
+   "title": "Messagerie de Bertrand Lescure (ordinateur portable)",
+   "support": "Accès numérique : application, écran « Messagerie »",
+   "content": {
+    "ref": "Ordinateur portable de Bertrand Lescure — bureau de direction — saisi le 23/11/2026",
+    "screen": "mail"
+   },
+   "clue": {
+    "proves": "Déclaration de paternité programmée pour lundi 8 h : « Le Roi d’hiver » est de Simon Vidal. Lescure avait sommé Arbogast d’avouer « au gril » ; Arbogast avait obtenu pour Duroc la régie de la reprise parisienne ; Duroc est endetté. Corvin a reconnu le texte et donné son cahier.",
+    "excludes": "—",
+    "where": "Enveloppe 3.",
+    "unlockedBy": "Énigme « Le mot de passe » (VIDAL1987)."
+   }
+  },
+  {
+   "id": "C04",
+   "act": 3,
+   "profile": "archives",
+   "trio": "terrain",
+   "duo": "B",
+   "type": "table",
+   "title": "Main courante du veilleur de nuit de l’hôtel du Lion d’Or",
+   "support": "Registre manuscrit de la réception",
+   "content": {
+    "org": "HÔTEL DU LION D’OR — VALMAURE",
+    "title": "Main courante de nuit — samedi 21/11 au dimanche 22/11 (veilleur : M. Fabien Roux)",
+    "cols": [
+     "Heure",
+     "Client",
+     "Observation"
+    ],
+    "rows": [
+     [
+      "20:02",
+      "Ch. 12, M. Arbogast",
+      "Sort, dépose sa clé. Manteau bleu marine, écharpe de soie."
+     ],
+     [
+      "23:50",
+      "Ch. 4, M. et Mme Delmas",
+      "Rentrent."
+     ],
+     [
+      "00:55",
+      "Ch. 7, M. et Mme Pellerin (spectateurs)",
+      "Rentrent."
+     ],
+     [
+      "01:30",
+      "—",
+      "Ronde : rien à signaler. Porte d’entrée verrouillée, sonnette de nuit."
+     ],
+     [
+      "02:20",
+      "Ch. 12, M. Arbogast",
+      "Sonne. Rentre essoufflé, le bas du manteau bleu marine et les manches couverts de **poussière grise**. Dit avoir « aidé à ranger le théâtre ». Demande une brosse à vêtements."
+     ],
+     [
+      "06:30",
+      "—",
+      "Fin de service."
+     ]
+    ],
+    "notes": [
+     "Entre 0 h et 6 h, la porte de l’hôtel est verrouillée : tout client doit sonner, et le veilleur note chaque retour."
+    ]
+   },
+   "clue": {
+    "proves": "Arbogast rentre à 2 h 20, et non à 1 h 15, manteau bleu marine poussiéreux.",
+    "excludes": "—",
+    "where": "Enveloppe 3.",
+    "unlockedBy": "Ouverture de l’acte III (verrou VIDAL)."
+   }
+  },
+  {
+   "id": "C05",
+   "act": 3,
+   "profile": "scientifique",
+   "duo": "A",
+   "type": "table",
+   "title": "Relevés téléphoniques (réquisitions aux opérateurs)",
+   "support": "Tableau de synthèse des réquisitions",
+   "content": {
+    "org": "POLICE JUDICIAIRE — ANTENNE DE MONTVERNE",
+    "title": "Synthèse des réquisitions — nuit du 21 au 22/11/2026",
+    "intro": "Lignes : B. Lescure 06 39 98 12 07 ; G. Arbogast 06 39 98 71 18 ; R. Duroc 06 39 98 44 60.",
+    "cols": [
+     "Heure",
+     "Ligne",
+     "Événement",
+     "Relais"
+    ],
+    "rows": [
+     [
+      "23:24",
+      "G. Arbogast",
+      "Appel sortant vers B. Lescure (1 min 10)",
+      "Valmaure-Centre"
+     ],
+     [
+      "23:24",
+      "B. Lescure",
+      "Appel entrant de G. Arbogast (1 min 10)",
+      "Picocellule Valmaure-Licorne"
+     ],
+     [
+      "23:38",
+      "B. Lescure",
+      "SMS sortant vers C. Lescure",
+      "Picocellule Valmaure-Licorne"
+     ],
+     [
+      "23:44",
+      "G. Arbogast",
+      "Appel sortant vers R. Duroc (1 min 52)",
+      "Picocellule Valmaure-Licorne"
+     ],
+     [
+      "23:44",
+      "R. Duroc",
+      "Appel entrant de G. Arbogast (1 min 52)",
+      "Picocellule Valmaure-Licorne"
+     ],
+     [
+      "00:32",
+      "G. Arbogast, R. Duroc",
+      "Quittent la picocellule",
+      "Valmaure-Centre"
+     ],
+     [
+      "01:35",
+      "G. Arbogast",
+      "Retour sur la picocellule",
+      "Picocellule Valmaure-Licorne"
+     ],
+     [
+      "01:35",
+      "R. Duroc",
+      "Retour sur la picocellule",
+      "Picocellule Valmaure-Licorne"
+     ],
+     [
+      "02:08",
+      "G. Arbogast",
+      "Quitte la picocellule",
+      "Valmaure-Centre"
+     ],
+     [
+      "02:08",
+      "R. Duroc",
+      "Quitte la picocellule",
+      "Valmaure-Centre"
+     ],
+     [
+      "02:31",
+      "R. Duroc",
+      "Changement de relais",
+      "Valmaure-Clos (secteur de son domicile)"
+     ]
+    ],
+    "notes": [
+     "La **picocellule Valmaure-Licorne**, installée en 2024, ne couvre que **l’intérieur du théâtre**."
+    ]
+   },
+   "clue": {
+    "proves": "Arbogast appelle Duroc à 23 h 44, depuis l’intérieur du théâtre. Tous deux y reviennent de 1 h 35 à 2 h 08.",
+    "excludes": "—",
+    "where": "Enveloppe 3.",
+    "unlockedBy": "Ouverture de l’acte III (verrou VIDAL)."
+   }
+  },
+  {
+   "id": "C06",
+   "act": 3,
+   "profile": "terrain",
+   "duo": "B",
+   "type": "form",
+   "title": "Saisies : manteau de Gilles Arbogast et trousseau de Raphaël Duroc",
+   "support": "Procès-verbal de saisie",
+   "content": {
+    "org": "POLICE JUDICIAIRE — ANTENNE DE MONTVERNE — PROCÈS-VERBAL DE SAISIE",
+    "ref": "Affaire LESCURE — 23/11/2026, 16 h",
+    "fields": [
+     [
+      "Saisi chez M. Arbogast (hôtel du Lion d’Or, ch. 12)",
+      "Manteau long **bleu marine, 100 % cachemire**, récemment brossé. Taches noires aux deux poignets. Une brosse à vêtements de l’hôtel, chargée de poussière grise."
+     ],
+     [
+      "Saisi sur M. Duroc",
+      "Trousseau de 9 clés, dont la **clé de sûreté de la porte du quai** : dépôt de graisse noire sur le panneton."
+     ],
+     [
+      "Observations",
+      "M. Duroc déclare que sa clé « ne quitte jamais son trousseau ». La clé du quai de la victime est restée sur le corps (scellé n° 2)."
+     ]
+    ],
+    "sign": "Cne É. Faure",
+    "stamp": "POLICE JUDICIAIRE — MONTVERNE"
+   },
+   "clue": {
+    "proves": "Manteau de cachemire bleu marine d’Arbogast, taché ; clé du quai de Duroc graissée. La clé de la victime était à l’intérieur, sur son corps.",
+    "excludes": "—",
+    "where": "Enveloppe 3.",
+    "unlockedBy": "Ouverture de l’acte III (verrou VIDAL)."
+   }
+  },
+  {
+   "id": "C07",
+   "act": 3,
+   "profile": "scientifique",
+   "duo": "A",
+   "type": "report",
+   "title": "Analyse du manteau d’Arbogast et de la clé de Duroc",
+   "support": "Rapport du laboratoire de police scientifique",
+   "content": {
+    "org": "LABORATOIRE DE POLICE SCIENTIFIQUE — MONTVERNE",
+    "ref": "Rapport n° LPS 26-2240 — Scellés PJ 10 et 11",
+    "title": "RAPPORT D’ANALYSE",
+    "meta": [
+     [
+      "Expert",
+      "Ingénieur Théo Marchal"
+     ],
+     [
+      "Date",
+      "23/11/2026, 21 h"
+     ]
+    ],
+    "sections": [
+     {
+      "h": "1. Manteau de M. Arbogast",
+      "p": [
+       "Les fibres du manteau sont **identiques** à celles trouvées sur la gueuse (C02). Poussière des manches : limaille de fonte grise. Taches des poignets : Graphitex 2."
+      ]
+     },
+     {
+      "h": "2. Clé du quai de M. Duroc",
+      "p": [
+       "Graisse du panneton : Graphitex 2, identique au dépôt trouvé dans la serrure du quai (C01)."
+      ]
+     },
+     {
+      "h": "3. Conclusion",
+      "p": [
+       "Le porteur du manteau a manipulé l’arme et les gueuses de la galerie. La clé de M. Duroc a ouvert la porte du quai après avoir été en contact avec la graisse des rails de contrepoids."
+      ]
+     }
+    ],
+    "sign": "T. Marchal"
+   },
+   "clue": {
+    "proves": "Le manteau d’Arbogast a touché l’arme ; la clé de Duroc a ouvert la porte du quai avec de la graisse des cintres.",
+    "excludes": "—",
+    "where": "Enveloppe 3.",
+    "unlockedBy": "Ouverture de l’acte III (verrou VIDAL)."
+   }
+  },
+  {
+   "id": "C08",
+   "act": 3,
+   "profile": "terrain",
+   "duo": "B",
+   "type": "photo",
+   "title": "Planche du photographe de la réception",
+   "support": "Tirages et données horaires (EXIF) des fichiers",
+   "content": {
+    "ref": "Lucien Pagès, photographe mandaté par la ville — heures EXIF ; horloge de l’appareil vérifiée le 23/11 : exacte à la seconde",
+    "plates": [
+     {
+      "ill": "foyer",
+      "params": {
+       "v": 1
+      },
+      "caption": "23:18:05 — Au fond du foyer, M. Gilles Arbogast enfile son manteau bleu marine et sort par la porte de la rue."
+     },
+     {
+      "ill": "foyer",
+      "params": {
+       "v": 2
+      },
+      "caption": "23:26:40 — Mme Mathilde Sorel salue M. Stéphane Kerboul, clés de voiture à la main : « Je file, on m’attend. »"
+     },
+     {
+      "ill": "foyer",
+      "params": {
+       "v": 3
+      },
+      "caption": "23:40:12 — M. Stéphane Kerboul porte un toast devant le buffet ; à sa droite, M. Jean-Baptiste Corvin, appuyé sur sa canne."
+     },
+     {
+      "ill": "foyer",
+      "params": {
+       "v": 4
+      },
+      "caption": "23:42:30 — M. Corvin montre à M. Kerboul un vieux programme du théâtre."
+     }
+    ]
+   },
+   "clue": {
+    "proves": "Kerboul et Corvin sont au foyer à 23 h 40 et 23 h 42 ; Arbogast part à 23 h 18 ; Mme Sorel part à 23 h 26.",
+    "excludes": "Kerboul et Corvin pour le meurtre.",
+    "where": "Enveloppe 3.",
+    "unlockedBy": "Ouverture de l’acte III (verrou VIDAL)."
+   }
+  },
+  {
+   "id": "C09",
+   "act": 3,
+   "profile": "archives",
+   "trio": "scientifique",
+   "duo": "A",
+   "type": "table",
+   "title": "Relevés de déplacement : taxi et télépéage",
+   "support": "Réponses aux réquisitions",
+   "content": {
+    "org": "POLICE JUDICIAIRE — ANTENNE DE MONTVERNE",
+    "title": "Taxis de l’Orbe (voiture 3, traceur GPS) et télépéage (badge 4471-02, Mme M. Sorel)",
+    "cols": [
+     "Heure",
+     "Source",
+     "Événement"
+    ],
+    "rows": [
+     [
+      "23:33",
+      "Taxis de l’Orbe, voiture 3",
+      "Prise en charge devant le théâtre, place du Marché-aux-Grains. Une cliente, Mme Claire Lescure (paiement par carte)."
+     ],
+     [
+      "23:45",
+      "Taxis de l’Orbe, voiture 3",
+      "Dépose au 12, rue des Tanneurs. 3,1 km, 14,60 €. Trajet direct, sans arrêt."
+     ],
+     [
+      "23:58",
+      "Télépéage, badge 4471-02",
+      "Barrière de Montverne-Nord, sens Valmaure → Montverne."
+     ],
+     [
+      "01:12",
+      "Télépéage, badge 4471-02",
+      "Barrière de Montverne-Nord, sens Montverne → Valmaure."
+     ]
+    ],
+    "notes": [
+     "Le badge 4471-02 est au nom de Mme Mathilde Sorel ; son véhicule est garé, selon elle, rue Haute, devant le théâtre."
+    ]
+   },
+   "clue": {
+    "proves": "Claire est dans le taxi de 23 h 33 à 23 h 45, puis chez Kerboul ; Mme Sorel passe le péage, à 30 min de route, à 23 h 58.",
+    "excludes": "Claire et Mme Sorel pour le meurtre.",
+    "where": "Enveloppe 3.",
+    "unlockedBy": "Ouverture de l’acte III (verrou VIDAL)."
+   }
+  },
+  {
+   "id": "C10",
+   "act": 3,
+   "profile": "archives",
+   "trio": "terrain",
+   "duo": "B",
+   "type": "table",
+   "title": "Bar Le Moderne : direct vidéo et ticket de caisse",
+   "support": "Captures du direct publié par le bar et duplicata de caisse",
+   "content": {
+    "org": "BAR LE MODERNE — QUAI DE L’ORBE",
+    "title": "Direct « Nuit de première » (compte public du bar) et caisse du 21-22/11",
+    "cols": [
+     "Heure",
+     "Source",
+     "Ce qu’on y voit"
+    ],
+    "rows": [
+     [
+      "23:32",
+      "Direct vidéo, début",
+      "Inès Varenne et Malo Guérin, à la table du fond, encore en tenue de soirée."
+     ],
+     [
+      "23:41",
+      "Direct vidéo, capture",
+      "Inès Varenne chante au micro ; Malo Guérin l’accompagne à la guitare."
+     ],
+     [
+      "23:58",
+      "Direct vidéo, fin",
+      "Inès Varenne et Malo Guérin toujours à l’écran."
+     ],
+     [
+      "01:47",
+      "Ticket n° 2211-087",
+      "Paiement par carte, puce et code, de M. Malo Guérin : 4 bières, 1 eau."
+     ],
+     [
+      "02:00",
+      "Caisse",
+      "Clôture. Fermeture du bar."
+     ]
+    ],
+    "notes": [
+     "Le Moderne est à 600 m du théâtre, 7 min à pied."
+    ]
+   },
+   "clue": {
+    "proves": "Inès et Malo sont au Moderne de 23 h 32 à 23 h 58 ; Malo y paie à 1 h 47.",
+    "excludes": "Inès et Malo, pour le meurtre comme pour la descente du corps.",
+    "where": "Enveloppe 3.",
+    "unlockedBy": "Ouverture de l’acte III (verrou VIDAL)."
+   }
+  },
+  {
+   "id": "C11",
+   "act": 3,
+   "profile": "interrogatoire",
+   "duo": "A",
+   "type": "pv",
+   "title": "Seconde audition de Claire Lescure",
+   "support": "Procès-verbal d’audition",
+   "content": {
+    "org": "POLICE JUDICIAIRE — ANTENNE DE MONTVERNE",
+    "ref": "PV n° 26/PJ/0352 — Audition",
+    "title": "PROCÈS-VERBAL D’AUDITION",
+    "meta": [
+     [
+      "Date",
+      "Lundi 23 novembre 2026, 14 h 30"
+     ],
+     [
+      "Personne entendue",
+      "Mme Claire LESCURE"
+     ],
+     [
+      "Enquêteur",
+      "Lt H. Barral"
+     ]
+    ],
+    "qa": [
+     [
+      "Le taxi de 23 h 33 ?",
+      "Oui. J’ai pris un taxi devant le théâtre. Je suis allée rue des Tanneurs, chez Stéphane Kerboul. Nous nous voyons depuis deux ans."
+     ],
+     [
+      "Le message de 23 h 40 ?",
+      "Je lui ai répondu depuis le taxi. « Fais attention à toi là-haut. » J’ai écrit que je dormais chez ma sœur. C’était faux."
+     ],
+     [
+      "Stéphane Kerboul est rentré à quelle heure ?",
+      "Vers 0 h 30. Il n’est plus ressorti."
+     ]
+    ],
+    "sign": "Lu et approuvé — C. Lescure"
+   },
+   "clue": {
+    "proves": "Claire reconnaît sa liaison avec Kerboul et le taxi.",
+    "excludes": "Claire (avec C09).",
+    "where": "Enveloppe 3.",
+    "unlockedBy": "Ouverture de l’acte III (verrou VIDAL)."
+   }
+  },
+  {
+   "id": "C12",
+   "act": 3,
+   "profile": "interrogatoire",
+   "duo": "B",
+   "type": "pv",
+   "title": "Seconde audition de Jean-Baptiste Corvin",
+   "support": "Procès-verbal d’audition",
+   "content": {
+    "org": "POLICE JUDICIAIRE — ANTENNE DE MONTVERNE",
+    "ref": "PV n° 26/PJ/0353 — Audition",
+    "title": "PROCÈS-VERBAL D’AUDITION",
+    "meta": [
+     [
+      "Date",
+      "Lundi 23 novembre 2026, 15 h"
+     ],
+     [
+      "Personne entendue",
+      "M. Jean-Baptiste CORVIN"
+     ],
+     [
+      "Enquêteur",
+      "Lt H. Barral"
+     ]
+    ],
+    "qa": [
+     [
+      "Vous connaissiez ce texte.",
+      "Oui. Je l’ai reconnu dès la première lecture, en septembre. En 1987, j’étais le souffleur des répétitions de la pièce de Simon : j’avais tout le texte dans mon cahier du souffleur, avec ses corrections dans la marge."
+     ],
+     [
+      "Pourquoi avoir menti ?",
+      "Parce que j’ai eu peur de Gilles. C’était lui qui rangeait les cahiers d’écolier de Simon, au secrétariat. Le secrétariat n’a pas brûlé."
+     ],
+     [
+      "Qu’avez-vous fait du cahier ?",
+      "Je l’ai donné à Bertrand le 10 novembre. Il m’a promis de rendre son nom à Simon."
+     ]
+    ],
+    "sign": "Lu et approuvé — J.-B. Corvin"
+   },
+   "clue": {
+    "proves": "Corvin a gardé le cahier du souffleur de 1987 et l’a remis à Lescure. Arbogast rangeait les cahiers de Simon Vidal.",
+    "excludes": "—",
+    "where": "Enveloppe 3.",
+    "unlockedBy": "Ouverture de l’acte III (verrou VIDAL)."
+   }
+  },
+  {
+   "id": "C13",
+   "act": 3,
+   "profile": "terrain",
+   "duo": "A",
+   "type": "letter",
+   "title": "Carnet de Bertrand Lescure",
+   "support": "Carnet de poche, saisi dans son bureau",
+   "content": {
+    "ref": "Carnet noir trouvé dans le tiroir du bureau de direction — dernière page écrite",
+    "lines": [
+     "Il a eu trente-neuf ans pour le dire.",
+     "Samedi, après le discours, comme autrefois.",
+     "Je lui laisse une dernière chance.",
+     "S’il se tait, lundi je montre ce que m’a confié le",
+     "4-1 1-1 3-1 2-1 5-4 6-1 4-2 5-3 1-2",
+     "(clé : le programme de la saison 1986-1987, liste des personnages ; premier chiffre = numéro du personnage, second = rang de la lettre dans son nom)"
+    ]
+   },
+   "clue": {
+    "proves": "Message chiffré : la preuve a été confiée par le SOUFFLEUR (Corvin).",
+    "excludes": "—",
+    "where": "Enveloppe 3.",
+    "unlockedBy": "Ouverture de l’acte III (verrou VIDAL)."
+   }
+  },
+  {
+   "id": "C14",
+   "act": 3,
+   "profile": "archives",
+   "trio": "scientifique",
+   "duo": "B",
+   "type": "book",
+   "title": "Programme de la saison 1986-1987 du Théâtre de la Licorne",
+   "support": "Feuillet imprimé, fonds Corvin",
+   "content": {
+    "title": "Théâtre de la Licorne — saison 1986-1987",
+    "edition": "Feuillet conservé aux archives du théâtre (fonds J.-B. Corvin)",
+    "intro": "Création prévue le 12 mai 1987 : « Le Roi d’hiver », drame en vers de **Simon Vidal**. Mise en scène : Henri Maréchal. Secrétariat de la troupe : Gilles Arbogast. Souffleur : Jean-Baptiste Corvin.",
+    "cols": [
+     "N°",
+     "Personnage",
+     "Rôle",
+     "Interprète"
+    ],
+    "rows": [
+     [
+      "1",
+      "ORSANE",
+      "le Roi d’hiver",
+      "Paul Dutreuil"
+     ],
+     [
+      "2",
+      "FLAVIEN",
+      "le fou du roi",
+      "Bertrand Lescure"
+     ],
+     [
+      "3",
+      "ULRIQUE",
+      "la reine",
+      "Marthe Collin"
+     ],
+     [
+      "4",
+      "SELENE",
+      "la fille du roi",
+      "Agnès Royer"
+     ],
+     [
+      "5",
+      "GAUFRID",
+      "le capitaine des gardes",
+      "Simon Vidal"
+     ],
+     [
+      "6",
+      "LUDOVINE",
+      "la nourrice",
+      "Jeanne Prat"
+     ],
+     [
+      "7",
+      "CASSIUS",
+      "l’ambassadeur du printemps",
+      "Luc Arnaud"
+     ]
+    ],
+    "footer": "Représentations annulées après l’incendie du 3 mars 1987."
+   },
+   "clue": {
+    "proves": "« Le Roi d’hiver » était annoncé en 1987 comme une pièce de Simon Vidal, avec les mêmes personnages. Clé du carnet.",
+    "excludes": "—",
+    "where": "Enveloppe 3.",
+    "unlockedBy": "Ouverture de l’acte III (verrou VIDAL)."
+   }
+  },
+  {
+   "id": "C15",
+   "act": 3,
+   "profile": "interrogatoire",
+   "duo": "A",
+   "type": "pv",
+   "title": "Audition du barman du Cénacle",
+   "support": "Procès-verbal d’audition de témoin",
+   "content": {
+    "org": "POLICE JUDICIAIRE — ANTENNE DE MONTVERNE",
+    "ref": "PV n° 26/PJ/0354 — Audition de témoin",
+    "title": "PROCÈS-VERBAL D’AUDITION",
+    "meta": [
+     [
+      "Date",
+      "Lundi 23 novembre 2026, 15 h 30"
+     ],
+     [
+      "Témoin",
+      "M. Karim BENHADDOU, 38 ans, barman du Cénacle"
+     ],
+     [
+      "Enquêteur",
+      "Lt H. Barral"
+     ]
+    ],
+    "qa": [
+     [
+      "Qui est venu après la première ?",
+      "Une dizaine de comédiens de la troupe, dès minuit. M. Arbogast et M. Duroc sont arrivés ensemble à 0 h 41. Ils se sont fait remarquer : M. Arbogast a payé une tournée générale. Ils ont pris des pochettes d’allumettes sur le comptoir."
+     ],
+     [
+      "À quelle heure sont-ils partis ?",
+      "À la fermeture, à 1 h pile. Ensemble. **Ils sont partis à pied vers la place du Marché-aux-Grains, du côté du théâtre**, pas vers la place de la République."
+     ],
+     [
+      "Avaient-ils l’air ivres ?",
+      "Non. Ils n’ont presque pas bu. M. Duroc regardait sa montre."
+     ]
+    ],
+    "sign": "Lu et approuvé — K. Benhaddou"
+   },
+   "clue": {
+    "proves": "Arbogast et Duroc quittent le Cénacle ensemble à 1 h, vers le théâtre ; ils y ont pris des pochettes d’allumettes.",
+    "excludes": "—",
+    "where": "Enveloppe 3.",
+    "unlockedBy": "Ouverture de l’acte III (verrou VIDAL)."
+   }
+  },
+  {
+   "id": "C16",
+   "act": 3,
+   "profile": "interrogatoire",
+   "duo": "B",
+   "type": "pv",
+   "title": "Secondes auditions de Malo Guérin et d’Inès Varenne",
+   "support": "Procès-verbaux d’audition (extraits)",
+   "content": {
+    "org": "POLICE JUDICIAIRE — ANTENNE DE MONTVERNE",
+    "ref": "PV n° 26/PJ/0355 et 0356 — Auditions",
+    "title": "PROCÈS-VERBAUX D’AUDITION (EXTRAITS)",
+    "meta": [
+     [
+      "Date",
+      "Lundi 23 novembre 2026, 16 h"
+     ],
+     [
+      "Enquêteur",
+      "Cne É. Faure"
+     ]
+    ],
+    "qa": [
+     [
+      "Mme VARENNE — Le code 04 à 23 h 22 ?",
+      "Je suis revenue deux minutes glisser ma lettre sous la porte de son bureau. Je ne l’ai pas vu. Je suis ressortie à 23 h 24 et j’ai rejoint Malo. On a chanté au Moderne toute la soirée : le bar filmait en direct."
+     ],
+     [
+      "M. GUÉRIN — L’avertissement ?",
+      "J’ai menti, oui. J’avais peur qu’on m’accuse : une trappe ouverte, ça ressemble à ma négligence. À 23 h, j’ai signé le stock de gueuses sans le recompter. Mais la trappe 3, je l’ai fermée."
+     ],
+     [
+      "M. GUÉRIN — Comment descendre un homme avec la 14 ?",
+      "Pour un homme de 80 kilos, il faut ajouter six gueuses dans la cage, sinon la porteuse tombe. Et il faut être deux : un sur la galerie pour charger et accompagner, un au plateau, sur la corde et le frein. Il faut connaître les cintres. Moi, à cette heure-là, j’étais au Moderne jusqu’à la fermeture."
+     ]
+    ],
+    "sign": "Lu et approuvé — I. Varenne, M. Guérin"
+   },
+   "clue": {
+    "proves": "Inès et Malo reconnaissent leurs mensonges. Descendre le corps exigeait deux personnes qui connaissent les cintres.",
+    "excludes": "Inès et Malo (avec C10).",
+    "where": "Enveloppe 3.",
+    "unlockedBy": "Ouverture de l’acte III (verrou VIDAL)."
+   }
+  }
+ ],
+ "tablet": {
+  "owner": "Bertrand Lescure",
+  "device": "Téléphone Orca 12",
+  "number": "06 39 98 12 07",
+  "lockPuzzle": "tablette",
+  "lockDate": "dimanche 22 novembre",
+  "lockTime": "09:12",
+  "threads": [
+   {
+    "with": "Claire",
+    "number": "06 39 98 20 41",
+    "msgs": [
+     [
+      "in",
+      "20/11 22:16",
+      "Je ne viendrai à la réception que pour le discours. Ne me demande rien de plus."
+     ],
+     [
+      "out",
+      "21/11 23:38",
+      "Je monte saluer la vieille poutre. Ne m’attends pas : j’ai une dernière conversation à avoir ce soir."
+     ],
+     [
+      "in",
+      "21/11 23:40",
+      "Fais attention à toi là-haut. Je dors chez ma sœur."
+     ]
+    ]
+   },
+   {
+    "with": "Gilles A.",
+    "number": "06 39 98 71 18",
+    "msgs": [
+     [
+      "out",
+      "19/11 21:05",
+      "Jean-Baptiste m’a tout montré. Tu as jusqu’à samedi soir pour me parler."
+     ],
+     [
+      "in",
+      "19/11 21:40",
+      "Pas avant la première. Après, je t’expliquerai."
+     ]
+    ]
+   },
+   {
+    "with": "Malo G.",
+    "number": "06 39 98 55 03",
+    "msgs": [
+     [
+      "in",
+      "21/11 17:40",
+      "La 14 force encore à la descente. Je la surveille ce soir."
+     ],
+     [
+      "out",
+      "21/11 17:52",
+      "Monte la voir après le discours, on en parlera là-haut. Si elle tombe pendant l’acte III, tu ne travailleras plus jamais au théâtre."
+     ]
+    ]
+   },
+   {
+    "with": "Inès",
+    "number": "06 39 98 62 90",
+    "msgs": [
+     [
+      "in",
+      "21/11 23:02",
+      "Vous auriez pu me le dire en face, pour Paris."
+     ]
+    ]
+   },
+   {
+    "with": "Stéphane K.",
+    "number": "06 39 98 30 77",
+    "msgs": [
+     [
+      "in",
+      "20/11 11:03",
+      "Le conseil de lundi est une mascarade. Ne fais pas ça."
+     ],
+     [
+      "out",
+      "20/11 11:20",
+      "Je fais ce que les statuts permettent, Stéphane. Tu sais très bien pourquoi."
+     ]
+    ]
+   },
+   {
+    "with": "Mathilde Sorel",
+    "number": "06 39 98 88 14",
+    "msgs": [
+     [
+      "in",
+      "18/11 09:30",
+      "La ville a besoin de votre réponse sur la parcelle du quai avant décembre."
+     ],
+     [
+      "out",
+      "18/11 10:02",
+      "Ma réponse est non. Elle le restera."
+     ]
+    ]
+   }
+  ],
+  "calls": [
+   [
+    "21/11 23:24",
+    "entrant",
+    "Gilles A. — 06 39 98 71 18",
+    "1 min 10"
+   ],
+   [
+    "21/11 18:05",
+    "sortant",
+    "J.-B. Corvin — 04 65 71 22 39",
+    "4 min 30"
+   ],
+   [
+    "21/11 12:40",
+    "manqué",
+    "Mathilde Sorel — 06 39 98 88 14",
+    "—"
+   ],
+   [
+    "20/11 22:15",
+    "entrant",
+    "Claire — 06 39 98 20 41",
+    "0 min 48"
+   ]
+  ],
+  "photos": [
+   {
+    "ill": "cahier",
+    "caption": "10/11/2026 — « Le cahier de J.-B. Trente-neuf ans dans une cave. »"
+   },
+   {
+    "ill": "poutre",
+    "caption": "21/11/2026 18:40 — « La vieille. Ce soir, je lui dirai tout. »"
+   },
+   {
+    "ill": "affiche",
+    "caption": "02/11/2026 — sans légende"
+   }
+  ],
+  "notes": [
+   {
+    "title": "Samedi 21",
+    "body": "23 h 05 — discours. Remercier tout le monde. Ne rien dire encore.\n23 h 35 — G. au gril. Lui laisser une dernière chance."
+   },
+   {
+    "title": "Lundi 23",
+    "body": "8 h — la déclaration part (programmée).\n11 h — conférence de presse, au foyer. Rendre à qui de droit.\n18 h — conseil d’administration."
+   },
+   {
+    "title": "Paris",
+    "body": "Rien ne se signe avant lundi. R. comprendra. Ou pas."
+   }
+  ],
+  "map": [
+   [
+    "18:08",
+    "Villa Lescure, chemin des Clos"
+   ],
+   [
+    "18:10",
+    "Théâtre de la Licorne"
+   ],
+   [
+    "23:24",
+    "Théâtre de la Licorne (picocellule intérieure)"
+   ],
+   [
+    "—",
+    "Position inchangée depuis."
+   ]
+  ],
+  "health": {
+   "rows": [
+    [
+     "20:30",
+     "0",
+     "5 940"
+    ],
+    [
+     "23:05",
+     "0",
+     "6 310"
+    ],
+    [
+     "23:35",
+     "0",
+     "6 540"
+    ],
+    [
+     "23:39",
+     "+5",
+     "6 752"
+    ],
+    [
+     "01:40",
+     "+5",
+     "6 752"
+    ],
+    [
+     "01:48",
+     "0",
+     "6 752"
+    ],
+    [
+     "01:49",
+     "−1",
+     "6 752"
+    ]
+   ],
+   "note": "Niveau : dénivelé mesuré par le baromètre du téléphone, en étages (1 étage ≈ 3 m), par rapport au plateau. Pas : podomètre, total depuis le samedi 7 h. Dernière variation enregistrée à 01:49 ; plus aucune ensuite."
+  }
+ },
+ "mailbox": {
+  "owner": "Bertrand Lescure",
+  "lockPuzzle": "mdp",
+  "ref": "Ordinateur portable de Bertrand Lescure — bureau de direction",
+  "mails": [
+   {
+    "box": "Envoi programmé",
+    "from": "Bertrand Lescure",
+    "to": "Maison des auteurs de théâtre — service des déclarations",
+    "date": "Programmé le 21/11/2026 à 17:52 — envoi le lundi 23/11/2026 à 08:00",
+    "subject": "Déclaration de paternité — « Le Roi d’hiver »",
+    "body": "Madame, Monsieur,\n\nJe soussigné Bertrand Lescure, directeur du Théâtre de la Licorne, déclare ce qui suit.\n\n« Le Roi d’hiver », créé à la Licorne le 21 novembre 2026 et déposé en 2024 par M. Gilles Arbogast, est l’œuvre de Simon Vidal (1958-1987), auteur de notre troupe, mort dans l’incendie du théâtre le 3 mars 1987. M. Arbogast, alors secrétaire de la troupe, a conservé le manuscrit et l’a déposé sous son nom trente-sept ans plus tard.\n\nJe tiens à votre disposition le cahier du souffleur de 1987, remis par M. Jean-Baptiste Corvin : il contient le texte intégral de la pièce, corrigé de la main de Simon Vidal, ainsi que le programme de notre saison 1986-1987.\n\nJe vous demande de suspendre la perception des droits et de prendre contact avec Mme Hélène Vidal, sa sœur, à Lyon.\n\nBertrand Lescure"
+   },
+   {
+    "box": "Envoyés",
+    "from": "Bertrand Lescure",
+    "to": "Gilles Arbogast",
+    "date": "19/11/2026 21:02",
+    "subject": "Simon",
+    "body": "Gilles,\n\nJean-Baptiste m’a apporté son cahier du souffleur. Chaque réplique du « Roi d’hiver » y est, corrigée de la main de Simon, en février 1987. Tu étais secrétaire de la troupe ; c’est toi qui rangeais ses cahiers d’écolier. Ils n’ont pas brûlé, n’est-ce pas ?\n\nJe ne veux pas t’humilier. Je veux que tu le dises toi-même. Samedi, après le discours, monte au gril, comme autrefois. Si tu ne dis rien, lundi à 11 h, je le dirai pour toi.\n\nBertrand"
+   },
+   {
+    "box": "Réception",
+    "from": "Gilles Arbogast",
+    "to": "Bertrand Lescure",
+    "date": "20/11/2026 08:14",
+    "subject": "Re : Simon",
+    "body": "Bertrand,\n\nTu vas détruire la seule belle chose qui nous soit arrivée depuis trente ans. Paris, le prix, la tournée : c’est aussi ta fin de carrière. Simon est mort. Ça ne lui servira à rien d’avoir son nom sur une affiche.\n\nOn en parle samedi. Seuls.\n\nG."
+   },
+   {
+    "box": "Réception",
+    "from": "Théâtre de la Porte-Dauphine (Paris) — direction",
+    "to": "Bertrand Lescure",
+    "date": "12/11/2026 15:30",
+    "subject": "Reprise du « Roi d’hiver »",
+    "body": "Cher Bertrand,\n\nNous confirmons notre intérêt pour une reprise du « Roi d’hiver » en mars. À la demande de M. Arbogast, la régie générale de la reprise serait confiée à M. Raphaël Duroc, sur un contrat de dix-huit mois. Nous n’attendons plus que votre accord pour signer.\n\nAmitiés,\nÉ. Varga"
+   },
+   {
+    "box": "Envoyés",
+    "from": "Bertrand Lescure",
+    "to": "Théâtre de la Porte-Dauphine (Paris) — direction",
+    "date": "13/11/2026 09:05",
+    "subject": "Re : Reprise du « Roi d’hiver »",
+    "body": "Rien ne se signera avant que j’aie réglé une question de droits d’auteur. Je vous en dirai plus le 23.\n\nB. L."
+   },
+   {
+    "box": "Réception",
+    "from": "Jean-Baptiste Corvin",
+    "to": "Bertrand Lescure",
+    "date": "09/11/2026 10:40",
+    "subject": "Le cahier",
+    "body": "Monsieur le directeur,\n\nJ’ai reconnu chaque réplique dès la première lecture, en septembre. Je n’ai rien dit, parce que j’ai eu peur, et j’ai honte de m’être tu trente-neuf ans. J’ai gardé mon cahier du souffleur de 1987 : tout le texte y est, avec les corrections de Simon dans la marge.\n\nJe vous l’apporte demain. Promettez-moi seulement que Simon ne deviendra pas un argument publicitaire.\n\nJ.-B. Corvin"
+   },
+   {
+    "box": "Réception",
+    "from": "Raphaël Duroc",
+    "to": "Bertrand Lescure",
+    "date": "16/11/2026 23:10",
+    "subject": "Paris",
+    "body": "Bertrand,\n\nJ’apprends que tu bloques la signature avec la Porte-Dauphine. J’ai besoin de ce contrat. Tu sais où j’en suis avec la banque depuis la faillite. Ne me fais pas ça.\n\nRaphaël"
+   },
+   {
+    "box": "Réception",
+    "from": "Me Agnès Roumier, avocate",
+    "to": "Bertrand Lescure",
+    "date": "17/11/2026 11:45",
+    "subject": "Procédure de divorce",
+    "body": "Monsieur,\n\nMa cliente, Mme Claire Lescure, a pris connaissance de votre demande de divorce. Elle conteste les griefs que vous entendez faire valoir sur sa vie privée et vous invite à cesser toute démarche auprès de tiers.\n\nMe A. Roumier"
+   },
+   {
+    "box": "Envoyés",
+    "from": "Bertrand Lescure",
+    "to": "Stéphane Kerboul",
+    "date": "18/11/2026 19:20",
+    "subject": "Conseil du 23",
+    "body": "Stéphane,\n\nJe demanderai ta révocation lundi. Tu sais pourquoi.\n\nB."
+   }
+  ]
+ },
+ "puzzles": [
+  {
+   "id": "tablette",
+   "act": 1,
+   "kind": "Code déduit d’un document",
+   "title": "Le code du téléphone",
+   "prompt": "Le téléphone de Bertrand Lescure (scellé n° 3) est verrouillé par un code à 4 chiffres. Retrouvez-le.",
+   "input": "digits4",
+   "answer": "7891",
+   "pieces": [
+    "A05",
+    "A13"
+   ],
+   "derivation": "Post-it du portefeuille (A05) : « l’année où tout a brûlé, à l’envers ». L’article (A13) : l’incendie de la Licorne, le mardi 3 mars 1987 → 1987 à l’envers → 7891.",
+   "mustContain": [
+    [
+     "A05",
+     "l’année où tout a brûlé, à l’envers"
+    ],
+    [
+     "A13",
+     "mardi 3 mars 1987"
+    ]
+   ],
+   "reward": "Le téléphone se déverrouille : messages, appels, photos, notes, lieux et activité.",
+   "hints": [
+    "La victime a laissé un pense-bête dans son portefeuille.",
+    "Qu’est-ce qui a « tout brûlé » à la Licorne ? Un encadré de presse le raconte.",
+    "L’incendie date de 1987 : lisez l’année de droite à gauche."
+   ]
+  },
+  {
+   "id": "deplace",
+   "act": 1,
+   "kind": "Observation médico-légale",
+   "title": "Le sang du dessous",
+   "prompt": "La thèse du commissariat : Bertrand Lescure est tombé par la trappe 3, dans le noir, et il est mort là où on l’a trouvé. Que montrent les constatations ?",
+   "input": "choice",
+   "answer": "deplace",
+   "pieces": [
+    "A01",
+    "A02",
+    "A03"
+   ],
+   "derivation": "La plaie a « abondamment saigné » (A02), le sang est séché dans les cheveux, mais il y a « très peu de sang » sous la tête (A01, A03). La victime a saigné ailleurs : son corps a été déplacé après la mort. Le dos de la veste porte de la graisse et de la poussière absentes du dessous propre (A01).",
+   "mustContain": [
+    [
+     "A01",
+     "très peu de sang"
+    ],
+    [
+     "A02",
+     "ayant abondamment saigné"
+    ]
+   ],
+   "reward": "Le corps a été apporté dans le dessous de scène bien après la mort. Bertrand Lescure n’est pas mort sous la trappe 3.",
+   "hints": [
+    "Comparez ce que dit le médecin de la plaie et ce que la police a trouvé sur le sol.",
+    "Une plaie qui a beaucoup saigné, mais presque pas de sang là où gît la tête : où a coulé ce sang ?",
+    "Le sang a coulé ailleurs et a séché avant que le corps soit posé là : il a été déplacé."
+   ],
+   "choices": [
+    [
+     "chute",
+     "Il est tombé par la trappe et il est mort sur le coup, sur place"
+    ],
+    [
+     "malaise",
+     "Il a fait un malaise au bord de la trappe, puis il est tombé"
+    ],
+    [
+     "deplace",
+     "Il est mort ailleurs : son corps a été déplacé après la mort"
+    ],
+    [
+     "gril",
+     "Il est tombé du gril, 18 m plus haut"
+    ]
+   ]
+  },
+  {
+   "id": "contra",
+   "act": 1,
+   "kind": "Contradictions",
+   "title": "Les premiers mensonges",
+   "prompt": "Trois des auditions de l’enveloppe 1 contiennent une affirmation démentie par une autre pièce de l’acte I. Lesquelles ?",
+   "input": "multi",
+   "answer": "A09,A11,A12",
+   "pieces": [
+    "A09",
+    "A11",
+    "A12",
+    "A14",
+    "A06"
+   ],
+   "derivation": "Claire (A09) dit n’avoir eu aucune nouvelle : le téléphone (A14) montre un SMS de 23 h 38 et sa réponse de 23 h 40. Arbogast (A11) dit ne pas avoir parlé à Lescure : le téléphone montre son appel de 23 h 24 (1 min 10). Inès (A12) dit n’être jamais revenue : le digicode (A06) enregistre son code 04 à 23 h 22. Odile Ferrand et Malo Guérin ne sont démentis par aucune pièce de l’acte I.",
+   "mustContain": [
+    [
+     "A09",
+     "Je n’ai plus eu aucune nouvelle de lui après le discours"
+    ],
+    [
+     "A11",
+     "Non, je ne lui ai pas parlé après son discours"
+    ],
+    [
+     "A12",
+     "Je ne suis jamais revenue au théâtre"
+    ],
+    [
+     "A06",
+     "Code 04 (I. Varenne)"
+    ]
+   ],
+   "reward": "Trois menteurs. Dans l’application, présentez ces pièces aux suspects concernés pour obtenir leurs explications.",
+   "hints": [
+    "Comparez chaque audition avec le téléphone de la victime et le journal du digicode.",
+    "Le téléphone dément deux personnes ; le digicode en dément une troisième.",
+    "Claire (SMS de 23 h 40), Arbogast (appel de 23 h 24), Inès (code 04 à 23 h 22)."
+   ],
+   "choices": [
+    [
+     "A08",
+     "A08 — Odile Ferrand"
+    ],
+    [
+     "A09",
+     "A09 — Claire Lescure"
+    ],
+    [
+     "A10",
+     "A10 — Malo Guérin"
+    ],
+    [
+     "A11",
+     "A11 — Gilles Arbogast"
+    ],
+    [
+     "A12",
+     "A12 — Inès Varenne"
+    ]
+   ]
+  },
+  {
+   "id": "acte2",
+   "act": 1,
+   "kind": "Calcul de combustion",
+   "title": "L’heure de la bougie",
+   "prompt": "À quelle heure la bougie trouvée près du corps a-t-elle été allumée ? Répondez en 4 chiffres (HHMM). La bonne réponse ouvre l’enveloppe 2.",
+   "input": "digits4",
+   "answer": "0150",
+   "pieces": [
+    "A01",
+    "A07",
+    "A08"
+   ],
+   "derivation": "Bougie neuve de 30 cm (A07), qui brûle à 3,5 cm par heure, soufflée à 6 h 50 (A08) avec 12,5 cm restants (A01). Elle a brûlé 17,5 cm, soit 5 heures : allumée à 1 h 50.",
+   "mustContain": [
+    [
+     "A07",
+     "3,5 cm par heure"
+    ],
+    [
+     "A07",
+     "Longueur neuve : 30 cm"
+    ],
+    [
+     "A01",
+     "Longueur restante mesurée : 12,5 cm"
+    ],
+    [
+     "A08",
+     "6 h 50"
+    ]
+   ],
+   "reward": "La bougie a été allumée à 1 h 50, près de deux heures après la mort probable, et par quelqu’un d’autre que la victime, qui n’avait pas d’allumettes. Ouvrez l’enveloppe 2.",
+   "hints": [
+    "Une bougie est une horloge : il vous faut sa longueur de départ, sa vitesse et l’heure où elle s’est éteinte.",
+    "Longueur neuve et vitesse : fiche de l’accessoiriste. Longueur restante : procès-verbal. Extinction : la femme de ménage.",
+    "30 − 12,5 = 17,5 cm ; 17,5 ÷ 3,5 = 5 h ; 6 h 50 − 5 h."
+   ],
+   "gate": 2
+  },
+  {
+   "id": "coup",
+   "act": 2,
+   "kind": "Lecture d’un timecode",
+   "title": "L’heure du coup",
+   "prompt": "À quelle heure exacte Bertrand Lescure a-t-il été frappé ? Répondez en 4 chiffres (HHMM).",
+   "input": "digits4",
+   "answer": "2341",
+   "pieces": [
+    "B05",
+    "B06"
+   ],
+   "derivation": "L’enregistrement a démarré à 19 h 30 pile avec un timecode à 00:00:00 (B05). Le choc est au timecode 04:11:07 (B06) : 19 h 30 + 4 h 11 min 07 s = 23 h 41 min 07 s.",
+   "mustContain": [
+    [
+     "B05",
+     "J’ai lancé l’enregistrement à 19 h 30 pile"
+    ],
+    [
+     "B06",
+     "[04:11:07]"
+    ]
+   ],
+   "reward": "Le coup est porté à 23 h 41 min 07 s. Contrôle : la pile neuve de 19 h 15 (6 h 40) meurt à 1 h 55, timecode 06:25:00.",
+   "hints": [
+    "Les repères de la transcription ne sont pas des heures : ce sont des durées depuis le lancement.",
+    "L’ingénieure du son dit quand elle a lancé l’enregistrement.",
+    "19:30:00 + 04:11:07."
+   ]
+  },
+  {
+   "id": "porteuse",
+   "act": 2,
+   "kind": "Calcul de contrepoids",
+   "title": "La porteuse 14",
+   "prompt": "Quel poids, en kilogrammes, a-t-on ajouté pendant la nuit dans la cage de contrepoids de la porteuse 14 ?",
+   "input": "text",
+   "answer": "81",
+   "pieces": [
+    "B03",
+    "B04",
+    "B01",
+    "B12"
+   ],
+   "derivation": "Feuille de charge (B04) : 22 gueuses sur la porteuse 14 ; constatations (B03) : 28. Six gueuses de 13,5 kg ont été ajoutées : 81 kg, le poids exact de la victime (B01). Le râtelier est passé de 40 à 33 : la septième gueuse manquante est l’arme.",
+   "mustContain": [
+    [
+     "B04",
+     "Une gueuse pèse 13,5 kg"
+    ],
+    [
+     "B03",
+     "28 gueuses"
+    ],
+    [
+     "B01",
+     "Poids : 81 kg"
+    ]
+   ],
+   "reward": "81 kg : le poids de Bertrand Lescure. On l’a attaché à la porteuse 14 et équilibré pour le descendre jusqu’au plateau, juste au-dessus de la trappe 3. Une septième gueuse manque au râtelier.",
+   "hints": [
+    "Combien de gueuses la porteuse 14 portait-elle avant, et combien après ?",
+    "Le cahier de cintrerie donne le poids d’une gueuse et la charge prévue ; les constatations donnent ce qu’on a trouvé.",
+    "(28 − 22) × 13,5. Comparez avec l’autopsie."
+   ]
+  },
+  {
+   "id": "decors",
+   "act": 2,
+   "kind": "Raisonnement sur les accès",
+   "title": "Le retour de 1 h 35",
+   "prompt": "Le théâtre est vide après 0 h 31, et pourtant quelqu’un y est revenu dans la nuit. Par où ?",
+   "input": "choice",
+   "answer": "quai",
+   "pieces": [
+    "A06",
+    "B09",
+    "B06",
+    "A10",
+    "A04"
+   ],
+   "derivation": "Aucune entrée au digicode entre 0 h 31 et 6 h 48 (A06). Aucune ouverture de la façade ni des exutoires (B09). À 06:05:12 (1 h 35), l’enregistrement capte un « long grincement métallique, aigu » puis une porte lourde (B06) : le grincement de la porte du quai décrit par Malo (A10). Elle ferme à clé, sans journal (A04).",
+   "mustContain": [
+    [
+     "A06",
+     "06:48"
+    ],
+    [
+     "B09",
+     "aucune ouverture ni intrusion"
+    ],
+    [
+     "B06",
+     "[06:05:12]"
+    ],
+    [
+     "A10",
+     "un long grincement aigu"
+    ]
+   ],
+   "reward": "Les responsables sont revenus à 1 h 35 par la porte du quai de déchargement, avec une clé. Il n’en existe que deux.",
+   "hints": [
+    "Éliminez les entrées qui laissent une trace dans un journal.",
+    "Le digicode et l’alarme sont muets. Mais l’enregistrement a entendu quelque chose à 06:05:12.",
+    "Un témoin de l’acte I décrit précisément le bruit d’une porte."
+   ],
+   "choices": [
+    [
+     "artistes",
+     "La porte des artistes, avec un code"
+    ],
+    [
+     "facade",
+     "Les portes de la façade"
+    ],
+    [
+     "quai",
+     "La porte du quai de déchargement, avec une clé"
+    ],
+    [
+     "toit",
+     "Les exutoires de désenfumage du toit"
+    ]
+   ]
+  },
+  {
+   "id": "acte3",
+   "act": 2,
+   "kind": "Identification",
+   "title": "Le véritable auteur",
+   "prompt": "Qui a vraiment écrit « Le Roi d’hiver » ? Saisissez son nom de famille. La bonne réponse ouvre l’enveloppe 3.",
+   "input": "text",
+   "answer": "VIDAL",
+   "pieces": [
+    "B10",
+    "B11"
+   ],
+   "derivation": "Les notes du bureau (B11) : « Ce texte n’est pas de celui dont le nom est sur l’affiche. Il est de celui que l’incendie nous a pris, le seul d’entre nous qui n’en est pas sorti. » L’article de 1987 (B10) : Simon Vidal, seule victime de l’incendie, auteur d’un drame en vers sur un roi qui refuse de voir venir le printemps.",
+   "mustContain": [
+    [
+     "B11",
+     "Il est de celui que l’incendie nous a pris"
+    ],
+    [
+     "B10",
+     "Simon Vidal, 29 ans"
+    ]
+   ],
+   "reward": "« Le Roi d’hiver » est l’œuvre de Simon Vidal, mort dans l’incendie de 1987. Ouvrez l’enveloppe 3.",
+   "hints": [
+    "Bertrand Lescure a laissé des notes pour sa conférence de presse.",
+    "Qui l’incendie de 1987 a-t-il « pris » ? Un vieux journal le dit.",
+    "Le seul mort de l’incendie s’appelait Simon…"
+   ],
+   "gate": 3
+  },
+  {
+   "id": "mdp",
+   "act": 3,
+   "kind": "Mot de passe",
+   "title": "L’ordinateur de la victime",
+   "prompt": "L’ordinateur portable de Bertrand Lescure est protégé par un mot de passe. Retrouvez-le.",
+   "input": "text",
+   "answer": "VIDAL1987",
+   "pieces": [
+    "B11",
+    "B10"
+   ],
+   "derivation": "Notes du bureau (B11) : « son nom, puis l’année où nous l’avons perdu » → VIDAL + 1987 (B10, A13).",
+   "mustContain": [
+    [
+     "B11",
+     "son nom, puis l’année où nous l’avons perdu"
+    ],
+    [
+     "B10",
+     "Mercredi 4 mars 1987"
+    ]
+   ],
+   "reward": "L’ordinateur s’ouvre : messagerie de la victime.",
+   "hints": [
+    "La règle est au bas des notes trouvées dans le bureau.",
+    "« Son nom » : celui du véritable auteur. « L’année » : celle de l’incendie.",
+    "Nom en majuscules, suivi de l’année, sans espace."
+   ]
+  },
+  {
+   "id": "carnet",
+   "act": 3,
+   "kind": "Chiffre",
+   "title": "Le carnet chiffré",
+   "prompt": "La dernière page du carnet de Bertrand Lescure contient un mot chiffré. Lequel ?",
+   "input": "text",
+   "answer": "SOUFFLEUR",
+   "pieces": [
+    "C13",
+    "C14"
+   ],
+   "derivation": "Clé (C13) : programme 1986-1987, personnages numérotés (C14). 4-1 = S (SELENE), 1-1 = O (ORSANE), 3-1 = U (ULRIQUE), 2-1 = F (FLAVIEN), 5-4 = F (GAUFRID), 6-1 = L (LUDOVINE), 4-2 = E (SELENE), 5-3 = U (GAUFRID), 1-2 = R (ORSANE).",
+   "mustContain": [
+    [
+     "C13",
+     "4-1 1-1 3-1 2-1 5-4 6-1 4-2 5-3 1-2"
+    ],
+    [
+     "C14",
+     "GAUFRID"
+    ]
+   ],
+   "reward": "SOUFFLEUR : la preuve vient du cahier du souffleur de 1987, Jean-Baptiste Corvin.",
+   "hints": [
+    "La clé est écrite au bas du carnet.",
+    "Le programme de 1986-1987 numérote les personnages : premier chiffre = personnage, second = lettre.",
+    "4-1 = S, 1-1 = O, 3-1 = U…"
+   ]
+  },
+  {
+   "id": "manoeuvre",
+   "act": 3,
+   "kind": "Déduction",
+   "title": "L’homme de la corde",
+   "prompt": "Il fallait deux personnes connaissant les cintres pour descendre le corps, et une clé du quai pour entrer. Qui a aidé l’assassin ?",
+   "input": "choice",
+   "answer": "duroc",
+   "pieces": [
+    "C05",
+    "C06",
+    "C07",
+    "A15",
+    "C10",
+    "C16"
+   ],
+   "derivation": "Deux clés du quai seulement : Lescure et Duroc (A15) ; celle de Lescure est restée à l’intérieur, sur le corps (C06). La clé de Duroc porte la graisse des cintres (C06, C07). Son téléphone est dans le théâtre de 1 h 35 à 2 h 08, avec celui d’Arbogast, qui l’a appelé à 23 h 44 (C05). Malo, l’autre homme des cintres, paie au Moderne à 1 h 47 (C10).",
+   "mustContain": [
+    [
+     "A15",
+     "2 exemplaires"
+    ],
+    [
+     "C05",
+     "01:35"
+    ],
+    [
+     "C06",
+     "clé de sûreté de la porte du quai"
+    ],
+    [
+     "C10",
+     "01:47"
+    ]
+   ],
+   "reward": "Raphaël Duroc a ouvert la porte du quai et tenu la corde de la porteuse 14.",
+   "hints": [
+    "Qui pouvait ouvrir la porte du quai depuis la rue ?",
+    "La clé de la victime était sur son corps, à l’intérieur. Il n’en reste qu’une.",
+    "Recoupez la clé grasse, les relevés téléphoniques de 1 h 35 – 2 h 08 et le ticket de caisse de Malo."
+   ],
+   "choices": [
+    [
+     "malo",
+     "Malo Guérin"
+    ],
+    [
+     "duroc",
+     "Raphaël Duroc"
+    ],
+    [
+     "kerboul",
+     "Stéphane Kerboul"
+    ],
+    [
+     "corvin",
+     "Jean-Baptiste Corvin"
+    ],
+    [
+     "ines",
+     "Inès Varenne"
+    ]
+   ]
+  },
+  {
+   "id": "alibis",
+   "act": 3,
+   "kind": "Recoupement d’alibis",
+   "title": "La fin de la nuit",
+   "prompt": "Parmi ces déclarations sur la fin de la nuit, lesquelles sont fausses ?",
+   "input": "multi",
+   "answer": "B07,B08",
+   "pieces": [
+    "C04",
+    "C05",
+    "C15",
+    "B07",
+    "B08"
+   ],
+   "derivation": "Duroc (B07) dit être rentré chez lui à 1 h 10, Arbogast (B08) à l’hôtel à 1 h 15. Le barman les voit partir ensemble à 1 h vers le théâtre (C15) ; leurs téléphones sont dans le théâtre de 1 h 35 à 2 h 08 (C05) ; le veilleur voit Arbogast rentrer à 2 h 20 (C04). Malo (A10) est bien au Moderne jusqu’à 2 h (C10), Kerboul (B17) bien rentré vers 0 h 30 (C11).",
+   "mustContain": [
+    [
+     "B07",
+     "Puis je suis rentré chez moi à pied, à 1 h 10"
+    ],
+    [
+     "B08",
+     "vers 1 h 15"
+    ],
+    [
+     "C04",
+     "02:20"
+    ],
+    [
+     "C15",
+     "du côté du théâtre"
+    ]
+   ],
+   "reward": "Les deux alibis de la fin de nuit sont faux : Arbogast et Duroc sont revenus ensemble au théâtre.",
+   "hints": [
+    "Comparez les heures de retour annoncées avec les témoins et les relevés.",
+    "Un veilleur de nuit note tous les retours ; une picocellule ne couvre que l’intérieur du théâtre.",
+    "Ni Duroc ni Arbogast ne sont rentrés chez eux à 1 h 10 ou 1 h 15."
+   ],
+   "choices": [
+    [
+     "A10",
+     "A10 — Malo Guérin : « au Moderne jusqu’à la fermeture, à 2 h »"
+    ],
+    [
+     "B07",
+     "B07 — Raphaël Duroc : « rentré chez moi à 1 h 10 »"
+    ],
+    [
+     "B08",
+     "B08 — Gilles Arbogast : « rentré à l’hôtel vers 1 h 15 »"
+    ],
+    [
+     "B17",
+     "B17 — Stéphane Kerboul : « rentré chez moi après 0 h 15 »"
+    ]
+   ]
+  },
+  {
+   "id": "photo",
+   "act": 3,
+   "kind": "Photographies horodatées",
+   "title": "Les photos du foyer",
+   "prompt": "Le photographe de la réception a fixé l’heure de chaque cliché. Quels suspects ces photos disculpent-elles du meurtre ?",
+   "input": "multi",
+   "answer": "corvin,kerboul",
+   "pieces": [
+    "C08",
+    "B06",
+    "B05",
+    "A04"
+   ],
+   "derivation": "Le coup est porté à 23 h 41 min 07 s (B05, B06). Du foyer à la galerie, il faut 5 min (A04). Kerboul et Corvin sont photographiés au foyer à 23:40:12 et 23:42:30 (C08) : impossible pour eux d’être sur la galerie à 23:41:07. Arbogast (23:18) et Mme Sorel (23:26) sont partis bien avant.",
+   "mustContain": [
+    [
+     "C08",
+     "23:40:12"
+    ],
+    [
+     "C08",
+     "23:42:30"
+    ],
+    [
+     "A04",
+     "5 min à pied"
+    ]
+   ],
+   "reward": "Stéphane Kerboul et Jean-Baptiste Corvin sont disculpés. Les photos montrent aussi qu’Arbogast a quitté le foyer à 23 h 18, et non à 0 h 15.",
+   "hints": [
+    "Il vous faut l’heure exacte du coup (acte II).",
+    "Quels clichés encadrent 23 h 41, et qui y apparaît ?",
+    "Kerboul et Corvin sont au foyer à 23:40 et 23:42 ; il faut 5 min pour rejoindre la galerie."
+   ],
+   "choices": [
+    [
+     "arbogast",
+     "Gilles Arbogast"
+    ],
+    [
+     "claire",
+     "Claire Lescure"
+    ],
+    [
+     "corvin",
+     "Jean-Baptiste Corvin"
+    ],
+    [
+     "duroc",
+     "Raphaël Duroc"
+    ],
+    [
+     "kerboul",
+     "Stéphane Kerboul"
+    ],
+    [
+     "sorel",
+     "Mathilde Sorel"
+    ]
+   ]
+  }
+ ],
+ "interrogations": {
+  "arbogast": {
+   "mood": 35,
+   "intro": "Gilles Arbogast vous reçoit dans le salon de l’hôtel du Lion d’Or, écharpe de soie, mains qui tremblent un peu. « Je n’arrive pas à y croire. »",
+   "nodes": [
+    {
+     "id": "g1",
+     "act": 1,
+     "q": "Racontez-moi votre soirée après le discours.",
+     "a": "Le foyer, les invités, les félicitations. Je suis resté jusqu’à minuit et quart. Je n’ai pas parlé à Bertrand après son discours : tout le monde se l’arrachait. Ensuite Le Cénacle avec Raphaël, et l’hôtel vers 1 h 15.",
+     "mood": 0
+    },
+    {
+     "id": "g2",
+     "act": 1,
+     "q": "Comment avez-vous écrit « Le Roi d’hiver » ?",
+     "a": "En deux hivers, ici, à Valmaure. Un roi qui refuse de voir venir le printemps… C’est une pièce sur la vieillesse, je suppose.",
+     "mood": 5
+    },
+    {
+     "id": "g3",
+     "act": 1,
+     "q": "Que voulait-il dire par « ce texte a une histoire » ?",
+     "a": "Bertrand adorait les mystères. Il voulait faire parler de la pièce avant Paris. C’était un homme de théâtre, vous comprenez.",
+     "mood": 10
+    },
+    {
+     "id": "g4",
+     "act": 2,
+     "q": "Vous étiez secrétaire de la troupe en 1987.",
+     "a": "J’avais vingt-quatre ans. Je tapais les contrats, je rangeais les papiers. Ce printemps-là, nous avons tous tout perdu.",
+     "mood": 10,
+     "requires": {
+      "seen": [
+       "B10"
+      ]
+     }
+    },
+    {
+     "id": "g5",
+     "act": 2,
+     "q": "Qu’avez-vous fait entre 23 h 31 et 0 h 31 ?",
+     "a": "Mon écharpe, en loge 2. Puis la régie, avec Raphaël. Nous avons parlé de Paris. Je vous l’ai dit.",
+     "mood": 10,
+     "requires": {
+      "flags": [
+       "arbogast_porte"
+      ]
+     }
+    },
+    {
+     "id": "g6",
+     "act": 3,
+     "q": "Il est temps de dire la vérité sur la galerie de chargement.",
+     "a": "Simon écrivait la nuit, sur des cahiers d’écolier. Quand le théâtre a brûlé, ses cahiers étaient dans mon bureau. Je les ai gardés. Trente-sept ans, je les ai relus chaque hiver. Quand je les ai déposés, il n’y avait plus personne pour se souvenir… sauf ce vieux souffleur. Samedi, Bertrand m’attendait sur la galerie. Il a dit « lundi, onze heures », et il m’a tourné le dos. Il y avait une gueuse sur le râtelier. Je ne me souviens pas de l’avoir prise. J’ai appelé Raphaël. C’est lui qui a pensé à la porteuse, à la trappe, à la bougie. Moi, je voulais seulement que rien de tout ça ne soit arrivé.",
+     "mood": -30,
+     "requires": {
+      "flags": [
+       "arbogast_hotel",
+       "arbogast_arme",
+       "arbogast_mobile"
+      ]
+     },
+     "sets": [
+      "arbogast_confession"
+     ]
+    }
+   ],
+   "presents": [
+    {
+     "piece": "A14",
+     "act": 1,
+     "a": "… Oui, je l’ai appelé à 23 h 24. Pour le féliciter, une minute. Il m’a dit qu’il montait saluer sa poutre. Je n’ai pas pensé que ça comptait.",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "arbogast_appel"
+     ],
+     "confession": "partielle"
+    },
+    {
+     "piece": "A06",
+     "act": 2,
+     "a": "Le code 09 à 23 h 31… C’était moi. J’avais oublié mon écharpe en loge 2. Je ne suis pas monté, je vous le jure.",
+     "mood": 15,
+     "contradiction": true,
+     "requiresFlags": [
+      "arbogast_appel"
+     ],
+     "sets": [
+      "arbogast_porte"
+     ],
+     "confession": "partielle"
+    },
+    {
+     "piece": "B10",
+     "act": 2,
+     "a": "« Simon Vidal, 29 ans. » Simon était mon ami. Je ne vois pas le rapport avec Bertrand.",
+     "mood": 15
+    },
+    {
+     "piece": "B11",
+     "act": 2,
+     "a": "« Celui dont le nom est sur l’affiche »… Bertrand perdait la tête. Le texte est à moi.",
+     "mood": 15
+    },
+    {
+     "piece": "C04",
+     "act": 3,
+     "a": "2 h 20… Raphaël et moi avons marché, parlé. J’étais bouleversé par la soirée. La poussière ? Un théâtre est plein de poussière.",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "arbogast_hotel"
+     ]
+    },
+    {
+     "piece": "C07",
+     "act": 3,
+     "a": "Mon manteau… sur cette gueuse ? N’importe qui porte du cachemire bleu marine. … (Il ne finit pas sa phrase.)",
+     "mood": 20,
+     "contradiction": true,
+     "sets": [
+      "arbogast_arme"
+     ]
+    },
+    {
+     "piece": "C02",
+     "act": 3,
+     "a": "Des fibres bleu marine ? Il y avait cent personnes en manteau ce soir-là.",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "arbogast_arme"
+     ]
+    },
+    {
+     "piece": "C03",
+     "act": 3,
+     "a": "Bertrand voulait me détruire pour un mort ! Simon n’aurait jamais fini cette pièce sans moi. Je l’ai tapée, recopiée, corrigée…",
+     "mood": 20,
+     "contradiction": true,
+     "sets": [
+      "arbogast_mobile"
+     ]
+    },
+    {
+     "piece": "C14",
+     "act": 3,
+     "a": "Le programme de 1987. Corvin a tout gardé, évidemment. Ça ne prouve rien.",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "arbogast_mobile"
+     ]
+    },
+    {
+     "piece": "C05",
+     "act": 3,
+     "a": "J’ai appelé Raphaël à 23 h 44 pour savoir où il était. Je cherchais quelqu’un pour boire un verre.",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "arbogast_duroc"
+     ]
+    }
+   ],
+   "tooEarly": "Gilles Arbogast hausse les sourcils. « Je ne vois pas ce que vous voulez dire. »",
+   "default": "« Je ne sais rien de cela. »"
+  },
+  "duroc": {
+   "mood": 40,
+   "intro": "Raphaël Duroc, bonnet noir, mains marquées de graisse, vous reçoit en régie. Il ne s’assoit pas.",
+   "nodes": [
+    {
+     "id": "r1",
+     "act": 2,
+     "q": "Racontez votre nuit.",
+     "a": "En régie jusqu’à minuit et demi : j’enregistrais la console. Gilles est passé vers minuit. J’ai crié « Je ferme ! », personne n’a répondu. Alarme, coupure générale, sortie à 0 h 31. Le Cénacle jusqu’à 1 h, puis chez moi à 1 h 10. Je ne suis pas revenu.",
+     "mood": 0
+    },
+    {
+     "id": "r2",
+     "act": 2,
+     "q": "Qui a les clés de la porte du quai ?",
+     "a": "Bertrand et moi. Ma clé ne quitte jamais mon trousseau.",
+     "mood": 0
+    },
+    {
+     "id": "r3",
+     "act": 2,
+     "q": "Pourquoi la servante était-elle éteinte ?",
+     "a": "Elle est sur le circuit de sécurité. Quand je coupe le général, elle reste allumée. Quelqu’un l’a débranchée à la main. Au théâtre, ça ne se fait pas.",
+     "mood": 5
+    },
+    {
+     "id": "r4",
+     "act": 3,
+     "q": "Il est temps de parler de la porteuse 14.",
+     "a": "À 23 h 44, Gilles m’appelle. Il pleure. Je monte : Bertrand est étendu sur la galerie. J’aurais dû appeler les secours. J’ai pensé à Paris, à la banque, à ma fille. Gilles disait que personne ne saurait jamais. On est sortis se montrer au Cénacle, on est revenus par le quai avec ma clé. Six gueuses dans la cage de la 14, la sangle, Gilles en haut, moi en bas à la corde. La trappe, la servante, la bougie : c’est moi. Pour que tout le monde croie à un accident. À une négligence de Malo.",
+     "mood": -30,
+     "requires": {
+      "flags": [
+       "duroc_tel",
+       "duroc_bar"
+      ]
+     },
+     "sets": [
+      "duroc_confession"
+     ]
+    }
+   ],
+   "presents": [
+    {
+     "piece": "B06",
+     "act": 2,
+     "a": "Un grincement ? Le théâtre grince de partout, la nuit.",
+     "mood": 10
+    },
+    {
+     "piece": "A15",
+     "act": 2,
+     "a": "Deux clés, oui. Celle de Bertrand était sur lui, la mienne sur moi. Et alors ?",
+     "mood": 10
+    },
+    {
+     "piece": "C05",
+     "act": 3,
+     "a": "La picocellule… D’accord. Je suis revenu chercher mon portefeuille. Je n’ai vu personne.",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "duroc_tel"
+     ]
+    },
+    {
+     "piece": "C15",
+     "act": 3,
+     "a": "On est partis vers le théâtre, oui. Gilles voulait revoir le décor une dernière fois.",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "duroc_bar"
+     ]
+    },
+    {
+     "piece": "C06",
+     "act": 3,
+     "a": "De la graisse sur ma clé ? Je suis régisseur. J’ai de la graisse partout.",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "duroc_cle"
+     ]
+    },
+    {
+     "piece": "C03",
+     "act": 3,
+     "a": "Oui, Gilles m’avait obtenu Paris. Dix-huit mois de contrat. Vous savez ce que c’est, à mon âge, avec des dettes ?",
+     "mood": 15,
+     "sets": [
+      "duroc_paris"
+     ]
+    }
+   ],
+   "tooEarly": "Raphaël Duroc croise les bras. « Je ne vois pas. »",
+   "default": "« Ça ne me dit rien. »"
+  },
+  "claire": {
+   "mood": 40,
+   "intro": "Claire Lescure, manteau gris, yeux secs. Elle répond vite, trop vite.",
+   "nodes": [
+    {
+     "id": "c1",
+     "act": 1,
+     "q": "Racontez-moi votre soirée.",
+     "a": "J’ai écouté son discours, je suis partie vers 23 h 30 et je suis rentrée directement à la villa. Je n’ai plus eu aucune nouvelle de lui après le discours. Ni appel, ni message.",
+     "mood": 0
+    },
+    {
+     "id": "c2",
+     "act": 1,
+     "q": "Comment allait votre couple ?",
+     "a": "Mal. Il avait demandé le divorce au printemps. Nous vivions chacun de notre côté.",
+     "mood": 5
+    },
+    {
+     "id": "c3",
+     "act": 1,
+     "q": "Avait-il des ennemis ?",
+     "a": "Bertrand avait des admirateurs et des débiteurs. Ces derniers jours, il parlait de « rendre à quelqu’un ce qui lui appartient ». Je n’ai pas cherché à comprendre.",
+     "mood": 0
+    },
+    {
+     "id": "c4",
+     "act": 3,
+     "q": "Où avez-vous passé la nuit ?",
+     "a": "Rue des Tanneurs. Chez Stéphane. Depuis deux ans. Bertrand le savait ; il voulait s’en servir pour le divorce.",
+     "mood": -10,
+     "requires": {
+      "flags": [
+       "claire_taxi"
+      ]
+     }
+    }
+   ],
+   "presents": [
+    {
+     "piece": "A14",
+     "act": 1,
+     "a": "« Fais attention à toi là-haut. » Oui, je lui ai répondu. Je ne voulais pas dire où j’étais à ce moment-là. Et ce n’était pas chez ma sœur.",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "claire_sms"
+     ],
+     "confession": "partielle"
+    },
+    {
+     "piece": "C09",
+     "act": 3,
+     "a": "Le taxi. Oui. 23 h 33. Rue des Tanneurs.",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "claire_taxi"
+     ],
+     "confession": "partielle"
+    },
+    {
+     "piece": "B16",
+     "act": 2,
+     "a": "La révocation de Stéphane ? Bertrand se vengeait comme il pouvait.",
+     "mood": 10
+    }
+   ],
+   "tooEarly": "Claire Lescure détourne le regard. « Je n’ai rien à ajouter. »",
+   "default": "« Je ne sais pas ce que c’est. »"
+  },
+  "ines": {
+   "mood": 45,
+   "intro": "Inès Varenne, encore maquillée de la veille, enroulée dans un châle.",
+   "nodes": [
+    {
+     "id": "i1",
+     "act": 1,
+     "q": "Votre nuit ?",
+     "a": "Je suis partie à 23 h 15 avec Malo, on est allés au Moderne. Je ne suis jamais revenue au théâtre.",
+     "mood": 0
+    },
+    {
+     "id": "i2",
+     "act": 1,
+     "q": "Et Paris ?",
+     "a": "On m’a remplacée pour la reprise. Je l’ai appris par mon agent, jeudi. Ça fait partie du métier, paraît-il.",
+     "mood": 10
+    },
+    {
+     "id": "i3",
+     "act": 2,
+     "q": "Cette lettre glissée sous sa porte ?",
+     "a": "Je l’avais écrite avant le spectacle. Je suis revenue la glisser sous sa porte. C’est tout. Je ne l’ai même pas vu.",
+     "mood": 0,
+     "requires": {
+      "seen": [
+       "B14"
+      ]
+     }
+    }
+   ],
+   "presents": [
+    {
+     "piece": "A06",
+     "act": 1,
+     "a": "Le code 04… D’accord. Je suis revenue deux minutes, à 23 h 22. J’avais une lettre à déposer sous sa porte. Je ne l’ai pas vu. Je suis ressortie aussitôt.",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "ines_retour"
+     ],
+     "confession": "partielle"
+    },
+    {
+     "piece": "B14",
+     "act": 2,
+     "a": "« Vous finirez seul sur votre scène vide. » Je ne pensais pas… Je ne pensais pas que ce serait vrai.",
+     "mood": 0
+    },
+    {
+     "piece": "C10",
+     "act": 3,
+     "a": "Le direct. Oui. Je chantais à 23 h 41, si c’est ce que vous voulez savoir.",
+     "mood": -10
+    }
+   ],
+   "tooEarly": "Inès Varenne resserre son châle. « Laissez-moi tranquille. »",
+   "default": "« Je ne vois pas le rapport. »"
+  },
+  "malo": {
+   "mood": 45,
+   "intro": "Malo Guérin, sweat noir de la Licorne, gants de cintrier passés à la ceinture.",
+   "nodes": [
+    {
+     "id": "m1",
+     "act": 1,
+     "q": "Votre nuit ?",
+     "a": "Contrôle d’après-spectacle à 23 h, j’ai signé. Sorti avec Inès vers 23 h 15 ; elle est repartie chercher quelque chose, je l’ai attendue cinq minutes. Puis le Moderne jusqu’à la fermeture, à 2 h.",
+     "mood": 0
+    },
+    {
+     "id": "m2",
+     "act": 1,
+     "q": "La trappe 3 ?",
+     "a": "Verrouillée à 23 h, par moi, avec la clé carrée. Il n’y en a que deux : la mienne et le double au tableau de régie.",
+     "mood": 0
+    },
+    {
+     "id": "m3",
+     "act": 1,
+     "q": "Vos rapports avec M. Lescure ?",
+     "a": "Jamais eu de problème. Un patron exigeant, c’est tout.",
+     "mood": 5
+    },
+    {
+     "id": "m4",
+     "act": 2,
+     "q": "Que signifie la feuille de charge de la 14 ?",
+     "a": "22 gueuses pour équilibrer le rideau de neige. Si on accroche quelque chose de plus à la porteuse, il faut ajouter le même poids dans la cage. Sinon, la porteuse tombe.",
+     "mood": 0,
+     "requires": {
+      "seen": [
+       "B04"
+      ]
+     }
+    }
+   ],
+   "presents": [
+    {
+     "piece": "B13",
+     "act": 2,
+     "a": "… L’avertissement. Oui. La 14 est descendue toute seule pendant une répétition. Le frein est usé, ce n’était pas ma faute. J’ai eu peur que vous pensiez que je lui en voulais.",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "malo_avert"
+     ],
+     "confession": "partielle"
+    },
+    {
+     "piece": "B03",
+     "act": 2,
+     "a": "Vingt-huit gueuses dans la cage ? J’en ai laissé vingt-deux, je le jure… Bon. À 23 h, je n’ai pas recompté le stock. J’ai signé et je suis parti.",
+     "mood": 10
+    },
+    {
+     "piece": "C10",
+     "act": 3,
+     "a": "La carte à 1 h 47, oui. On a fermé le Moderne.",
+     "mood": -10
+    }
+   ],
+   "tooEarly": "Malo Guérin hausse les épaules. « Connais pas. »",
+   "default": "« Aucune idée. »"
+  },
+  "kerboul": {
+   "mood": 40,
+   "intro": "Stéphane Kerboul, costume trois-pièces, vous reçoit dans son appartement de la rue des Tanneurs.",
+   "nodes": [
+    {
+     "id": "k1",
+     "act": 2,
+     "q": "Votre soirée ?",
+     "a": "La réception jusqu’à 0 h 15, puis je suis rentré seul chez moi, 12, rue des Tanneurs. Mme Lescure ? Je ne la connais que comme l’épouse du directeur.",
+     "mood": 0
+    },
+    {
+     "id": "k2",
+     "act": 2,
+     "q": "Le conseil de lundi ?",
+     "a": "Bertrand voulait ma tête. Il l’aurait peut-être eue. Ça ne fait pas de moi un assassin.",
+     "mood": 10,
+     "requires": {
+      "seen": [
+       "B16"
+      ]
+     }
+    }
+   ],
+   "presents": [
+    {
+     "piece": "C09",
+     "act": 3,
+     "a": "Le taxi… Oui. Claire m’attendait chez moi. Nous nous voyons depuis deux ans.",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "kerboul_claire"
+     ],
+     "confession": "partielle"
+    },
+    {
+     "piece": "C11",
+     "act": 3,
+     "a": "Elle vous l’a dit. Bon. Oui.",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "kerboul_claire"
+     ]
+    },
+    {
+     "piece": "C08",
+     "act": 3,
+     "a": "23 h 40, 23 h 42 : j’étais au buffet avec Jean-Baptiste, devant trente témoins.",
+     "mood": -10
+    }
+   ],
+   "tooEarly": "Stéphane Kerboul ajuste ses lunettes. « Je ne vois pas. »",
+   "default": "« Cela ne me concerne pas. »"
+  },
+  "corvin": {
+   "mood": 30,
+   "intro": "Jean-Baptiste Corvin, au fond de la salle des archives, une canne posée contre la table.",
+   "nodes": [
+    {
+     "id": "j1",
+     "act": 2,
+     "q": "Connaissiez-vous ce texte avant les répétitions ?",
+     "a": "Je l’ai découvert aux premières répétitions, en septembre, comme tout le monde. Je n’ai rien à en dire.",
+     "mood": 0
+    },
+    {
+     "id": "j2",
+     "act": 2,
+     "q": "Vous étiez à la Licorne en 1987 ?",
+     "a": "Souffleur de 1968 à 2004. J’étais là quand le feu a pris. J’ai fait sortir ceux que je pouvais.",
+     "mood": 5
+    },
+    {
+     "id": "j3",
+     "act": 3,
+     "q": "Pourquoi vous être tu trente-neuf ans ?",
+     "a": "En 1987, je croyais le texte brûlé, et mon cahier ne servait plus qu’à me faire pleurer. En septembre, j’ai entendu les premières répliques… J’ai eu peur de Gilles. Puis j’ai eu honte. Alors j’ai tout donné à Bertrand.",
+     "mood": -10,
+     "requires": {
+      "flags": [
+       "corvin_cahier"
+      ]
+     }
+    }
+   ],
+   "presents": [
+    {
+     "piece": "C03",
+     "act": 3,
+     "a": "… Oui, c’est moi qui ai écrit à Bertrand. J’ai reconnu chaque réplique dès la première lecture. Mon cahier du souffleur de 1987 contient tout le texte.",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "corvin_cahier"
+     ],
+     "confession": "partielle"
+    },
+    {
+     "piece": "C14",
+     "act": 3,
+     "a": "Le programme de 1987. Je l’ai gardé avec le cahier. « Drame en vers de Simon Vidal. »",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "corvin_cahier"
+     ]
+    },
+    {
+     "piece": "B10",
+     "act": 2,
+     "a": "Simon. Il avait vingt-neuf ans. Je le revois encore, avec ses cahiers d’écolier.",
+     "mood": 10
+    },
+    {
+     "piece": "C08",
+     "act": 3,
+     "a": "23 h 42… Je montrais ce programme à M. Kerboul. De toute façon, je ne monte plus l’escalier de fer depuis dix ans.",
+     "mood": -10
+    }
+   ],
+   "tooEarly": "Jean-Baptiste Corvin secoue la tête. « Je suis un vieil homme, je ne sais plus. »",
+   "default": "« Ça ne me dit rien. »"
+  },
+  "sorel": {
+   "mood": 40,
+   "intro": "Mathilde Sorel vous reçoit à la mairie, entre deux rendez-vous de campagne.",
+   "nodes": [
+    {
+     "id": "s1",
+     "act": 2,
+     "q": "Votre soirée ?",
+     "a": "Je suis restée à la réception jusqu’à minuit. La ville était l’invitante : c’était mon rôle.",
+     "mood": 0
+    },
+    {
+     "id": "s2",
+     "act": 2,
+     "q": "La parcelle du quai ?",
+     "a": "Un dossier d’urbanisme. Le directeur avait un avis, la ville en a un autre.",
+     "mood": 10,
+     "requires": {
+      "seen": [
+       "B16"
+      ]
+     }
+    }
+   ],
+   "presents": [
+    {
+     "piece": "C08",
+     "act": 3,
+     "a": "23 h 26… Bon. Je suis partie tôt. On m’attendait à Montverne.",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "sorel_depart"
+     ],
+     "confession": "partielle"
+    },
+    {
+     "piece": "C09",
+     "act": 3,
+     "a": "Le télépéage. Oui. J’avais rendez-vous avec le promoteur d’Immovalor. En pleine campagne, vous imaginez ce qu’on en dirait.",
+     "mood": 15,
+     "contradiction": true,
+     "sets": [
+      "sorel_depart"
+     ]
+    }
+   ],
+   "tooEarly": "Mathilde Sorel consulte son agenda. « Je ne vois pas. »",
+   "default": "« Adressez-vous à mon cabinet. »"
+  }
+ },
+ "accusation": {
+  "intro": "Mardi 24 novembre, 9 h. Au palais de justice de Montverne, le procureur vous attend. Le dossier sera transmis au juge d’instruction ce matin. Une seule accusation, présentée d’une seule voix par toute l’équipe.",
+  "questions": [
+   {
+    "id": "qui",
+    "text": "Qui a tué Bertrand Lescure ?",
+    "points": 30,
+    "choices": [
+     [
+      "arbogast",
+      "Gilles Arbogast"
+     ],
+     [
+      "duroc",
+      "Raphaël Duroc"
+     ],
+     [
+      "claire",
+      "Claire Lescure"
+     ],
+     [
+      "ines",
+      "Inès Varenne"
+     ],
+     [
+      "malo",
+      "Malo Guérin"
+     ],
+     [
+      "kerboul",
+      "Stéphane Kerboul"
+     ],
+     [
+      "corvin",
+      "Jean-Baptiste Corvin"
+     ],
+     [
+      "sorel",
+      "Mathilde Sorel"
+     ]
+    ],
+    "answer": "arbogast"
+   },
+   {
+    "id": "complice",
+    "text": "Qui l’a aidé ensuite à maquiller le crime ?",
+    "points": 15,
+    "choices": [
+     [
+      "aucun",
+      "Personne : il a agi seul"
+     ],
+     [
+      "duroc",
+      "Raphaël Duroc"
+     ],
+     [
+      "claire",
+      "Claire Lescure"
+     ],
+     [
+      "ines",
+      "Inès Varenne"
+     ],
+     [
+      "malo",
+      "Malo Guérin"
+     ],
+     [
+      "kerboul",
+      "Stéphane Kerboul"
+     ],
+     [
+      "corvin",
+      "Jean-Baptiste Corvin"
+     ],
+     [
+      "sorel",
+      "Mathilde Sorel"
+     ]
+    ],
+    "answer": "duroc"
+   },
+   {
+    "id": "comment",
+    "text": "Comment Bertrand Lescure est-il mort ?",
+    "points": 10,
+    "choices": [
+     [
+      "chute",
+      "Une chute accidentelle par la trappe 3"
+     ],
+     [
+      "pousse",
+      "Poussé dans la trappe 3"
+     ],
+     [
+      "gueuse",
+      "Frappé à la tête, par-derrière, avec une gueuse de fonte"
+     ],
+     [
+      "gril",
+      "Poussé du gril"
+     ],
+     [
+      "etrangle",
+      "Étranglé avec une sangle"
+     ]
+    ],
+    "answer": "gueuse"
+   },
+   {
+    "id": "ou",
+    "text": "Où a-t-il été tué ?",
+    "points": 10,
+    "choices": [
+     [
+      "dessous",
+      "Dans le dessous de scène, sous la trappe 3"
+     ],
+     [
+      "plateau",
+      "Sur le plateau"
+     ],
+     [
+      "galerie",
+      "Sur la galerie de chargement, côté jardin"
+     ],
+     [
+      "gril",
+      "Au gril, près de la poutre de 1872"
+     ],
+     [
+      "regie",
+      "En régie"
+     ],
+     [
+      "bureau",
+      "Dans son bureau"
+     ]
+    ],
+    "answer": "galerie"
+   },
+   {
+    "id": "quand",
+    "text": "À quelle heure ?",
+    "points": 10,
+    "choices": [
+     [
+      "t2305",
+      "23 h 05"
+     ],
+     [
+      "t2324",
+      "23 h 24"
+     ],
+     [
+      "t2341",
+      "23 h 41"
+     ],
+     [
+      "t0029",
+      "0 h 29"
+     ],
+     [
+      "t0135",
+      "1 h 35"
+     ],
+     [
+      "t0150",
+      "1 h 50"
+     ]
+    ],
+    "answer": "t2341"
+   },
+   {
+    "id": "pourquoi",
+    "text": "Pourquoi ?",
+    "points": 15,
+    "choices": [
+     [
+      "heritage",
+      "Pour l’héritage et la liaison de son épouse"
+     ],
+     [
+      "paris",
+      "Parce qu’il avait écarté une comédienne de la reprise parisienne"
+     ],
+     [
+      "licenciement",
+      "Pour échapper à un licenciement"
+     ],
+     [
+      "conseil",
+      "Pour éviter une révocation au conseil d’administration"
+     ],
+     [
+      "parcelle",
+      "Pour débloquer la vente de la parcelle du quai"
+     ],
+     [
+      "auteur",
+      "Pour l’empêcher de révéler qui a vraiment écrit « Le Roi d’hiver »"
+     ]
+    ],
+    "answer": "auteur"
+   },
+   {
+    "id": "mise",
+    "text": "Comment a-t-on maquillé le crime ?",
+    "points": 10,
+    "choices": [
+     [
+      "chute",
+      "On a poussé le corps du haut de la galerie jusque dans le dessous"
+     ],
+     [
+      "porteuse",
+      "On a lesté la porteuse 14 de six gueuses pour descendre le corps, on l’a glissé par la trappe 3, débranché la servante et allumé une bougie"
+     ],
+     [
+      "incendie",
+      "On a tenté de mettre le feu au théâtre"
+     ],
+     [
+      "escalier",
+      "On a porté le corps par l’escalier de fer jusqu’au dessous"
+     ]
+    ],
+    "answer": "porteuse"
+   }
+  ]
+ },
+ "solution": {
+  "summary": "Gilles Arbogast, auteur du « Roi d’hiver », a tué Bertrand Lescure le samedi 21 novembre 2026 à 23 h 41, sur la galerie de chargement du Théâtre de la Licorne, d’un coup de gueuse de fonte porté par-derrière. Lescure savait que la pièce était l’œuvre de Simon Vidal, mort dans l’incendie de 1987, dont Arbogast, alors secrétaire de la troupe, avait gardé les cahiers. Il allait le révéler le lundi 23 à 11 h. Arbogast a appelé Raphaël Duroc, le régisseur, à qui il avait obtenu la reprise parisienne. Après s’être montrés au Cénacle, ils sont revenus à 1 h 35 par la porte du quai avec la clé de Duroc, ont descendu le corps par la porteuse 14 lestée de six gueuses, l’ont glissé par la trappe 3, ont débranché la servante et allumé une bougie à 1 h 50 pour faire croire à une chute dans le noir.",
+  "how": "Un seul coup de gueuse (13,5 kg, face de 12 × 7 cm) à l’arrière du crâne, porté par-derrière, de haut en bas (B01, C02). Aucune lésion de chute.",
+  "why": "Empêcher Bertrand Lescure de rendre « Le Roi d’hiver » à Simon Vidal : la déclaration de paternité était programmée pour le lundi 23 à 8 h (C03), avec le cahier du souffleur de Jean-Baptiste Corvin comme preuve (C12, C13, C14). Arbogast y perdait son nom, ses droits, Paris et un prix.",
+  "when": "23 h 41 min 07 s : timecode 04:11:07 de la piste HF 4, lancée à 19 h 30 pile (B05, B06).",
+  "staging": "Coupure générale à 0 h 29 ; sortie à 0 h 31 ; alibi au Cénacle de 0 h 41 à 1 h ; retour à 1 h 35 par la porte du quai (grincement, clé de Duroc) ; six gueuses (81 kg, le poids de la victime) dans la cage de la porteuse 14 ; descente du corps de 1 h 40 à 1 h 48 (altimètre du téléphone : de +5 à 0 sans un pas) ; trappe 3 ouverte avec le double de la clé carrée ; corps glissé à 1 h 49 ; servante débranchée et essuyée ; bougie neuve allumée à 1 h 50 avec une allumette du Cénacle ; arme jetée dans la benne, roulée dans le manteau du Roi. Une négligence du machiniste devait tout expliquer.",
+  "twist": "Personne ne savait que l’ingénieure du son laissait tourner son enregistreur la nuit des premières, ni que Bertrand Lescure portait encore son émetteur HF. La piste 4 a tout entendu : le coup, la coupure, la porte du quai, « la 14 », l’allumette.",
+  "chain": [
+   "Le sang a coulé ailleurs (A01, A02) : le corps a été déplacé.",
+   "La bougie neuve de 30 cm, réduite à 12,5 cm à 6 h 50, a été allumée à 1 h 50 (A01, A07, A08), par quelqu’un d’autre que la victime, sans allumettes (A05), avec une allumette du Cénacle (B15, C01).",
+   "L’autopsie exclut la chute et décrit un coup d’objet lourd de 12 × 7 cm, la taille d’une gueuse (B01, B04).",
+   "Les traces de la veste viennent de la galerie de chargement (B02), où le luminol révèle le sang (B03).",
+   "La piste HF 4 date le coup à 23 h 41 (B05, B06).",
+   "Six gueuses ajoutées à la porteuse 14 : 81 kg, le poids de la victime (B01, B03, B04) ; la porteuse 14 descend juste au-dessus de la trappe 3 (B12) ; la septième manquante est l’arme (C01, C02).",
+   "Le retour de 1 h 35 s’est fait par la porte du quai (A06, A10, B06, B09) : il fallait une clé ; celle de la victime était sur son corps (A05, C06), l’autre est celle de Duroc, graissée (A15, C06, C07).",
+   "Le véritable auteur est Simon Vidal (B10, B11, C14) ; la déclaration de lundi le révélait (C03).",
+   "Arbogast a quitté le foyer à 23 h 18 (C08), appelé la victime à 23 h 24, est entré à 23 h 31 (A06, B08), a appelé Duroc à 23 h 44 depuis le théâtre (C05). Son manteau a touché l’arme (C02, C07). Il rentre à 2 h 20 (C04).",
+   "Les deux alibis de fin de nuit sont faux (B07, B08, C04, C05, C15)."
+  ],
+  "eliminations": [
+   {
+    "suspect": "duroc",
+    "pieces": [
+     "B09",
+     "A04"
+    ],
+    "reason": "Il n’a pas porté le coup : il enregistre la console en régie à 23 h 40 et à 23 h 43, et il faut 4 min pour rejoindre la galerie. Mais il est le complice."
+   },
+   {
+    "suspect": "claire",
+    "pieces": [
+     "C09",
+     "C11"
+    ],
+    "reason": "Dans un taxi entre le théâtre (23 h 33) et la rue des Tanneurs (23 h 45) à l’heure du coup."
+   },
+   {
+    "suspect": "ines",
+    "pieces": [
+     "C10",
+     "C16"
+    ],
+    "reason": "Au Moderne, dans le direct vidéo de 23 h 32 à 23 h 58."
+   },
+   {
+    "suspect": "malo",
+    "pieces": [
+     "C10",
+     "C16"
+    ],
+    "reason": "Au Moderne dans le direct de 23 h 32 à 23 h 58, et paie par carte à 1 h 47, pendant la descente du corps."
+   },
+   {
+    "suspect": "kerboul",
+    "pieces": [
+     "C08",
+     "A04"
+    ],
+    "reason": "Photographié au foyer à 23 h 40 et 23 h 42 ; la galerie est à 5 min."
+   },
+   {
+    "suspect": "corvin",
+    "pieces": [
+     "C08",
+     "A04"
+    ],
+    "reason": "Photographié au foyer à 23 h 40 et 23 h 42 ; il ne monte plus l’escalier de fer."
+   },
+   {
+    "suspect": "sorel",
+    "pieces": [
+     "C09",
+     "A04"
+    ],
+    "reason": "Partie à 23 h 26, elle passe le péage de Montverne-Nord à 23 h 58 : de la galerie à 23 h 41, elle n’aurait pas pu y être avant 0 h 14."
+   }
+  ],
+  "redHerrings": [
+   "L’avertissement de Malo (B13) et la trappe « mal fermée » : une négligence fabriquée.",
+   "La lettre d’Inès (B14).",
+   "Le conseil d’administration (B16) : mobiles de Kerboul et de Mme Sorel.",
+   "La liaison de Claire et le divorce (A09, C11)."
+  ],
+  "epilogue": [
+   "Gilles Arbogast est mis en examen pour meurtre, Raphaël Duroc pour modification de scène de crime et recel de cadavre.",
+   "La Maison des auteurs de théâtre a suspendu les droits du « Roi d’hiver ». La pièce sera rejouée au printemps, sous le nom de Simon Vidal, en présence de sa sœur.",
+   "Chaque nuit, désormais, Jean-Baptiste Corvin vient vérifier lui-même que la servante est allumée."
+  ]
+ },
+ "statementNodes": {
+  "arbogast": "g1",
+  "duroc": "r1",
+  "claire": "c1",
+  "ines": "i1",
+  "malo": "m1",
+  "kerboul": "k1",
+  "corvin": "j1",
+  "sorel": "s1"
+ },
+ "ui": {
+  "storage": "ls",
+  "brand": [
+   "La",
+   "Servante"
+  ],
+  "device": "Téléphone de la victime",
+  "deviceShort": "Téléphone",
+  "deviceModel": "Orca 12",
+  "battery": "9 %",
+  "deviceCode": "TELEPHONE",
+  "syncedWith": "relié au",
+  "healthCols": [
+   "Heure",
+   "Niveau (étages par rapport au plateau)",
+   "Pas (cumul du jour)"
+  ],
+  "healthTitle": "Activité (baromètre et podomètre du téléphone)",
+  "mail": "Ordinateur de la victime",
+  "mailMachine": "Ordinateur portable de Bertrand Lescure — bureau de direction.",
+  "mailNotYet": "L’ordinateur de Bertrand Lescure n’a pas encore été exploité. Disponible à l’acte III.",
+  "goal": "Identifier l’assassin de Bertrand Lescure, son complice, l’arme, le lieu, l’heure, le mobile et la mise en scène.",
+  "audio": "Enregistrements",
+  "video": null,
+  "emblem": "",
+  "shortName": "La Servante",
+  "description": "La Servante — enquête policière coopérative et connectée au Théâtre de la Licorne. Application compagnon du dossier imprimé."
+ },
+ "print": {
+  "briefOrg": "PARQUET DE MONTVERNE — POLICE JUDICIAIRE",
+  "briefRef": "Ordre de mission — 22/11/2026, 8 h 30",
+  "briefContext": "Le commissariat de Valmaure conclut à une chute accidentelle : après la coupure de courant, le directeur serait tombé dans le noir par une trappe restée ouverte. Le procureur n’y croit qu’à moitié : Bertrand Lescure avait convoqué la presse le lundi 23 à 11 h, « pour rendre à quelqu’un ce qui lui appartient ».",
+  "briefMission": "<b>Votre mission :</b> établir ce qui est arrivé à Bertrand Lescure. S’il s’agit d’un crime : qui, avec qui, comment, où, quand, pourquoi, et comment on a tenté de vous tromper.",
+  "briefSignTitle": "Le procureur de la République,",
+  "briefSign": "A. Delorme",
+  "hook": "Valmaure, Théâtre de la Licorne, nuit de première du 21 au 22 novembre 2026. À l’aube, le directeur gît sous une trappe ouverte, à côté d’une bougie. La servante, la lampe qui veille toute la nuit sur la scène, a été débranchée. Le parquet vous confie le dossier.",
+  "goal": "Coopérez pour découvrir <b>qui</b> a tué Bertrand Lescure, <b>avec qui</b>, <b>avec quoi</b>, <b>où</b>, <b>quand</b>, <b>pourquoi</b>, et comment le crime a été <b>maquillé</b>.",
+  "acts": [
+   "<b>Acte I — La trappe 3.</b> Constater, interroger, déverrouiller le téléphone de la victime, calculer l’heure de la bougie.",
+   "<b>Acte II — Les cintres.</b> L’autopsie et un enregistrement oublié bousculent la thèse de l’accident.",
+   "<b>Acte III — Le cahier du souffleur.</b> Une arme, une messagerie, un texte volé : vérifiez chaque alibi et désignez les coupables."
+  ],
+  "appScreens": "On y trouve aussi le <b>téléphone</b> de la victime (code <b>TELEPHONE</b>), son <b>ordinateur</b> à l’acte III (<b>MAIL</b>), les <b>enregistrements</b> (<b>AUD</b>), le <b>tableau d’enquête</b> (<b>TABLEAU</b>) et l’<b>équipe</b> (<b>EQUIPE</b>).",
+  "kinds": "codes, calcul de combustion, timecode, contrepoids, plan d’accès, recoupement de relevés, mot de passe, chiffre, photos horodatées, contradictions…",
+  "tips": [
+   "Notez les heures et recoupez-les avec les durées du plan.",
+   "Une bougie est une horloge. Un enregistrement aussi.",
+   "Une pièce vous paraît anodine ? Elle servira plus tard.",
+   "Avant d’accuser, vérifiez que chaque autre suspect est écarté par une pièce précise."
+  ],
+  "sealedDevice": "APRÈS AVOIR DÉVERROUILLÉ LE TÉLÉPHONE",
+  "sealedDeviceHelp": "trouvez d’abord le code (énigme « Le code du téléphone »)",
+  "screens": [
+   [
+    "#/tablet",
+    "TELEPHONE",
+    "Téléphone de la victime"
+   ],
+   [
+    "#/mail",
+    "MAIL",
+    "Ordinateur de la victime"
+   ],
+   [
+    "#/board",
+    "TABLEAU",
+    "Tableau d’enquête"
+   ],
+   [
+    "#/team",
+    "EQUIPE",
+    "Équipe et liaison"
+   ],
+   [
+    "#/audio",
+    "AUD",
+    "Enregistrements"
+   ],
+   [
+    "#/accuse",
+    "ACC",
+    "Accusation finale"
+   ],
+   [
+    "#/z/acte2",
+    "ENV2",
+    "Verrou de l’acte I"
+   ],
+   [
+    "#/z/acte3",
+    "ENV3",
+    "Verrou de l’acte II"
+   ]
+  ]
+ }
+}

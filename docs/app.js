@@ -529,9 +529,9 @@
     const tabs = [['#/hub', '◎', 'Enquête'], ['#/pieces', '▤', 'Dossier'], ['#/suspects', '☗', 'Suspects'], ['#/puzzles', '⌘', 'Énigmes'], ['#/board', '✣', 'Tableau'], ['#/team', '☍', 'Équipe', unread + reqs]];
     tb.innerHTML = tabs.map(([h, i, l, badge]) => `<a href="${h}" ${r.startsWith(h) ? 'aria-current="page"' : ''}><span class="ti" aria-hidden="true">${i}</span>${l}${badge ? `<span class="badge" aria-label="${badge} nouveauté${badge > 1 ? 's' : ''}">${badge}</span>` : ''}</a>`).join('');
     $('#drawer').innerHTML = [
-      ['#/scan', '⌖', 'Scanner un QR code'], ['#/tablet', ICON_TABLET, UI.device], ['#/mail', '✉', UI.mail], ['#/video', '◧', 'Vidéosurveillance'], ['#/audio', '◉', 'Répondeur'],
+      ['#/scan', '⌖', 'Scanner un QR code'], ['#/tablet', ICON_TABLET, UI.device], ['#/mail', '✉', UI.mail], ['#/video', '◧', UI.video], ['#/audio', '◉', UI.audio],
       ['#/code', '⌨', 'Saisir un code de secours'], ['#/accuse', '⚖', 'Accusation finale'], ['#/rules', '?', 'Règles du jeu'], ['#/settings', '⚙', 'Partie et paramètres']
-    ].map(([h, i, l]) => `<a href="${h}"><span aria-hidden="true">${i}</span>${l}</a>`).join('');
+    ].filter(([, , l]) => l).map(([h, i, l]) => `<a href="${h}"><span aria-hidden="true">${i}</span>${esc(l)}</a>`).join('');
   }
   $('#menuBtn').onclick = () => { const d = $('#drawer'); d.hidden = !d.hidden; $('#menuBtn').setAttribute('aria-expanded', String(!d.hidden)); if (!d.hidden) $('a', d).focus(); };
   $('#scanBtn').onclick = () => go('#/scan');

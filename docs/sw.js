@@ -1,5 +1,5 @@
 // Service worker : précache complet, fonctionnement hors ligne.
-const CACHE = 'neuvieme-source-416c555057';
+const CACHE = 'neuvieme-source-d2938eb867';
 const FILES = ["./","app.css","app.js","data.js","fonts/caveat-latin-400-normal.woff2","fonts/caveat-latin-700-normal.woff2","fonts/courier-prime-latin-400-normal.woff2","fonts/courier-prime-latin-700-normal.woff2","fonts/inter-latin-400-normal.woff2","fonts/inter-latin-600-normal.woff2","fonts/inter-latin-700-normal.woff2","fonts/libre-baskerville-latin-400-italic.woff2","fonts/libre-baskerville-latin-400-normal.woff2","fonts/libre-baskerville-latin-700-normal.woff2","fonts/oswald-latin-400-normal.woff2","fonts/oswald-latin-600-normal.woff2","fonts/special-elite-latin-400-normal.woff2","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","index.html","manifest.webmanifest","net.js","vendor.js"];
 // Les autres enquêtes, rangées dans des sous-dossiers, ont leur propre service worker : on ne s'en mêle pas.
 const SKIP = ["la-servante"];

@@ -11,6 +11,7 @@ h2, h3, h4 { break-after: avoid; }
 .cols { columns: 2; }
 .plates { grid-template-columns: 1fr 1fr; }
 .plates .plate:first-child { grid-column: 1 / -1; }
+.plates:has(.plate:nth-child(4)) .plate:first-child { grid-column: auto; }
 .plate .ill svg { max-height: 82mm; }
 .frames { grid-template-columns: 1fr 1fr; }
 .map .ill svg, .ill.map svg { max-height: 128mm; }

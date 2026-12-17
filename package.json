@@ -1,14 +1,21 @@
 {
   "name": "neuvieme-source",
   "version": "1.0.0",
-  "description": "La Neuvième Source — jeu d’enquête coopératif connecté (dossier imprimable + application multijoueur)",
+  "description": "La Neuvième Source et La Servante — jeux d’enquête coopératifs connectés (dossier imprimable + application multijoueur)",
   "scripts": {
     "build": "node src/build/build.mjs",
+    "build:ep2": "node episodes/la-servante/make-case.mjs && EPISODE=2 node src/build/build.mjs",
+    "build:all": "npm run build:ep2 && node src/build/build.mjs",
     "print": "node src/build/print.mjs",
+    "print:ep2": "EPISODE=2 node src/build/print.mjs",
     "validate": "node src/build/build.mjs && node src/build/validate.mjs",
-    "test": "node src/build/build.mjs && node --test --test-concurrency=1 tests/e2e.test.mjs",
+    "validate:ep2": "npm run build:ep2 && EPISODE=2 node src/build/validate.mjs",
+    "test": "npm run build:all && node --test --test-concurrency=1 tests/e2e.test.mjs tests/episode2.test.mjs tests/corrections.test.mjs",
+    "test:ep2": "npm run build:all && node --test --test-concurrency=1 tests/episode2.test.mjs",
+    "test:corrections": "npm run build:all && node --test --test-concurrency=1 tests/corrections.test.mjs",
     "serve": "node src/build/serve.mjs 8080",
     "release": "node src/build/validate.mjs && node src/build/build.mjs && node src/build/print.mjs && node src/build/check-print.mjs",
+    "release:ep2": "npm run validate:ep2 && EPISODE=2 node src/build/print.mjs && EPISODE=2 node src/build/check-print.mjs",
     "export-text": "node src/build/export-text.mjs"
   },
   "author": "",
