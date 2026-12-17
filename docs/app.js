@@ -15,6 +15,15 @@
   const rid = (n = 8) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
   const ROMAN = ['', 'I', 'II', 'III'];
   const BASE = location.href.split('#')[0];
+  // Textes propres à l'épisode (valeurs par défaut : épisode 1, « La Neuvième Source »)
+  const UI = Object.assign({
+    storage: 'ns', brand: ['Neuvième', 'Source'],
+    device: 'Tablette de la victime', deviceShort: 'Tablette', deviceModel: 'Lynx Tab', battery: '18 %', deviceCode: 'TABLETTE', syncedWith: 'synchronisée avec le',
+    healthCols: ['Heure', 'Pouls', 'Pas'],
+    mail: 'Messagerie de la victime', mailMachine: 'Ordinateur du bureau de direction — Grands Thermes.', mailNotYet: 'L’ordinateur du bureau de direction n’a pas encore été exploité. Disponible à l’acte III.',
+    goal: 'Identifier l’assassin d’Hélène Marsac, son complice, la manière, le lieu, l’heure, le mobile et la mise en scène.',
+    audio: 'Répondeur', video: 'Vidéosurveillance', emblem: ''
+  }, D.ui || {});
   const ICON_TABLET = '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="17" r=".9" fill="currentColor"/></svg>';
 
   // ---------- Crypto ----------
@@ -32,7 +41,7 @@
   const accHash = (qid, c) => sha256(`${D.salt}|acc|${qid}|${c}`);
 
   // ---------- Stockage ----------
-  const K = { dev: 'ns-dev-v1', game: 'ns-game-v1', loc: 'ns-local-v1' };
+  const K = { dev: UI.storage + '-dev-v1', game: UI.storage + '-game-v1', loc: UI.storage + '-local-v1' };
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage plein */ } };
   const DEV = read(K.dev, null) || { id: rid(6), name: '' };
@@ -135,6 +144,7 @@
         case 'pos': g.board.pos[d.id] = [d.x, d.y]; g.board.removed.delete(d.id); break;
         case 'link': g.board.links[e.id] = [d.from, d.to, String(d.l || '').slice(0, 40), e.a]; break;
         case 'unlink': delete g.board.links[d.link]; break;
+        case 'relabel': if (g.board.links[d.link]) g.board.links[d.link] = [...g.board.links[d.link].slice(0, 2), String(d.l || '').slice(0, 40), ...g.board.links[d.link].slice(3)]; break;
         case 'clearlinks': g.board.links = {}; break;
         case 'note': g.board.notes[d.id] = String(d.txt || '').slice(0, 140); break;
         case 'remove': delete g.board.pos[d.id]; g.board.removed.add(d.id); for (const [k, l] of Object.entries(g.board.links)) if (l[0] === d.id || l[1] === d.id) delete g.board.links[k]; break;
@@ -270,10 +280,14 @@
   function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch { /* sans vibreur */ } }
 
   // ---------- Réseau (pairs WebRTC) ----------
+  // Chaque téléphone cherche à garder une liaison directe avec chacun de ses coéquipiers.
+  // Une liaison muette depuis 15 s est considérée comme coupée ; la reconnexion est alors automatique :
+  // la négociation passe par un coéquipier encore relié, ou, à défaut, par le point de rendez-vous chiffré.
+  // À chaque (re)liaison, les deux téléphones échangent ce qui manque à l'autre : la partie est resynchronisée.
   const Net = {
-    peers: new Map(), // clé -> { pc, dc, remote, name, state }
+    peers: new Map(), // clé -> { pc, dc, remote, name, state, lastRx, opened }
     pending: new Map(), // inviteId -> { pc, dc, key }
-    lastSeen: {}, // id appareil -> horodatage du dernier signe de vie
+    lastSeen: {}, // id appareil -> horodatage du dernier signe de vie (direct ou relayé)
     broadcast(evs, fromKey) {
       if (!evs.length) return;
       for (const [k, p] of this.peers) if (k !== fromKey) this.sendEvents(p, evs);
@@ -281,21 +295,35 @@
     sendEvents(p, evs) { for (let i = 0; i < evs.length; i += 150) this.send(p, { t: 'evs', evs: evs.slice(i, i + 150) }); },
     send(p, msg) { try { if (p.dc && p.dc.readyState === 'open') p.dc.send(JSON.stringify(msg)); } catch { /* canal fermé */ } },
     attach(key, pc, dc, role) {
-      const p = { pc, dc, remote: null, name: '', state: 'connecting', role };
+      const p = { pc, dc, remote: null, name: '', state: 'connecting', role, lastRx: Date.now(), opened: 0 };
       this.peers.set(key, p);
-      dc.onopen = () => { p.state = 'open'; this.send(p, { t: 'hello', gid: GAME.gid, id: DEV.id, name: DEV.name, have: have(), role }); wake(); refresh(); };
-      dc.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } this.onMessage(key, p, m); };
-      dc.onclose = () => { p.state = 'closed'; this.peers.delete(key); refresh(); if (p.name) toast(`Liaison perdue avec ${p.name}.`); wake(); };
-      pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) { try { dc.close(); } catch { /* déjà fermé */ } } };
+      dc.onopen = () => { p.state = 'open'; p.opened = Date.now(); p.lastRx = Date.now(); this.send(p, { t: 'hello', gid: GAME.gid, id: DEV.id, name: DEV.name, have: have(), role }); wake(); refresh(); };
+      dc.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } p.lastRx = Date.now(); this.onMessage(key, p, m); };
+      dc.onclose = () => this.drop(key, p);
+      pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) this.drop(key, p); };
       return p;
     },
+    // Fin d'une liaison : on ferme proprement et on laisse le gestionnaire de reconnexion agir.
+    drop(key, p) {
+      if (this.peers.get(key) !== p) return;
+      this.peers.delete(key); p.state = 'closed';
+      try { p.dc.close(); } catch { /* */ } try { p.pc.close(); } catch { /* */ }
+      if (p.remote && !this.direct(p.remote)) Link.lost(p.remote, p.name);
+      refresh(); wake();
+    },
+    direct(dev) { for (const p of this.peers.values()) if (p.remote === dev && p.state === 'open') return p; return null; },
     onMessage(key, p, m) {
       if (m.t === 'hello') {
-        if (m.gid && GAME.gid && m.gid !== GAME.gid) { this.send(p, { t: 'bye', why: 'Partie différente.' }); toast('Cet appareil appartient à une autre partie.'); try { p.dc.close(); } catch { /* */ } return; }
+        if (m.gid && GAME.gid && m.gid !== GAME.gid) { this.send(p, { t: 'bye', why: 'Partie différente.' }); toast('Cet appareil appartient à une autre partie.'); this.drop(key, p); return; }
         p.remote = m.id; p.name = m.name || 'Enquêteur'; this.lastSeen[m.id] = Date.now();
+        // Une seule liaison par coéquipier : la plus récente remplace l'ancienne.
+        for (const [k2, q] of this.peers) if (k2 !== key && q.remote === m.id) { this.peers.delete(k2); try { q.dc.close(); q.pc.close(); } catch { /* */ } }
         this.sendEvents(p, missingFor(m.have || {}));
+        this.send(p, { t: 'have', have: have() });
+        Link.restored(m.id, p.name);
         refresh(); return;
       }
+      if (m.t === 'have') { this.sendEvents(p, missingFor(m.have || {})); return; }
       if (m.t === 'evs') { ingest(m.evs || [], key); return; }
       if (m.t === 'ping') {
         const seenKey = m.id + '@' + m.at; if (this._pings.has(seenKey)) return; this._pings.add(seenKey);
@@ -304,19 +332,142 @@
         for (const [k, q] of this.peers) if (k !== key) this.send(q, m);
         return;
       }
+      if (m.t === 'sig') { Link.onSig(m.s, key); return; }
       if (m.t === 'bye') { toast(m.why || 'Liaison refusée.'); }
     },
     _pings: new Set(),
-    online(id) { return id === DEV.id || (Date.now() - (this.lastSeen[id] || 0) < 16000); },
-    connectedCount() { let n = 0; for (const p of this.peers.values()) if (p.state === 'open') n++; return n; }
+    online(id) { return id === DEV.id || !!this.direct(id) || (Date.now() - (this.lastSeen[id] || 0) < 16000); },
+    connectedCount() { let n = 0; for (const p of this.peers.values()) if (p.state === 'open') n++; return n; },
+    ping() {
+      if (!this.peers.size) return;
+      const m = { t: 'ping', id: DEV.id, at: Date.now() };
+      this._pings.add(m.id + '@' + m.at);
+      for (const p of this.peers.values()) this.send(p, m);
+    },
+    // Liaisons muettes (téléphone en veille, Wi-Fi coupé) : détectées en 15 s au lieu d'attendre l'échec WebRTC.
+    watchdog() {
+      const now = Date.now();
+      for (const [k, p] of this.peers) {
+        if (p.state === 'open' && now - p.lastRx > 15000) this.drop(k, p);
+        else if (p.state === 'connecting' && p.auto && now - p.created > 20000) this.drop(k, p);
+      }
+    }
   };
-  setInterval(() => {
-    if (!Net.peers.size) return;
-    const m = { t: 'ping', id: DEV.id, at: Date.now() };
-    Net._pings.add(m.id + '@' + m.at);
-    for (const p of Net.peers.values()) Net.send(p, m);
-  }, 5000);
+
+  // ---------- Reconnexion automatique ----------
+  const RDV_URLS = (() => { try { const o = JSON.parse(localStorage.getItem('ns-rdv-urls')); if (Array.isArray(o)) return o; } catch { /* */ } return ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt']; })();
+  const Link = {
+    rdv: null, rdvGid: null, rdvUp: false,
+    seen: new Set(), // signaux déjà traités
+    out: new Map(), // coéquipier -> { sid, pc, at } (négociation que nous avons lancée)
+    lostAt: {}, // coéquipier -> début de la coupure
+    lastHere: 0, attempts: {},
+    holdUntil: 0, // (tests) suspend la reconnexion jusqu'à cette date
+    teammates() { return Object.keys(G.players).filter((a) => a !== DEV.id); },
+    missing() { return this.teammates().filter((a) => !Net.direct(a)); },
+    reconnecting() { return this.missing().filter((a) => this.lostAt[a]); },
+    start() {
+      if (!GAME.gid || teamSize() < 2 || !NSNet.supported) return;
+      if (this.rdv && this.rdvGid === GAME.gid) return;
+      if (this.rdv) this.rdv.close();
+      this.rdvGid = GAME.gid; this.rdvUp = false;
+      if (localStorage.getItem('ns-rdv-off') || !NSNet.rendezvous || !RDV_URLS.length) { this.rdv = null; return; }
+      this.rdv = NSNet.rendezvous(RDV_URLS, GAME.gid, (m) => this.onSig(m, null), (up) => { this.rdvUp = up; if (up) { this.lastHere = 0; this.tick(); } });
+    },
+    stop() { if (this.rdv) this.rdv.close(); this.rdv = null; this.rdvGid = null; this.out.clear(); this.lostAt = {}; },
+    lost(dev, name) {
+      if (!this.lostAt[dev]) this.lostAt[dev] = Date.now();
+      updateNetBar(); this.lastHere = 0; setTimeout(() => this.tick(), 300);
+      if (name) buzz([40]);
+    },
+    restored(dev, name) {
+      const was = this.lostAt[dev]; delete this.lostAt[dev]; this.out.delete(dev); this.attempts[dev] = 0;
+      if (was) toast(`Liaison rétablie avec ${name} — partie synchronisée.`);
+      updateNetBar();
+    },
+    // Diffusion d'un signal : par les coéquipiers encore reliés et par le point de rendez-vous.
+    send(s) {
+      s.mid = s.mid || rid(10); s.gid = GAME.gid; s.from = DEV.id; this.seen.add(s.mid);
+      for (const p of Net.peers.values()) Net.send(p, { t: 'sig', s });
+      if (this.rdv) this.rdv.publish(s);
+    },
+    onSig(s, viaKey) {
+      if (!s || !s.mid || this.seen.has(s.mid) || s.gid !== GAME.gid || s.from === DEV.id) return;
+      this.seen.add(s.mid); if (this.seen.size > 800) this.seen = new Set([...this.seen].slice(-300));
+      this.seenAlive(s.from);
+      // Relais de proche en proche (sauf vers celui qui nous l'a transmis)
+      for (const [k, p] of Net.peers) if (k !== viaKey) Net.send(p, { t: 'sig', s });
+      if (s.to && s.to !== DEV.id) return;
+      if (Date.now() < this.holdUntil) return;
+      if (s.k === 'here') { if (!Net.direct(s.from)) this.reach(s.from, true); return; }
+      if (s.k === 'offer') return this.onOffer(s);
+      if (s.k === 'answer') return this.onAnswer(s);
+    },
+    seenAlive(dev) { Net.lastSeen[dev] = Math.max(Net.lastSeen[dev] || 0, Date.now() - 6000); },
+    // Le plus petit identifiant lance la négociation ; l'autre l'y invite.
+    reach(dev, fromHere) {
+      if (!G.players[dev] || Net.direct(dev)) return;
+      if (DEV.id < dev) this.initiate(dev);
+      else if (fromHere) this.send({ k: 'here', to: dev });
+    },
+    async initiate(dev) {
+      const cur = this.out.get(dev); if (cur && Date.now() - cur.at < 12000) return;
+      if (cur) { try { cur.pc.close(); } catch { /* */ } }
+      const sid = rid(8); const slot = { sid, pc: null, at: Date.now() }; this.out.set(dev, slot);
+      let r; try { r = await NSNet.invite(GAME.gid, sid, { n: DEV.name, id: DEV.id }); } catch { this.out.delete(dev); return; }
+      if (this.out.get(dev) !== slot || Net.direct(dev)) { try { r.pc.close(); } catch { /* */ } return; }
+      slot.pc = r.pc;
+      const p = Net.attach('r-' + dev + '-' + sid, r.pc, r.dc, 'host'); p.auto = true; p.created = Date.now();
+      this.attempts[dev] = (this.attempts[dev] || 0) + 1;
+      this.send({ k: 'offer', to: dev, sid, code: r.code });
+    },
+    async onOffer(s) {
+      let inv; try { inv = await NSNet.readInvite(s.code); } catch { return; }
+      if (inv.g !== GAME.gid) return;
+      let r; try { r = await NSNet.answer(inv, { n: DEV.name, id: DEV.id }); } catch { return; }
+      const p = Net.attach('a-' + s.from + '-' + s.sid, r.pc, r.dc, 'guest'); p.auto = true; p.created = Date.now();
+      this.send({ k: 'answer', to: s.from, sid: s.sid, code: r.code });
+    },
+    async onAnswer(s) {
+      const slot = this.out.get(s.from); if (!slot || slot.sid !== s.sid || !slot.pc || slot.done) return;
+      slot.done = true;
+      try { await NSNet.complete(slot.pc, await NSNet.readAnswer(s.code)); } catch { /* nouvelle tentative au prochain tour */ }
+    },
+    tick() {
+      if (!GAME.gid || teamSize() < 2) return;
+      this.start();
+      if (Date.now() < this.holdUntil) return;
+      const miss = this.missing(); if (!miss.length) return;
+      const now = Date.now();
+      // Annonce de présence : régulière tant qu'un coéquipier manque (plus fréquente juste après une coupure)
+      const gap = this.reconnecting().length ? 4000 : 12000;
+      if (now - this.lastHere > gap) { this.lastHere = now; this.send({ k: 'here' }); }
+      // Coéquipier visible par un relais (pings relayés) mais sans liaison directe : on négocie directement.
+      for (const dev of miss) if (Net.lastSeen[dev] && now - Net.lastSeen[dev] < 16000) this.reach(dev, false);
+      updateNetBar();
+    }
+  };
+  setInterval(() => Net.ping(), 5000);
+  setInterval(() => { Net.watchdog(); Link.tick(); }, 2000);
   setInterval(() => { if (location.hash.startsWith('#/team')) refreshSoft(); }, 6000);
+  window.addEventListener('online', () => { Link.lastHere = 0; Link.tick(); });
+  // Retour au premier plan (écran rallumé, application rouverte) : vérification immédiate des liaisons.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    Net.ping(); Net.watchdog(); Link.lastHere = 0; Link.tick();
+  });
+
+  // Bandeau d'état des liaisons, visible sur tous les écrans pendant une coupure.
+  function updateNetBar() {
+    const bar = $('#netbar'); if (!bar) return;
+    const rec = GAME.gid && teamSize() > 1 ? Link.reconnecting() : [];
+    if (!rec.length) { bar.hidden = true; bar.innerHTML = ''; return; }
+    const names = rec.map((a) => (G.players[a] || {}).name || 'un coéquipier');
+    const long = rec.some((a) => Date.now() - Link.lostAt[a] > 45000);
+    const how = Net.connectedCount() ? 'via un coéquipier encore relié' : (Link.rdvUp ? 'via le point de rendez-vous' : (navigator.onLine === false ? 'dès le retour du réseau' : 'recherche en cours'));
+    bar.hidden = false; bar.style.top = (($('.topbar') || {}).offsetHeight || 0) + 'px';
+    bar.innerHTML = `<span class="spin" aria-hidden="true"></span><span class="grow"><b>Reconnexion à ${esc(names.join(', '))}…</b><br><span class="small">Automatique (${how}). Votre partie est sauvegardée sur ce téléphone ; rien n’est perdu.${long ? ' Gardez les deux applications ouvertes, écran allumé.' : ''}</span></span>${long ? '<a class="btn" href="#/team">Relier à la main</a>' : ''}`;
+  }
 
   let wakeLock = null;
   async function wake() {
@@ -378,7 +529,7 @@
     const tabs = [['#/hub', '◎', 'Enquête'], ['#/pieces', '▤', 'Dossier'], ['#/suspects', '☗', 'Suspects'], ['#/puzzles', '⌘', 'Énigmes'], ['#/board', '✣', 'Tableau'], ['#/team', '☍', 'Équipe', unread + reqs]];
     tb.innerHTML = tabs.map(([h, i, l, badge]) => `<a href="${h}" ${r.startsWith(h) ? 'aria-current="page"' : ''}><span class="ti" aria-hidden="true">${i}</span>${l}${badge ? `<span class="badge" aria-label="${badge} nouveauté${badge > 1 ? 's' : ''}">${badge}</span>` : ''}</a>`).join('');
     $('#drawer').innerHTML = [
-      ['#/scan', '⌖', 'Scanner un QR code'], ['#/tablet', ICON_TABLET, 'Tablette de la victime'], ['#/mail', '✉', 'Messagerie de la victime'], ['#/video', '◧', 'Vidéosurveillance'], ['#/audio', '◉', 'Répondeur'],
+      ['#/scan', '⌖', 'Scanner un QR code'], ['#/tablet', ICON_TABLET, UI.device], ['#/mail', '✉', UI.mail], ['#/video', '◧', 'Vidéosurveillance'], ['#/audio', '◉', 'Répondeur'],
       ['#/code', '⌨', 'Saisir un code de secours'], ['#/accuse', '⚖', 'Accusation finale'], ['#/rules', '?', 'Règles du jeu'], ['#/settings', '⚙', 'Partie et paramètres']
     ].map(([h, i, l]) => `<a href="${h}"><span aria-hidden="true">${i}</span>${l}</a>`).join('');
   }
@@ -483,7 +634,7 @@
     const has = !!G.act;
     setView(`<section class="hero">
       <div class="emblem">${emblem()}</div>
-      <h1>La Neuvième <span>Source</span></h1>
+      <h1>${esc(UI.brand[0])} <span>${esc(UI.brand[1])}</span></h1>
       <p class="mut">${esc(D.meta.subtitle)}</p>
       <p class="tag">${esc(D.meta.tagline)}</p>
       <div class="stack">
@@ -492,6 +643,10 @@
         <a class="btn block" href="#/joinscan">Rejoindre la partie d’un coéquipier</a>
         <a class="btn ghost block" href="#/rules">Règles du jeu</a>
       </div>
+      ${(D.episodes || []).length > 1 ? `<div class="episodes"><h2>Choisir l’enquête</h2><ul class="list">${D.episodes.map((e) => e.current
+        ? `<li><span class="item current" aria-current="true"><span class="tag">${esc(e.num)}</span><span class="grow"><b>${esc(e.title)}</b><span class="sub">${esc(e.subtitle)} · enquête ouverte</span></span></span></li>`
+        : `<li><a class="item" href="${esc(e.href)}"><span class="tag">${esc(e.num)}</span><span class="grow"><b>${esc(e.title)}</b><span class="sub">${esc(e.subtitle)}</span></span><span aria-hidden="true">→</span></a></li>`).join('')}</ul>
+        <p class="small mut">Chaque enquête garde sa propre partie sur ce téléphone : en changer ne perd rien.</p></div>` : ''}
       <p class="small mut" style="margin-top:2rem">${esc(D.meta.players)} · ${esc(D.meta.duration)}</p>
     </section>`);
   };
@@ -528,8 +683,8 @@
     };
   };
   function newGame(gid) {
-    for (const p of Net.peers.values()) { try { p.dc.close(); p.pc.close(); } catch { /* */ } }
-    Net.peers.clear();
+    const old = [...Net.peers.values()]; Net.peers.clear(); Link.stop();
+    for (const p of old) { try { p.dc.close(); p.pc.close(); } catch { /* */ } }
     GAME = freshGame(); GAME.gid = gid; known.clear(); saveGame();
     LOC = Object.assign(freshLocal(), { fs: LOC.fs, tts: LOC.tts }); saveLoc();
     L.acts = { 1: D.act1 }; L.tablet = L.mail = L.epi = null; L.tried = {};
@@ -640,14 +795,13 @@
       const asked = G.requests.some((r) => r.a === DEV.id && r.p === id && !r.done);
       setView(`<h1>${esc(id)} — ${p.title}</h1><div class="notmine"><p>Cette pièce est entre les mains de <b>${esc(holders.map((h) => G.players[h].name).join(', ') || 'l’enquêteur ' + profLabel(holderProfile(idx)) + ', absent pour l’instant')}</b>.</p>
         <p>Demandez-la : votre coéquipier pourra vous la transmettre sur votre téléphone, ou vous la lire. C’est en mettant vos informations en commun que vous résoudrez l’affaire.</p>
-        <div class="row">${holders.length ? `<button class="btn primary" id="req" ${asked ? 'disabled' : ''}>${asked ? 'Demande envoyée' : 'Demander la pièce'}</button>` : ''}<button class="btn" id="ovr">Joueur absent ? Consulter quand même</button></div></div>`, p.title);
+        <div class="row">${holders.length ? `<button class="btn primary" id="req" ${asked ? 'disabled' : ''}>${asked ? 'Demande envoyée' : 'Demander la pièce'}</button>` : ''}<button class="btn" id="ovr">Joueur absent ? Consulter quand même</button></div></div>${pieceNav(id)}`, p.title);
       const rq = $('#req'); if (rq) rq.onclick = () => { emit('request', { p: id }); toast('Demande envoyée.'); };
       $('#ovr').onclick = async () => { if (await confirmDlg('Consulter cette pièce sans attendre votre coéquipier ?', 'Consulter')) emit('override', { p: id }); };
       return;
     }
     if (!G.seen.has(id)) setTimeout(() => emit('seen', { p: id }), 0);
     const others = Object.entries(G.players).filter(([a]) => a !== DEV.id && !canRead(id, a));
-    const nav = D.index.filter((i) => i.act <= G.act); const k = nav.findIndex((i) => i.id === id);
     const pendingReq = G.requests.filter((r) => r.p === id && !r.done && r.a !== DEV.id && !canRead(id, r.a));
     setView(`<h1 class="sr">${esc(id)} — ${p.title}</h1>
       ${pendingReq.length ? `<div class="notmine"><b>${esc(pendingReq.map((r) => pname(r.a)).join(', '))}</b> vous demande cette pièce.</div>` : ''}
@@ -656,13 +810,16 @@
         ${others.length ? `<button class="btn primary" id="give">Transmettre à…</button>` : '<span class="small mut">Toute l’équipe a accès à cette pièce.</span>'}
         ${!G.shown.has(id) && Object.keys(G.players).length > 1 ? '<button class="btn" id="show">Montrer à toute l’équipe</button>' : ''}
         <a class="btn ghost" href="#/board?add=${id}">Épingler au tableau</a></div></div>
-      <div class="row" style="justify-content:space-between;margin-top:1rem">
-        ${k > 0 ? `<a class="btn" href="#/p/${nav[k - 1].id}">← ${nav[k - 1].id}</a>` : '<span></span>'}
-        ${k < nav.length - 1 ? `<a class="btn" href="#/p/${nav[k + 1].id}">${nav[k + 1].id} →</a>` : '<span></span>'}
-      </div>`, strip(p.title));
+      ${pieceNav(id)}`, strip(p.title));
     const gb = $('#give'); if (gb) gb.onclick = () => giveDialog(id, others);
     const sb = $('#show'); if (sb) sb.onclick = async () => { if (await confirmDlg(`Montrer la pièce ${id} à toute l’équipe ?`, 'Montrer')) { emit('show', { p: id }); toast('Pièce partagée avec l’équipe.'); } };
   };
+  // Barre précédent / suivant, toujours visible au-dessus des onglets, quelle que soit la pièce (lue, transmise ou détenue par un autre).
+  function pieceNav(id) {
+    const nav = D.index.filter((i) => i.act <= G.act); const k = nav.findIndex((i) => i.id === id);
+    const lnk = (i, dir) => { if (!i) return '<span class="pn-void"></span>'; const lock = canRead(i.id) ? '' : ' <span aria-hidden="true">◌</span>'; return `<a class="btn pn-${dir}" href="#/p/${i.id}" aria-label="Pièce ${dir === 'prev' ? 'précédente' : 'suivante'} : ${i.id}${canRead(i.id) ? '' : ' (chez un coéquipier)'}">${dir === 'prev' ? `← ${i.id}${lock}` : `${i.id}${lock} →`}</a>`; };
+    return `<nav class="pnav" aria-label="Navigation entre les pièces">${lnk(nav[k - 1], 'prev')}<a class="btn ghost pn-list" href="#/pieces" aria-label="Retour au dossier">${k + 1}/${nav.length}</a>${lnk(nav[k + 1], 'next')}</nav>`;
+  }
   function giveDialog(id, others) {
     openDialog(`<h2>Transmettre la pièce ${esc(id)}</h2><p class="small mut">Votre coéquipier la recevra aussitôt sur son téléphone.</p><ul class="list">${others.map(([a, pl]) => `<li><button class="item wide" data-to="${a}"><span class="tag">${profIcon(pl.profile)}</span><span class="grow"><b>${esc(pl.name)}</b><span class="sub">${esc(profLabel(pl.profile))}${Net.online(a) ? ' · relié' : ' · hors ligne (recevra la pièce à la prochaine liaison)'}</span></span></button></li>`).join('')}</ul>`);
     $$('#dlg [data-to]').forEach((b) => b.onclick = () => { emit('give', { p: id, to: b.dataset.to }); $('#dlg').close(); toast(`Pièce ${id} transmise à ${G.players[b.dataset.to].name}.`); });
@@ -787,11 +944,11 @@
     if (!L.tablet) {
       let typed = views.tablet.typed || '';
       const draw = () => {
-        setView(`<h1 class="sr">Tablette de la victime</h1><div class="phone tablet"><div class="status"><span>Lynx Tab</span><span>18 %</span></div>
+        setView(`<h1 class="sr">${esc(UI.device)}</h1><div class="phone tablet"><div class="status"><span>${esc(UI.deviceModel)}</span><span>${esc(UI.battery)}</span></div>
           <div class="lock"><div class="time">${esc(D.tabletLock.time)}</div><div class="small">${esc(D.tabletLock.date)}</div><p style="margin-top:1.2rem">Saisissez le code</p>
           <div class="dots" aria-label="${typed.length} chiffres saisis">${[0, 1, 2, 3].map((i) => `<i class="${i < typed.length ? 'on' : ''}"></i>`).join('')}</div>
           <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, 'OK'].map((k) => `<button data-k="${k}" aria-label="${k === '⌫' ? 'Effacer' : k}">${k}</button>`).join('')}</div>
-          <p class="feedback" id="fb" role="alert"></p><p class="small"><a href="#/z/tablette">Énigme et indices</a></p></div></div>`, 'Tablette');
+          <p class="feedback" id="fb" role="alert"></p><p class="small"><a href="#/z/tablette">Énigme et indices</a></p></div></div>`, UI.deviceShort);
         $$('[data-k]').forEach((b) => b.onclick = async () => {
           const k = b.dataset.k;
           if (k === '⌫') typed = typed.slice(0, -1); else if (k !== 'OK' && typed.length < 4) typed += k;
@@ -815,18 +972,18 @@
     if (tab === 'photos') body = `<div class="ph-grid">${P.photos.map((p) => `<figure><div class="zoomable">${p.svg}</div><figcaption>${p.caption}</figcaption></figure>`).join('')}</div>`;
     if (tab === 'notes') body = P.notes.map((n) => `<div class="card"><b>${n.title}</b><p style="white-space:pre-line;margin:.3rem 0 0">${n.body}</p></div>`).join('');
     if (tab === 'map') body = `<ul class="list">${P.map.map((m) => m[0] === '—' ? `<li class="small mut">${esc(m[1])}</li>` : `<li class="item"><span class="tag">${esc(m[0])}</span><span class="grow">${esc(m[1])}</span></li>`).join('')}</ul>`;
-    if (tab === 'health') body = `<table class="grid dark"><thead><tr><th>Heure</th><th>Pouls</th><th>Pas</th></tr></thead><tbody>${P.health.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="small">${P.health.note}</p>`;
-    setView(`<h1 class="sr">Tablette de la victime</h1><div class="phone tablet"><div class="status"><span>Lynx Tab · synchronisée avec le ${esc(P.number)}</span><span>18 %</span></div>
+    if (tab === 'health') body = `<table class="grid dark"><thead><tr>${UI.healthCols.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${P.health.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="small">${P.health.note}</p>`;
+    setView(`<h1 class="sr">${esc(UI.device)}</h1><div class="phone tablet"><div class="status"><span>${esc(UI.deviceModel)} · ${esc(UI.syncedWith)} ${esc(P.number)}</span><span>${esc(UI.battery)}</span></div>
       <div class="ptabs six" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${k === tab}" data-t="${k}">${l}</button>`).join('')}</div>
-      <div role="tabpanel">${body}</div></div>`, 'Tablette');
+      <div role="tabpanel">${body}</div></div>`, UI.deviceShort);
     $$('[data-t]').forEach((b) => b.onclick = () => go('#/tablet/' + b.dataset.t));
   };
 
   // ---------- Messagerie ----------
   views.mail = (i) => {
-    if (G.act < 3) return setView('<h1>Messagerie</h1><p>L’ordinateur du bureau de direction n’a pas encore été exploité. Disponible à l’acte III.</p>');
+    if (G.act < 3) return setView(`<h1>Messagerie</h1><p>${esc(UI.mailNotYet)}</p>`);
     if (!L.mail) {
-      setView(`<h1>Messagerie de la victime</h1><form id="mf" class="card"><p>Ordinateur du bureau de direction — Grands Thermes.</p><label for="pw">Mot de passe</label><input id="pw" type="text" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn primary block" style="margin-top:.8rem">Se connecter</button><p class="feedback" id="fb" role="alert"></p><p class="small"><a href="#/z/mdp">Énigme et indices</a></p></form>`, 'Messagerie');
+      setView(`<h1>${esc(UI.mail)}</h1><form id="mf" class="card"><p>${esc(UI.mailMachine)}</p><label for="pw">Mot de passe</label><input id="pw" type="text" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn primary block" style="margin-top:.8rem">Se connecter</button><p class="feedback" id="fb" role="alert"></p><p class="small"><a href="#/z/mdp">Énigme et indices</a></p></form>`, 'Messagerie');
       $('#mf').onsubmit = async (e) => { e.preventDefault(); document.activeElement.blur(); await solveAttempt(puzzle('mdp'), $('#pw').value, $('#mf')); };
       return;
     }
@@ -839,11 +996,11 @@
   // ---------- Vidéo & répondeur ----------
   views.video = () => {
     const vids = allPieces().filter((p) => p.type === 'cctv' && p.act <= G.act);
-    setView(`<h1>Vidéosurveillance</h1>${vids.map((p) => canRead(p.id) ? `<div class="paper-wrap" style="margin-bottom:1.2rem">${p.html}</div>` : `<div class="notmine">La pièce ${p.id} est chez un coéquipier. <a href="#/p/${p.id}">Demander</a></div>`).join('') || '<p class="mut">Aucun enregistrement pour l’instant.</p>'}`, 'Vidéosurveillance');
+    setView(`<h1>${esc(UI.video)}</h1>${vids.map((p) => canRead(p.id) ? `<div class="paper-wrap" style="margin-bottom:1.2rem">${p.html}</div>` : `<div class="notmine">La pièce ${p.id} est chez un coéquipier. <a href="#/p/${p.id}">Demander</a></div>`).join('') || '<p class="mut">Aucun enregistrement pour l’instant.</p>'}`, UI.video);
   };
   views.audio = () => {
     const au = allPieces().filter((p) => p.type === 'audio' && p.act <= G.act);
-    setView(`<h1>Répondeur</h1><p class="small mut">Lecture par la synthèse vocale de votre appareil. Transcription intégrale sous chaque enregistrement.</p>${au.map((p) => canRead(p.id) ? `<div class="paper-wrap" style="margin-bottom:1.2rem">${p.html}</div>` : `<div class="notmine">La pièce ${p.id} est chez un coéquipier. <a href="#/p/${p.id}">Demander</a></div>`).join('')}`, 'Répondeur');
+    setView(`<h1>${esc(UI.audio)}</h1><p class="small mut">Lecture par la synthèse vocale de votre appareil. Transcription intégrale sous chaque enregistrement.</p>${au.map((p) => canRead(p.id) ? `<div class="paper-wrap" style="margin-bottom:1.2rem">${p.html}</div>` : `<div class="notmine">La pièce ${p.id} est chez un coéquipier. <a href="#/p/${p.id}">Demander</a></div>`).join('')}`, UI.audio);
   };
 
   // ---------- Codes et QR ----------
@@ -859,7 +1016,7 @@
     return false;
   }
   views.code = () => {
-    setView(`<h1>Saisir un code</h1><p class="mut">Chaque QR code imprimé est accompagné d’un code de secours (ex. <b>A07</b>, <b>S3</b>, <b>TABLETTE</b>).</p>
+    setView(`<h1>Saisir un code</h1><p class="mut">Chaque QR code imprimé est accompagné d’un code de secours (ex. <b>A07</b>, <b>S3</b>, <b>${esc(UI.deviceCode)}</b>).</p>
       <form id="cf" class="card"><label for="c">Code</label><input id="c" class="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10"><button class="btn primary block" style="margin-top:.8rem">Ouvrir</button><p class="feedback" id="fb" role="alert"></p></form>`, 'Code');
     $('#cf').onsubmit = (e) => { e.preventDefault(); const v = $('#c').value; $('#c').blur(); if (!openCode(v)) { $('#fb').textContent = 'Code inconnu.'; $('#fb').className = 'feedback bad'; } };
   };
@@ -998,12 +1155,12 @@
     const links = Object.entries(B.links);
     setView(`<h1>Tableau d’enquête</h1><p class="small mut">Partagé par toute l’équipe. Faites glisser les fiches. Mode « Relier » : touchez deux fiches pour tendre un fil. Touchez une fiche pour l’annoter.</p>
       <div class="row" style="margin-bottom:.6rem"><button class="btn" id="linkMode" aria-pressed="false">Relier</button><button class="btn" id="addPiece">+ Pièce</button><button class="btn ghost" id="clearLinks">Effacer les fils</button></div>
-      <div class="board-wrap" id="bw"><div class="board" id="board"><svg class="links" id="links"></svg>${Object.entries(pos).map(([id, [x, y]]) => { const l = label(id); return `<div class="node ${l.sus ? 'sus' : ''}" data-id="${esc(id)}" style="left:${x}px;top:${y}px" tabindex="0" role="button" aria-label="${esc(l.t)}"><span class="pin"></span><b>${esc(l.t)}</b>${esc(l.sub).slice(0, 70)}${B.notes[id] ? `<div class="nnote">${esc(B.notes[id])}</div>` : ''}</div>`; }).join('')}</div></div>
-      <h2>Fils tendus</h2><ul id="linklist" class="small">${links.map(([k, l]) => `<li>${esc(l[0])} ↔ ${esc(l[1])}${l[2] ? ' — ' + esc(l[2]) : ''} <span class="mut">(${esc(pname(l[3]))})</span> <button class="btn ghost" data-del="${k}" aria-label="Supprimer ce fil">✕</button></li>`).join('') || '<li class="mut">Aucun fil pour l’instant.</li>'}</ul>
+      <div class="board-wrap" id="bw"><div class="board" id="board"><svg class="links" id="links"></svg>${Object.entries(pos).map(([id, [x, y]]) => { const l = label(id); return `<div class="node ${l.sus ? 'sus' : ''}" data-id="${esc(id)}" style="left:${x}px;top:${y}px" tabindex="0" role="button" aria-label="${esc(l.t)}"><span class="pin"></span><b>${esc(l.t)}</b>${esc(l.sub).slice(0, 70)}${B.notes[id] ? `<div class="nnote">${esc(B.notes[id])}</div>` : ''}</div>`; }).join('')}<div class="lklayer" id="lklayer"></div></div></div>
+      <h2>Fils tendus</h2><ul id="linklist" class="linklist">${links.map(([k, l]) => `<li><span class="grow"><b>${esc(label(l[0]).t)}</b> ↔ <b>${esc(label(l[1]).t)}</b>${l[2] ? `<span class="lkt">« ${esc(l[2])} »</span>` : '<span class="mut small"> sans légende</span>'} <span class="mut small">(${esc(pname(l[3]))})</span></span><button class="btn ghost" data-edit="${k}" aria-label="Modifier la légende de ce fil">✎</button><button class="btn ghost" data-del="${k}" aria-label="Supprimer ce fil">✕</button></li>`).join('') || '<li class="mut">Aucun fil pour l’instant.</li>'}</ul>
       <h2>Grille d’analyse</h2>${mmoaTable()}`, 'Tableau');
     const bw = $('#bw'); if (views.board.scroll) { bw.scrollLeft = views.board.scroll[0]; bw.scrollTop = views.board.scroll[1]; }
     bw.onscroll = () => { views.board.scroll = [bw.scrollLeft, bw.scrollTop]; };
-    bindMmoa(); drawLinks(pos);
+    bindMmoa(); drawLinks();
     let linkMode = views.board.linkMode || false; let first = null;
     if (linkMode) { $('#linkMode').setAttribute('aria-pressed', 'true'); $('#linkMode').classList.add('primary'); }
     $('#linkMode').onclick = (e) => { linkMode = views.board.linkMode = !linkMode; e.target.setAttribute('aria-pressed', linkMode); e.target.classList.toggle('primary', linkMode); first = null; $$('.node.sel').forEach((n) => n.classList.remove('sel')); };
@@ -1014,10 +1171,19 @@
       $$('#dlg a').forEach((a) => a.addEventListener('click', () => $('#dlg').close()));
     };
     $$('[data-del]').forEach((b) => b.onclick = () => emit('unlink', { link: b.dataset.del }));
+    const editLink = (k) => {
+      const l = G.board.links[k]; if (!l) return;
+      openDialog(`<h2>Fil : ${esc(label(l[0]).t)} ↔ ${esc(label(l[1]).t)}</h2><label for="lke">Légende (lisible par toute l’équipe)</label><input id="lke" type="text" maxlength="40" value="${esc(l[2])}">
+        <div class="row" style="margin-top:.6rem"><button class="btn primary" id="lkesv">Enregistrer</button><button class="btn danger" id="lkedel">Supprimer le fil</button></div>`);
+      $('#lkesv').onclick = () => { const v = $('#lke').value.trim(); $('#dlg').close(); emit('relabel', { link: k, l: v }); };
+      $('#lkedel').onclick = () => { $('#dlg').close(); emit('unlink', { link: k }); };
+    };
+    views.board.editLink = editLink;
+    $$('[data-edit]').forEach((b) => b.onclick = () => editLink(b.dataset.edit));
     $$('.node').forEach((n) => {
       let sx, sy, ox, oy, moved = false;
       n.onpointerdown = (e) => { n.setPointerCapture(e.pointerId); sx = e.clientX; sy = e.clientY; ox = parseInt(n.style.left); oy = parseInt(n.style.top); moved = false; refresh.lock = true; };
-      n.onpointermove = (e) => { if (sx === undefined) return; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) + Math.abs(dy) > 6) moved = true; if (moved) { n.style.left = Math.max(0, ox + dx) + 'px'; n.style.top = Math.max(0, oy + dy) + 'px'; pos[n.dataset.id] = [parseInt(n.style.left), parseInt(n.style.top)]; drawLinks(pos); } };
+      n.onpointermove = (e) => { if (sx === undefined) return; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) + Math.abs(dy) > 6) moved = true; if (moved) { n.style.left = Math.max(0, ox + dx) + 'px'; n.style.top = Math.max(0, oy + dy) + 'px'; pos[n.dataset.id] = [parseInt(n.style.left), parseInt(n.style.top)]; drawLinks(); } };
       n.onpointerup = () => { if (sx === undefined) return; sx = undefined; refresh.lock = false; const id = n.dataset.id; if (moved) emit('pos', { id, x: parseInt(n.style.left), y: parseInt(n.style.top) }); else activate(n); };
       n.onpointercancel = () => { sx = undefined; refresh.lock = false; };
       n.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(n); } };
@@ -1037,11 +1203,38 @@
       $$('#dlg a').forEach((a) => a.addEventListener('click', () => $('#dlg').close()));
     }
   };
-  function drawLinks(pos) {
-    const svgEl = $('#links'); if (!svgEl) return;
-    const c = (id) => { const n = $(`.node[data-id="${CSS.escape(id)}"]`); return n ? [n.offsetLeft + n.offsetWidth / 2, n.offsetTop + 10] : null; };
-    svgEl.innerHTML = Object.values(G.board.links).map(([a, b, l]) => { const p = c(a), q = c(b); if (!p || !q) return ''; return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>${l ? `<text x="${(p[0] + q[0]) / 2}" y="${(p[1] + q[1]) / 2 - 4}">${esc(l)}</text>` : ''}`; }).join('');
+  // Fils et légendes. Les légendes sont des étiquettes HTML au premier plan (au-dessus des fiches et des fils),
+  // sur fond contrasté, placées le long du fil à un endroit qui ne recouvre aucune fiche ni autre légende.
+  function drawLinks() {
+    const svgEl = $('#links'); const layer = $('#lklayer'); if (!svgEl) return;
+    const nodes = $$('.node'); const box = (n) => ({ x: n.offsetLeft, y: n.offsetTop, w: n.offsetWidth, h: n.offsetHeight });
+    const nb = {}; nodes.forEach((n) => { nb[n.dataset.id] = box(n); });
+    const ctr = (id) => { const r = nb[id]; return r ? [r.x + r.w / 2, r.y + r.h / 2] : null; };
+    const links = Object.entries(G.board.links).map(([k, [a, b, l]]) => ({ k, l, p: ctr(a), q: ctr(b) })).filter((x) => x.p && x.q);
+    svgEl.innerHTML = links.map(({ p, q }) => `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`).join('');
+    if (!layer) return;
+    const withL = links.filter((x) => x.l);
+    layer.innerHTML = withL.map((x) => `<button class="lklabel" data-link="${x.k}" title="Toucher pour relire ou modifier">${esc(x.l)}</button>`).join('');
+    const obst = Object.values(nb).map((r) => ({ x: r.x - 6, y: r.y - 10, w: r.w + 12, h: r.h + 16 }));
+    const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    const placed = [];
+    const TS = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.12, 0.88];
+    $$('.lklabel', layer).forEach((el, i) => {
+      const { p, q } = withL[i]; const w = el.offsetWidth, h = el.offsetHeight;
+      const dx = q[0] - p[0], dy = q[1] - p[1]; const len = Math.hypot(dx, dy) || 1; const nx = -dy / len, ny = dx / len;
+      let best = null, bestScore = Infinity;
+      outer: for (const off of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) for (const t of TS) {
+        const cx = p[0] + dx * t + nx * off * (h + 4), cy = p[1] + dy * t + ny * off * (h + 4);
+        const r = { x: Math.max(2, cx - w / 2), y: Math.max(2, cy - h / 2), w, h };
+        const score = obst.filter((o) => hit(r, o)).length * 10 + placed.filter((o) => hit(r, o)).length * 10 + Math.abs(off) * 0.5 + Math.abs(t - 0.5);
+        if (score < bestScore) { bestScore = score; best = r; }
+        if (score < 1) break outer;
+      }
+      placed.push(best); el.style.left = best.x + 'px'; el.style.top = best.y + 'px';
+      el.onclick = (e) => { e.stopPropagation(); if (views.board.editLink) views.board.editLink(el.dataset.link); };
+    });
   }
+
 
   // ---------- Accusation commune ----------
   views.accuse = () => {
@@ -1110,10 +1303,10 @@
   // ---------- Règles & paramètres ----------
   views.rules = () => {
     setView(`<h1>Règles du jeu</h1>
-      <div class="card"><h3>Le but</h3><p>Identifier l’assassin d’Hélène Marsac, son complice, la manière, le lieu, l’heure, le mobile et la mise en scène. Une seule solution est possible ; elle se déduit des pièces, sans connaissance extérieure.</p></div>
+      <div class="card"><h3>Le but</h3><p>${esc(UI.goal)} Une seule solution est possible ; elle se déduit des pièces, sans connaissance extérieure.</p></div>
       <div class="card"><h3>Le matériel</h3><p>Un dossier imprimé en trois enveloppes (actes I, II et III), un livret de règles, du matériel à découper, un livret de solution scellé, et cette application sur le téléphone de chaque joueur.</p></div>
       <div class="card"><h3>Relier les téléphones</h3><p>Un joueur crée la partie. Les autres le rejoignent : <b>Équipe → Relier un téléphone</b> sur le premier appareil, puis on scanne le QR code avec le second, qui affiche un QR de réponse à scanner en retour. Aucun compte, aucun serveur : les téléphones communiquent directement, de préférence sur le même réseau Wi-Fi. Chaque nouveau téléphone peut être relié à n’importe quel appareil déjà dans la partie.</p>
-        <p>Une fois reliés : les pièces se transmettent d’un téléphone à l’autre, les interrogatoires, les énigmes, les indices, le tableau et la grille d’analyse sont communs, et les signaux d’ouverture des enveloppes apparaissent chez tous en même temps. Une liaison coupée ? Reliez à nouveau : rien n’est perdu, chaque téléphone garde toute la partie.</p></div>
+        <p>Une fois reliés : les pièces se transmettent d’un téléphone à l’autre, les interrogatoires, les énigmes, les indices, le tableau et la grille d’analyse sont communs, et les signaux d’ouverture des enveloppes apparaissent chez tous en même temps. Une liaison coupée (veille, Wi-Fi) ? Un bandeau l’indique et la reconnexion est automatique, par un coéquipier encore relié ou par un point de rendez-vous chiffré sur Internet ; à son retour, chaque téléphone récupère ce qu’il a manqué. Rien n’est perdu : chaque téléphone garde toute la partie.</p></div>
       <div class="card"><h3>Les actes</h3><p>N’ouvrez une enveloppe que lorsque l’application affiche son <b>signal</b>. Chacun appuie sur « Je suis prêt » ; quand toute l’équipe l’est, un compte à rebours s’affiche partout et vous ouvrez l’enveloppe ensemble.</p></div>
       <div class="card"><h3>À plusieurs</h3><p>De 2 à 4 joueurs, chacun choisit un profil (▲ Terrain, ● Scientifique, ■ Interrogatoire, ◆ Archives ; à deux, Ⓐ et Ⓑ) et reçoit les pièces portant son symbole. Certaines informations n’existent que dans le dossier d’un seul joueur : lisez-les à voix haute, transmettez-les, croisez-les. Un joueur absent ? Toute pièce reste consultable.</p></div>
       <div class="card"><h3>Interrogatoires</h3><p>Posez des questions et présentez des pièces. Présentée au bon moment, une pièce révèle une contradiction et peut arracher un aveu partiel. Trop tôt ou en vain, elle agace le suspect : à bout de patience, il réclame son avocat pendant 90 secondes.</p></div>
@@ -1133,6 +1326,7 @@
   function applySettings() { document.documentElement.style.setProperty('--fs', LOC.fs || '17px'); }
 
   function emblem() {
+    if (UI.emblem) return UI.emblem;
     return '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="#c98a3c" stroke-width="4"/><path d="M60,22 C74,48 84,60 84,74 A24,24 0 0 1 36,74 C36,60 46,48 60,22 Z" fill="none" stroke="#ece8e0" stroke-width="4"/><text x="60" y="84" text-anchor="middle" font-family="Oswald" font-size="26" fill="#c98a3c">9</text></svg>';
   }
 
@@ -1185,13 +1379,15 @@
   window.addEventListener('hashchange', () => route());
 
   // Accès de test : état courant et liaisons.
-  window.NS_APP = { get G() { return G; }, get GAME() { return GAME; }, Net, DEV };
+  window.NS_APP = { get G() { return G; }, get GAME() { return GAME; }, Net, Link, DEV };
 
   (async () => {
     applySettings();
     if (!window.crypto || !crypto.subtle) { main.innerHTML = '<h1>Connexion non sécurisée</h1><p>Ouvrez l’application en HTTPS (ou sur localhost) pour activer le déchiffrement des contenus.</p>'; return; }
     await rebuild();
     route();
+    // Reprise après fermeture ou rechargement : la partie est relue depuis ce téléphone, puis les liaisons se rétablissent seules.
+    if (GAME.gid && teamSize() > 1) { for (const a of Link.teammates()) Link.lostAt[a] = Date.now(); Link.tick(); updateNetBar(); }
     if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
     if ('speechSynthesis' in window) speechSynthesis.getVoices();
   })();

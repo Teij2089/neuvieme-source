@@ -55,7 +55,76 @@
     return { pc, dc };
   }
 
+
+  // ---------- Point de rendez-vous pour la reconnexion automatique ----------
+  // Quand toutes les liaisons directes sont coupées (veille, changement de réseau), les téléphones se retrouvent
+  // par un relais public MQTT sur WebSocket. Seule la négociation de liaison y transite, chiffrée (AES-GCM) avec une
+  // clé tirée de l'identifiant secret de la partie : le relais ne voit ni la partie, ni les pièces, ni les joueurs.
+  const te = new TextEncoder(); const td = new TextDecoder();
+  const mqStr = (s) => { const b = te.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+  const mqLen = (n) => { const out = []; do { let d = n % 128; n = Math.floor(n / 128); if (n > 0) d |= 128; out.push(d); } while (n > 0); return out; };
+  const mqPkt = (type, body) => new Uint8Array([type, ...mqLen(body.length), ...body]);
+  async function rdvKey(gid) {
+    const raw = await crypto.subtle.digest('SHA-256', te.encode('ns-rdv-key|' + gid));
+    const topic = [...new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode('ns-rdv-topic|' + gid)))].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
+    return { key: await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']), topic: 'nsrdv/' + topic };
+  }
+  function rendezvous(urls, gid, onMsg, onState) {
+    const socks = []; let closed = false; let K = null;
+    const state = () => onState && onState(socks.some((x) => x.ready));
+    const ready = rdvKey(gid).then((k) => { K = k; });
+    function open(url, attempt = 0) {
+      if (closed) return;
+      const x = { url, ws: null, ready: false, buf: new Uint8Array(0), ping: null };
+      socks.push(x);
+      const retry = () => { if (closed) return; const i = socks.indexOf(x); if (i >= 0) socks.splice(i, 1); clearInterval(x.ping); state(); setTimeout(() => open(url, attempt + 1), Math.min(30000, 1500 * 2 ** attempt)); };
+      let ws; try { ws = new WebSocket(url, ['mqtt']); } catch { return retry(); }
+      x.ws = ws; ws.binaryType = 'arraybuffer';
+      ws.onopen = async () => {
+        await ready;
+        const cid = 'ns' + Math.random().toString(36).slice(2, 12);
+        ws.send(mqPkt(0x10, [...mqStr('MQTT'), 4, 0x02, 0, 60, ...mqStr(cid)]));
+        ws.send(mqPkt(0x82, [0, 1, ...mqStr(K.topic), 0]));
+        x.ping = setInterval(() => { try { ws.send(new Uint8Array([0xc0, 0])); } catch { /* */ } }, 25000);
+      };
+      ws.onmessage = (e) => {
+        const add = new Uint8Array(e.data); const b = new Uint8Array(x.buf.length + add.length); b.set(x.buf); b.set(add, x.buf.length); x.buf = b;
+        for (;;) {
+          if (x.buf.length < 2) break;
+          let mul = 1, len = 0, i = 1, d;
+          do { if (i >= x.buf.length) return; d = x.buf[i++]; len += (d & 127) * mul; mul *= 128; } while (d & 128);
+          if (x.buf.length < i + len) break;
+          const h0 = x.buf[0]; const type = h0 >> 4; const body = x.buf.slice(i, i + len); x.buf = x.buf.slice(i + len);
+          if (type === 9) { x.ready = true; attempt = 0; state(); }
+          if (type === 3) {
+            const tl = (body[0] << 8) | body[1]; let off = 2 + tl; if ((h0 >> 1) & 3) off += 2;
+            const payload = body.slice(off);
+            decryptMsg(payload).then((m) => { if (m) onMsg(m); });
+          }
+        }
+      };
+      ws.onclose = retry; ws.onerror = () => { try { ws.close(); } catch { /* */ } };
+    }
+    async function decryptMsg(bytes) {
+      try { await ready; const iv = bytes.slice(0, 12); const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, K.key, bytes.slice(12)); return JSON.parse(td.decode(pt)); } catch { return null; }
+    }
+    urls.forEach((u) => open(u));
+    return {
+      async publish(obj) {
+        await ready;
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, K.key, te.encode(JSON.stringify(obj))));
+        const pkt = mqPkt(0x30, [...mqStr(K.topic), ...iv, ...ct]);
+        let sent = 0; for (const x of socks) if (x.ready) { try { x.ws.send(pkt); sent++; } catch { /* */ } }
+        return sent;
+      },
+      ready() { return socks.some((x) => x.ready); },
+      close() { closed = true; for (const x of socks) { clearInterval(x.ping); try { x.ws.close(); } catch { /* */ } } socks.length = 0; }
+    };
+  }
+
   const NSNet = {
+    rendezvous,
     supported: typeof RTCPeerConnection === 'function',
     // Hôte : crée une invitation. Renvoie { pc, dc, code }.
     async invite(gid, inviteId, meta) {
