@@ -88,8 +88,8 @@
     };
     const jobs = [];
     for (const n of [2, 3]) if (codes['acte' + n] && !L.acts[n]) jobs.push(tryOne('a' + n, D.locked[n], codes['acte' + n], (v) => { L.acts[n] = v; }));
-    if (codes.tablette && !L.tablet) jobs.push(tryOne('t', D.locked.tablet, codes.tablette, (v) => { L.tablet = v; }));
-    if (codes.mdp && !L.mail) jobs.push(tryOne('m', D.locked.mail, codes.mdp, (v) => { L.mail = v; }));
+    if (codes.tablette && D.locked.tablet && !L.tablet) jobs.push(tryOne('t', D.locked.tablet, codes.tablette, (v) => { L.tablet = v; }));
+    if (codes.mdp && D.locked.mail && !L.mail) jobs.push(tryOne('m', D.locked.mail, codes.mdp, (v) => { L.mail = v; }));
     if (codes.epi && !L.epi) jobs.push(tryOne('e', D.locked.epi, codes.epi, (v) => { L.epi = v; }));
     if (codes.truth && !L.epi) jobs.push(tryOne('v', D.locked.epiTruth, codes.truth, (v) => { L.epi = v; }));
     await Promise.all(jobs);
@@ -115,13 +115,14 @@
       marks: {}, board: { pos: {}, links: {}, notes: {}, removed: new Set() }, grants: {}, shown: new Set(), overrides: {}, requests: [],
       chat: [], feed: [], ready: {}, votes: {}, accusations: [], final: null, truth: false
     };
+    extInit(g);
     const name = (a) => (g.players[a] && g.players[a].name) || 'Un enquêteur';
     const feed = (e, txt, kind = '') => g.feed.push({ t: e.t, a: e.a, txt, kind });
     const sorted = [...log].sort((x, y) => (x.lc - y.lc) || (x.a < y.a ? -1 : x.a > y.a ? 1 : x.s - y.s));
     for (const e of sorted) {
       const d = e.d || {};
       switch (e.k) {
-        case 'setup': if (!g.creator) { g.creator = e.a; g.created = e.t; } g.n = d.n; if (!g.act) g.act = 1; break;
+        case 'setup': if (!g.creator) { g.creator = e.a; g.created = e.t; g.chrono = !!d.chrono; g.mem = d.mem || null; g.chronoBonus = g.chrono ? memBonus(g.mem) : 0; } g.n = d.n; if (!g.act) g.act = 1; break;
         case 'join': {
           const was = g.players[e.a];
           g.players[e.a] = { name: String(d.name || 'Enquêteur').slice(0, 24), profile: d.profile || (was && was.profile) || null, since: was ? was.since : e.t };
@@ -133,8 +134,8 @@
         case 'solve': {
           if (g.solved[d.z]) break;
           const z = puzzle(d.z);
-          g.solved[d.z] = { a: e.a, t: e.t }; g.codes[d.z] = d.ans;
-          if (d.gate) g.act = Math.max(g.act, d.gate);
+          g.solved[d.z] = { a: e.a, t: e.t }; g.codes[d.z] = d.ans; setFlag(g, 'z:' + d.z, e.t);
+          if (d.gate) { g.act = Math.max(g.act, d.gate); g.codes['acte' + d.gate] = d.ans; }
           feed(e, `${name(e.a)} a résolu « ${z ? z.title : d.z} ».`, d.gate ? 'gate' : 'solve');
           break;
         }
@@ -165,7 +166,7 @@
           break;
         }
         case 'truth': g.truth = true; g.codes.truth = d.code; break;
-        default: break;
+        default: foldExt(g, e, name, feed); break;
       }
     }
     return g;
@@ -185,14 +186,14 @@
       const n = data.nodes.find((x) => x.id === d.n);
       if (!n || it.asked.includes(n.id)) return;
       it.asked.push(n.id); it.log.push({ me: n.q, by: who }, { them: wrap(n.a) });
-      (n.sets || []).forEach((f) => g.flags.add(f)); mood(n.mood || 0);
+      (n.sets || []).forEach((f) => setFlag(g, f, e.t)); mood(n.mood || 0);
       return;
     }
-    const p = piece(d.p); if (!p) return;
-    it.log.push({ me: `Je vous présente la pièce ${d.p} : ${strip(p.title)}.`, by: who });
+    const p = piece(d.p) || (String(d.p).startsWith('@') && g.items[d.p.slice(1)] && item(d.p.slice(1))); if (!p) return;
+    it.log.push({ me: p.id ? `Je vous présente la pièce ${d.p} : ${strip(p.title)}.` : `Je vous montre ceci : ${strip(p.name)}.`, by: who });
     const cands = data.presents.filter((x) => x.piece === d.p && x.act <= g.act);
     if (!cands.length) { it.log.push({ them: data.def }); mood(3); return; }
-    const ok = cands.find((x) => (x.requiresFlags || []).every((f) => g.flags.has(f)) && (!x.requiresAsked || it.asked.includes(x.requiresAsked)));
+    const ok = cands.find((x) => (x.requiresFlags || []).every((f) => hasFlag(g, f, e.t)) && (!x.requiresAsked || it.asked.includes(x.requiresAsked)));
     if (!ok) { it.log.push({ them: data.tooEarly, early: true }); mood(12); return; }
     const key = d.p + ':' + cands.indexOf(ok);
     if (it.presented.includes(key)) { it.log.push({ them: 'Vous me l’avez déjà montrée. Je vous ai répondu.' }); mood(5); return; }
@@ -200,7 +201,7 @@
     it.log.push({ them: wrap(ok.a), contra: !!ok.contradiction, conf: ok.confession || null });
     if (ok.contradiction && !it.contra.includes(d.p)) { it.contra.push(d.p); g.feed.push({ t: e.t, a: e.a, txt: `${who} a relevé une contradiction chez ${s.name} (${d.p}).`, kind: 'contra' }); }
     if (ok.confession) it.conf.push(d.p);
-    (ok.sets || []).forEach((f) => g.flags.add(f));
+    (ok.sets || []).forEach((f) => setFlag(g, f, e.t));
     mood(ok.mood || 0);
   }
 
@@ -264,7 +265,7 @@
     for (const e of g.feed.slice(prev.feed.length)) {
       if (e.a === DEV.id) continue;
       if (e.kind === 'gate') { buzz([60, 60, 160]); const dl = $('#dlg'); if (dl.open) dl.close(); if (document.activeElement) document.activeElement.blur(); }
-      if (['solve', 'gate', 'contra', 'show', 'join', 'bad'].includes(e.kind)) toast(e.txt);
+      if (['solve', 'gate', 'contra', 'show', 'join', 'bad', 'find', 'lab', 'theory'].includes(e.kind)) toast(e.txt);
     }
     for (const [p, set] of Object.entries(g.grants)) if (set.has(DEV.id) && !(prev.grants[p] && prev.grants[p].has(DEV.id))) { toast(`On vous a transmis la pièce ${p}.`); buzz([80]); }
     for (const r of g.requests.slice(prev.requests.length)) {
@@ -486,7 +487,7 @@
     main.innerHTML = html; document.title = (title ? title + ' — ' : '') + D.meta.title;
     if (keepScroll) window.scrollTo(0, y);
     else { const h = $('h1', main); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } window.scrollTo(0, 0); }
-    bindCommon();
+    bindCommon(); extBind();
   }
   function openDialog(html, onClose) {
     const d = $('#dlg'); d.innerHTML = `<div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close aria-label="Fermer">✕ Fermer</button></div>${html}`;
@@ -521,15 +522,16 @@
   function updateChrome() {
     const pl = me();
     const conn = Net.connectedCount();
-    $('#actbadge').innerHTML = G.act ? `Acte ${ROMAN[G.act]} · ${esc(pl ? profLabel(pl.profile) : '—')}${conn ? ` · <span class="live" title="Appareils reliés">● ${conn}</span>` : ''}` : '';
+    $('#actbadge').innerHTML = G.act ? `Acte ${ROMAN[G.act]} · ${esc(pl ? profLabel(pl.profile) : '—')}${conn ? ` · <span class="live" title="Appareils reliés">● ${conn}</span>` : ''}<span id="chronoTop">${chronoTop()}</span>` : '';
     const tb = $('#tabbar'); tb.hidden = !G.act;
     const r = location.hash || '#/';
     const unread = Math.max(0, G.chat.filter((m) => m.a !== DEV.id).length - LOC.chatRead);
     const reqs = myRequests().length;
-    const tabs = [['#/hub', '◎', 'Enquête'], ['#/pieces', '▤', 'Dossier'], ['#/suspects', '☗', 'Suspects'], ['#/puzzles', '⌘', 'Énigmes'], ['#/board', '✣', 'Tableau'], ['#/team', '☍', 'Équipe', unread + reqs]];
+    const tabs = [['#/hub', '◎', 'Enquête', G.act ? unreadPhone() : 0], ['#/pieces', '▤', 'Dossier'], ['#/suspects', '☗', 'Suspects'], ['#/puzzles', '⌘', 'Énigmes'], ['#/board', '✣', 'Tableau'], ['#/team', '☍', 'Équipe', unread + reqs]];
     tb.innerHTML = tabs.map(([h, i, l, badge]) => `<a href="${h}" ${r.startsWith(h) ? 'aria-current="page"' : ''}><span class="ti" aria-hidden="true">${i}</span>${l}${badge ? `<span class="badge" aria-label="${badge} nouveauté${badge > 1 ? 's' : ''}">${badge}</span>` : ''}</a>`).join('');
     $('#drawer').innerHTML = [
-      ['#/scan', '⌖', 'Scanner un QR code'], ['#/tablet', ICON_TABLET, UI.device], ['#/mail', '✉', UI.mail], ['#/video', '◧', UI.video], ['#/audio', '◉', UI.audio],
+      ...(G.act ? extDrawer() : []),
+      ['#/scan', '⌖', 'Scanner un QR code'], ['#/tablet', ICON_TABLET, D.locked.tablet ? UI.device : ''], ['#/mail', '✉', D.locked.mail ? UI.mail : ''], ['#/video', '◧', UI.video], ['#/audio', '◉', UI.audio],
       ['#/code', '⌨', 'Saisir un code de secours'], ['#/accuse', '⚖', 'Accusation finale'], ['#/rules', '?', 'Règles du jeu'], ['#/settings', '⚙', 'Partie et paramètres']
     ].filter(([, , l]) => l).map(([h, i, l]) => `<a href="${h}"><span aria-hidden="true">${i}</span>${esc(l)}</a>`).join('');
   }
@@ -629,6 +631,7 @@
   // ---------- Vues ----------
   const views = {};
   const tooFew = () => !G.act;
+  /*@FEATURES@*/
 
   views.home = () => {
     const has = !!G.act;
@@ -667,6 +670,7 @@
     setView(`<h1>Votre enquêteur</h1>
       <form id="sf"><label for="nm">Votre prénom (visible par l’équipe)</label><input id="nm" type="text" maxlength="24" autocomplete="given-name" value="${esc(DEV.name)}" required>
       ${st.n > 1 ? `<fieldset class="opts" style="margin-top:.8rem"><legend><b>Votre profil</b></legend>${d.players.map((p, i) => `<label class="opt"><input type="radio" name="pf" value="${p.id}" ${i === 0 ? 'checked' : ''}> <span><b>${profIcon(p.id)} ${esc(p.name)}</b><br><span class="small mut">${esc(p.desc)}</span></span></label>`).join('')}</fieldset>` : ''}
+      ${setupExtHtml()}
       <button class="btn primary block" style="margin-top:1rem">Ouvrir le dossier</button></form>
       <button class="btn ghost" id="back" style="margin-top:.6rem">← Changer le nombre de joueurs</button>`, 'Profil');
     $('#back').onclick = () => { st.n = 0; views.setup(); };
@@ -675,8 +679,9 @@
       const nm = $('#nm').value.trim(); if (!nm) return $('#nm').focus();
       DEV.name = nm; write(K.dev, DEV);
       const pf = st.n === 1 ? 'solo' : ($('input[name=pf]:checked') || {}).value;
+      const ext = setupExtRead();
       newGame(rid(10));
-      emit('setup', { n: st.n });
+      emit('setup', { n: st.n, ...ext });
       emit('join', { name: nm, profile: pf });
       views.setup.st = null;
       go('#/signal');
@@ -686,7 +691,7 @@
     const old = [...Net.peers.values()]; Net.peers.clear(); Link.stop();
     for (const p of old) { try { p.dc.close(); p.pc.close(); } catch { /* */ } }
     GAME = freshGame(); GAME.gid = gid; known.clear(); saveGame();
-    LOC = Object.assign(freshLocal(), { fs: LOC.fs, tts: LOC.tts }); saveLoc();
+    LOC = Object.assign(freshLocal(), { fs: LOC.fs, tts: LOC.tts, autoVoice: LOC.autoVoice, autoInterro: LOC.autoInterro }); saveLoc(); Voice.stop();
     L.acts = { 1: D.act1 }; L.tablet = L.mail = L.epi = null; L.tried = {};
     G = fold([]);
   }
@@ -725,7 +730,7 @@
     setView(`<div class="signal ${allReady ? 'go' : ''}"><p class="small mut">${esc(head)}${solver ? ` — par ${esc(pname(solver[1].a))}` : ''}</p><div class="big">${esc(a.envelope)}</div>
       ${allReady ? `<p class="countdown" id="cd" aria-live="assertive"></p>` : `<p>Attendez que toute l’équipe soit prête pour ouvrir l’<b>${esc(a.envelope.toLowerCase())}</b> ensemble.</p>`}</div>
       <h1 style="margin-top:1.2rem">${esc(a.title)}</h1>
-      ${allReady ? `<p>${a.intro}</p>${n === 1 ? `<div class="card"><h3>Votre rôle</h3><p>${esc(D.meta.playerRole)}</p><p>${D.victim.discovery}</p></div>` : ''}<a class="btn primary block" id="startAct" href="#/hub" style="margin-top:1rem">Commencer l’acte</a>` : `
+      ${newsOf(n) ? `<a class="card newslink" href="#/news/${n}"><b>📺 ${esc(newsOf(n).channel)} — édition spéciale</b><span class="small mut"> · ${esc(newsOf(n).title)} : à regarder ensemble avant de reprendre</span></a>` : ''}${allReady ? `<p>${a.intro}</p>${ROLES.length && n === 1 ? '<a class="card rolelink" href="#/role"><b>★ Votre rôle et votre information secrète</b><span class="small mut"> — à lire avant de commencer</span></a>' : ''}${n === 1 ? `<div class="card"><h3>Votre rôle</h3><p>${esc(D.meta.playerRole)}</p><p>${D.victim.discovery}</p></div>` : ''}<a class="btn primary block" id="startAct" href="#/hub" style="margin-top:1rem">Commencer l’acte</a>` : `
       <div class="card"><h3>Équipe</h3><ul class="plist">${players.map(([id, p]) => `<li><span class="dot ${Net.online(id) ? 'on' : ''}" aria-hidden="true"></span><b>${esc(id === DEV.id ? p.name + ' (vous)' : p.name)}</b> <span class="small mut">${esc(profLabel(p.profile))}</span> ${rd[id] ? '<span class="pill ok">prêt</span>' : '<span class="pill">en attente</span>'}</li>`).join('')}</ul>
       ${teamSize() > 1 && players.length < teamSize() ? `<p class="small mut">${teamSize() - players.length} enquêteur(s) pas encore relié(s). <a href="#/team">Inviter</a></p>` : ''}</div>
       <button class="btn primary block" id="rdy" ${imReady ? 'disabled' : ''} style="margin-top:1rem">${imReady ? 'Vous êtes prêt — en attente des autres' : 'Je suis prêt'}</button>
@@ -742,7 +747,7 @@
       else { el.textContent = `Ouvrez l’${a.envelope.toLowerCase()} maintenant.`; if (!views.signal.buzzed) { views.signal.buzzed = true; buzz([200]); } }
     };
     tick();
-    $('#startAct').onclick = () => { LOC.signalDone[n] = true; saveLoc(); views.signal.buzzed = false; };
+    $('#startAct').onclick = () => { LOC.signalDone[n] = true; saveLoc(); views.signal.buzzed = false; if (!G.go[n]) emit('go', { act: n }); };
   };
 
   // ---------- Tableau de bord ----------
@@ -755,18 +760,21 @@
     const gate = pz.find((z) => z.gate === G.act + 1);
     const reqs = myRequests();
     setView(`<h1>${esc(a.title)}</h1>
+      ${extHubTop()}
       ${reqs.length ? `<div class="notmine"><b>${reqs.length} demande${reqs.length > 1 ? 's' : ''} de pièce en attente.</b> <a href="#/team">Répondre</a></div>` : ''}
       <div class="card"><h3>Objectifs</h3><ul class="objectives">${a.objectives.map((o) => `<li>${o}</li>`).join('')}</ul></div>
       <div class="row" style="margin:.8rem 0"><span class="pill">${seenN}/${mine.length} pièces lues</span><span class="pill">${done}/${pz.length} énigmes résolues</span><span class="pill warn">Indices : −${hintPenalty()} pts</span></div>
       <ul class="list">
         ${gate && !G.solved[gate.id] ? `<li><a class="item" href="#/z/${gate.id}"><span class="tag">🔒</span><span class="grow"><b>${esc(gate.title)}</b><span class="sub">Ouvre l’${esc(D.acts[G.act].envelope.toLowerCase())}, pour toute l’équipe</span></span></a></li>` : ''}
         ${G.act === 3 ? '<li><a class="item" href="#/accuse"><span class="tag">⚖</span><span class="grow"><b>Accusation finale</b><span class="sub">Propositions de l’équipe, puis accusation commune</span></span></a></li>' : ''}
+        ${extHub()}
         <li><a class="item" href="#/team"><span class="tag">☍</span><span class="grow"><b>Équipe</b><span class="sub">${Object.keys(G.players).length} enquêteur(s) · ${Net.connectedCount()} liaison(s) active(s)</span></span></a></li>
-        <li><a class="item" href="#/tablet"><span class="tag">${ICON_TABLET}</span><span class="grow"><b>Tablette de la victime</b><span class="sub">${L.tablet ? 'Déverrouillée' : 'Verrouillée'}</span></span></a></li>
-        ${G.act >= 3 ? `<li><a class="item" href="#/mail"><span class="tag">✉</span><span class="grow"><b>Messagerie de la victime</b><span class="sub">${L.mail ? 'Ouverte' : 'Mot de passe requis'}</span></span></a></li>` : ''}
+        ${D.locked.tablet ? `<li><a class="item" href="#/tablet"><span class="tag">${ICON_TABLET}</span><span class="grow"><b>${esc(UI.device)}</b><span class="sub">${L.tablet ? 'Déverrouillée' : 'Verrouillée'}</span></span></a></li>` : ''}
+        ${G.act >= 3 && D.locked.mail ? `<li><a class="item" href="#/mail"><span class="tag">✉</span><span class="grow"><b>Messagerie de la victime</b><span class="sub">${L.mail ? 'Ouverte' : 'Mot de passe requis'}</span></span></a></li>` : ''}
         <li><a class="item" href="#/scan"><span class="tag">⌖</span><span class="grow"><b>Scanner un QR code</b><span class="sub">Pièces imprimées, fiches suspects</span></span></a></li>
         <li><a class="item" href="#/code"><span class="tag">⌨</span><span class="grow"><b>Saisir un code</b><span class="sub">Code de secours imprimé sous chaque QR</span></span></a></li>
       </ul>`, 'Enquête');
+    bindExtHub();
   };
 
   // ---------- Dossier ----------
@@ -863,19 +871,27 @@
     const it = G.interro[sid] || { mood: data.mood, asked: [], log: [], contra: [], conf: [], lockUntil: 0 };
     const locked = it.lockUntil > Date.now();
     const avail = data.nodes.filter((n) => n.act <= G.act && !it.asked.includes(n.id)
-      && (!n.requires || ((n.requires.seen || []).every((x) => G.seen.has(x)) && (n.requires.flags || []).every((f) => G.flags.has(f)))));
+      && (!n.requires || ((n.requires.seen || []).every((x) => G.seen.has(x)) && (n.requires.flags || []).every((f) => hasFlag(G, f)))));
     const presentable = allPieces().filter((p) => p.act <= G.act && canRead(p.id));
+    const items = Object.keys(G.items).map(item).filter(Boolean);
     const multi = Object.keys(G.players).length > 1;
     setView(`<div class="suspect-head"><div class="ph">${s.portrait}</div><div style="flex:1"><h1>Interrogatoire</h1><p style="margin:0"><b>${esc(s.name)}</b></p>
       <div class="mood" role="meter" aria-label="Humeur" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${it.mood}"><i style="width:${it.mood}%"></i></div><span class="small mut">Humeur : ${moodLabel(it.mood)}${multi ? ' · interrogatoire commun à toute l’équipe' : ''}</span></div></div>
-      <div class="chat" id="chat" aria-live="polite"><div class="bubble sys">${data.intro}</div>${it.log.map((e) => bubble(e, multi)).join('')}</div>
+      <div class="row voicebar"><label class="opt inline"><input type="checkbox" id="autoV" ${LOC.autoInterro ? 'checked' : ''}> <span class="small">🔊 Lire les réponses à voix haute</span></label></div>
+      <div class="chat" id="chat" aria-live="polite"><div class="bubble sys">${data.intro}</div>${it.log.map((e) => bubble(e, multi, sid)).join('')}</div>
       ${locked ? `<div class="notmine"><p><b>${esc(s.name)} exige la présence d’un avocat.</b> L’interrogatoire reprendra dans <span id="cd"></span>. Profitez-en pour relire le dossier.</p></div>` : `
       <h2>Questions</h2><div class="qlist">${avail.length ? avail.map((n) => `<button class="qbtn" data-q="${n.id}">${n.q}</button>`).join('') : '<p class="mut small">Plus de nouvelle question pour l’instant. Consultez d’autres pièces, relevez des contradictions, ou présentez une pièce.</p>'}</div>
       <h2>Présenter une pièce</h2><label for="pres">Pièce à présenter (parmi celles que vous avez en main)</label>
-      <select id="pres"><option value="">— Choisir —</option>${presentable.map((p) => `<option value="${p.id}">${p.id} — ${esc(strip(p.title))}</option>`).join('')}</select>
+      <select id="pres"><option value="">— Choisir —</option>${presentable.map((p) => `<option value="${p.id}">${p.id} — ${esc(strip(p.title))}</option>`).join('')}${items.length ? `<optgroup label="Scellés et objets saisis">${items.map((i) => `<option value="@${i.id}">${esc(strip(i.name))}</option>`).join('')}</optgroup>` : ''}</select>
       <button class="btn" id="presBtn" style="margin-top:.6rem">Présenter</button>`}
       <a class="btn ghost" href="#/s/${sid}" style="margin-top:1rem">← Fiche du suspect</a>`, 'Interrogatoire — ' + s.name);
-    const ll = (views.interro.len = views.interro.len || {}); if (ll[sid] !== it.log.length) { ll[sid] = it.log.length; scrollChat(); }
+    const ll = (views.interro.len = views.interro.len || {});
+    if (ll[sid] !== it.log.length) {
+      const was = ll[sid]; ll[sid] = it.log.length; scrollChat();
+      const last = it.log[it.log.length - 1];
+      if (was != null && LOC.autoInterro && last && last.them) { const b = $$('#chat [data-say]').pop(); if (b) b.click(); }
+    }
+    $('#autoV').onchange = (e) => { LOC.autoInterro = e.target.checked; saveLoc(); if (!e.target.checked) Voice.stop(); };
     if (locked) { const tick = () => { const r = Math.max(0, Math.ceil((it.lockUntil - Date.now()) / 1000)); const el = $('#cd'); if (!el) return; el.textContent = r + ' s'; if (r <= 0) refresh(); else setTimeout(tick, 1000); }; tick(); return; }
     $$('[data-q]').forEach((b) => b.onclick = () => { emit('ask', { sid, n: b.dataset.q }); setTimeout(scrollChat, 30); });
     $('#presBtn').onclick = () => {
@@ -885,11 +901,11 @@
       setTimeout(() => { if ((G.interro[sid] || { contra: [] }).contra.length > before) toast('Contradiction relevée !'); scrollChat(); }, 60);
     };
   };
-  function bubble(e, multi) {
+  function bubble(e, multi, sid) {
     if (e.sys) return `<div class="bubble sys">${esc(e.sys)}</div>`;
     if (e.me) return `<div class="bubble me">${multi && e.by ? `<span class="by">${esc(e.by)}</span>` : ''}${esc(e.me)}</div>`;
     const flags = (e.contra ? '<span class="flag contra">Contradiction</span> ' : '') + (e.conf ? '<span class="flag conf">Aveu partiel</span> ' : '') + (e.early ? '<span class="flag early">Mauvais moment</span> ' : '');
-    return `<div class="bubble them">${flags ? flags + '<br>' : ''}${e.them}</div>`;
+    return `<div class="bubble them voicebox">${flags ? flags + '<br>' : ''}<span data-ln>${e.them}</span>${sid ? ` ${sayBtn([{ sp: sid, t: e.them }], '🔊')}` : ''}</div>`;
   }
   function scrollChat() { const c = $('#chat'); if (c && c.lastElementChild) c.lastElementChild.scrollIntoView({ block: 'center' }); }
 
@@ -1275,12 +1291,15 @@
     if (!G.final) return go('#/accuse');
     if (!L.epi) return setView('<h1>Déchiffrement…</h1>');
     const F = G.final; const E = L.epi; const A = D.accusation;
-    const score = Math.max(0, Math.min(100, F.pts - hintPenalty() - G.accusations.length * D.hintCosts.wrongAccusationPenalty));
+    const xs = extScore(F); const xsum = xs.reduce((a, [, v]) => a + v, 0);
+    const score = Math.max(0, Math.min(100, F.pts - hintPenalty() - G.accusations.length * D.hintCosts.wrongAccusationPenalty + xsum));
     const dur = Math.round((F.t - (G.created || F.t)) / 60000);
+    if (!views.result.saved) { views.result.saved = true; memSave({ played: true, solved: true, wrong: [...new Set(G.accusations.map((x) => x.ans.qui))], score, at: F.t }); }
     setView(`<h1>Affaire résolue</h1><div class="score" aria-label="Score ${score} sur 100">${score}<span style="font-size:1.4rem">/100</span></div>
-      <p class="mut" style="text-align:center">${F.pts} pts d’accusation · −${hintPenalty()} pts d’indices · −${G.accusations.length * D.hintCosts.wrongAccusationPenalty} pts d’erreurs · ${Math.floor(dur / 60)} h ${String(dur % 60).padStart(2, '0')}</p>
+      <p class="mut" style="text-align:center">${F.pts} pts d’accusation · −${hintPenalty()} pts d’indices · −${G.accusations.length * D.hintCosts.wrongAccusationPenalty} pts d’erreurs · ${Math.floor(dur / 60)} h ${String(dur % 60).padStart(2, '0')}${xs.map(([l, v]) => ` · ${v > 0 ? '+' : '−'}${Math.abs(v)} pts ${esc(l.toLowerCase())}`).join('')}</p>
       <div class="card"><ul>${A.questions.map((q) => `<li>${F.res[q.id] ? '✓' : '✗'} <b>${esc(q.text)}</b> ${esc(q.choices.find((c) => c[0] === E.answers[q.id])[1])}</li>`).join('')}</ul></div>
-      <a class="btn primary block" href="#/epilogue" style="margin-top:1rem">Lire l’épilogue</a>`, 'Résultat');
+      ${E.replay ? '<a class="btn primary block" href="#/film" style="margin-top:1rem">▶ Voir la nuit rejouée (film)</a>' : ''}
+      <a class="btn ${E.replay ? '' : 'primary'} block" href="#/epilogue" style="margin-top:1rem">Lire l’épilogue</a>`, 'Résultat');
   };
   views.truth = () => {
     setView('<h1>Révéler la vérité</h1><p>Saisissez le <b>code vérité</b> imprimé en première page du livret de solution.</p><form id="tf" class="card"><label for="tc">Code vérité</label><input id="tc" class="code" type="text" autocomplete="off"><button class="btn primary block" style="margin-top:.8rem">Révéler</button><p class="feedback" id="fb" role="alert"></p></form>', 'Vérité');
@@ -1297,6 +1316,7 @@
       <h2>Le raisonnement</h2><ol>${E.chain.map((c) => `<li>${c}</li>`).join('')}</ol>
       <h2>Pourquoi les autres sont innocents</h2><ul>${E.eliminations.map((e) => `<li><b>${esc(suspect(e.suspect).name)}</b> — ${e.reason} <span class="small mut">(${e.pieces.join(', ')})</span></li>`).join('')}</ul>
       <h2>La mise en scène</h2><p>${E.staging}</p><h2>Les retournements</h2><p>${E.twist}</p>
+      ${E.replay ? '<a class="btn primary block" href="#/film" style="margin-top:1rem">▶ Voir la nuit rejouée (film)</a>' : ''}
       <a class="btn block" href="#/settings" style="margin-top:1rem">Partie et paramètres</a>`, 'Épilogue');
   };
 
@@ -1333,14 +1353,14 @@
   // ---------- Routeur ----------
   function go(h) { if (location.hash === h) route(); else location.hash = h; }
   function route(soft) {
-    if (!soft) { stopSpeech(); Scanner.stop(); setView.same = false; }
+    if (!soft) { stopSpeech(); Voice.stop(); clearTimeout(views.film && views.film.t); Scanner.stop(); setView.same = false; }
     $('#drawer').hidden = true;
     const h = location.hash.replace(/^#\/?/, ''); const [path, query] = h.split('?'); const [v, ...rest] = path.split('/'); const arg = rest.join('/');
     if (!soft) updateChrome();
     if (soft && ['join', 'joinscan', 'scan', 'setup', 'code', 'truth'].includes(v)) return; // écrans de saisie : pas de re-rendu automatique
     const free = ['', 'setup', 'rules', 'settings', 'join', 'joinscan', 'scan', 'profile', 'code'];
     if (!free.includes(v) && !G.act) return views.home();
-    if (G.act && !free.includes(v) && v !== 'team') {
+    if (G.act && !free.includes(v) && v !== 'team' && v !== 'news' && v !== 'role') {
       if (teamSize() > 1 && !myProfile()) return go('#/profile');
       if (!LOC.signalDone[G.act] && v !== 'signal' && !G.final) return go('#/signal');
     }
@@ -1372,6 +1392,17 @@
       case 'truth': return views.truth();
       case 'epilogue': return views.epilogue();
       case 'rules': return views.rules();
+      case 'phone': return views.phone(arg);
+      case 'map': return views.map();
+      case 'place': return views.place(arg);
+      case 'scene': return views.scene(arg);
+      case 'items': return views.items();
+      case 'news': return views.news(arg);
+      case 'frise': return views.frise();
+      case 'carnet': return views.carnet();
+      case 'confront': return views.confront(arg);
+      case 'film': return views.film();
+      case 'role': return views.role();
       case 'settings': return views.settings();
       default: return views.home();
     }
@@ -1379,7 +1410,7 @@
   window.addEventListener('hashchange', () => route());
 
   // Accès de test : état courant et liaisons.
-  window.NS_APP = { get G() { return G; }, get GAME() { return GAME; }, Net, Link, DEV };
+  window.NS_APP = { get G() { return G; }, get GAME() { return GAME; }, Net, Link, DEV, get L() { return L; }, X, hasFlag: (f, t) => hasFlag(G, f, t), storyMin: (t = Date.now()) => storyMin(G, t), chrono, messages, friseReport: () => friseReport(friseData()), extScore, memDetect, emit };
 
   (async () => {
     applySettings();

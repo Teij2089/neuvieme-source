@@ -20,7 +20,7 @@ const MM = 96 / 25.4;
 const errors = [];
 const err = (m) => { errors.push(m); console.error('✗ ' + m); };
 
-const screens = new Set(['', 'tablet', 'mail', 'board', 'team', 'audio', 'video', 'accuse', 'scan']);
+const screens = new Set(['', 'tablet', 'mail', 'board', 'team', 'audio', 'video', 'accuse', 'scan', 'role', 'phone', 'map', 'items', 'frise', 'carnet', 'news', 'rules']);
 function routeOk(url) {
   if (!url.startsWith(BASE)) return false;
   const h = url.slice(BASE.length);
@@ -30,6 +30,7 @@ function routeOk(url) {
   if (kind === 'p') return C.pieces.some((p) => p.id === id);
   if (kind === 's') return C.suspects.some((s) => s.id === id);
   if (kind === 'z') return C.puzzles.some((p) => p.id === id);
+  if (kind === 'news') return (C.ext?.news || []).some((n) => String(n.act) === id);
   return false;
 }
 
