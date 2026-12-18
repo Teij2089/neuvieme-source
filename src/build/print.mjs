@@ -145,6 +145,7 @@ async function materialBooklet() {
     page(`<h1 class="mat-h">Fiches suspects <span class="small">— à découper le long des pointillés</span></h1><div class="cutgrid sus">${cards.slice(0, 4).join('')}</div>`)
     + page(`<div class="cutgrid sus">${cards.slice(4).join('')}</div>`)
     + page(`<h1 class="mat-h">Cartes de profil</h1><div class="cutgrid prof">${profCards}</div>`)
+    + (X && X.roles ? await roleCards() : '')
     + page(`<h1 class="mat-h">Cartes d’accès à l’application</h1><div class="cutgrid scr">${sc.join('')}</div><h1 class="mat-h">Étiquettes d’enveloppes</h1><div class="cutgrid lab">${labels}</div>`));
 }
 
@@ -165,6 +166,7 @@ async function solutionBooklet() {
   p.push(page(`<h1>Énigmes : réponses et raisonnements</h1><table class="grid"><thead><tr><th>Énigme</th><th>Type</th><th>Réponse</th><th>Déduction</th></tr></thead><tbody>${C.puzzles.map((z) => `<tr><td><b>${esc(z.title)}</b><br><span class="small">Acte ${romans[z.act - 1]}</span></td><td>${esc(z.kind)}</td><td><b>${esc(z.choices ? z.answer.split(',').map((a) => z.choices.find((c) => c[0] === a)[1]).join(' + ') : z.answer)}</b></td><td>${rich(z.derivation)}</td></tr>`).join('')}</tbody></table>`, 'sol-page'));
   p.push(page(`<h1>Chronologie de la nuit</h1><table class="grid chrono"><thead><tr><th>Heure</th><th>Événement</th><th>Pièces</th></tr></thead><tbody>${C.timeline.map((t) => `<tr><td class="nw">${esc(t.t)}</td><td>${rich(t.what)}</td><td>${t.src.join(', ')}</td></tr>`).join('')}</tbody></table>`, 'sol-page'));
   p.push(page(`<h1>Guide des pièces</h1><table class="grid"><thead><tr><th>Pièce</th><th>Ce qu’elle prouve</th><th>Ce qu’elle exclut</th><th>Accès</th></tr></thead><tbody>${C.pieces.map((x) => `<tr><td><b>${x.id}</b><br><span class="small">${rich(x.title)}</span></td><td>${rich(x.clue.proves)}</td><td>${rich(x.clue.excludes)}</td><td class="small">${rich(x.clue.where)} ${rich(x.clue.unlockedBy)}</td></tr>`).join('')}</tbody></table>`, 'sol-page'));
+  if (X) p.push(await extSolution());
   p.push(page(`<h1>Épilogue</h1><div class="epi-print">${S.epilogue.map((x) => `<p>${rich(x)}</p>`).join('')}</div>`, 'sol-page'));
   return doc('Livret de solution', p.join(''));
 }
@@ -195,10 +197,60 @@ function writePrintGuide() {
   fs.writeFileSync(path.join(OUT, 'A_LIRE_IMPRESSION.md'), L.join('\n'));
 }
 
+// ---------- Extensions (épisode 3) : rôles, journal télévisé, carte, téléphone ----------
+const X = C.ext || null;
+const spName = (sp) => { const s = C.suspects.find((x) => x.id === sp); if (s) return s.name; const v = (X.voices || {})[sp]; return (v && v.name) || ''; };
+const linesHtml = (ls) => ls.map((l) => `<p>${spName(l.sp) ? `<b>${esc(spName(l.sp))} :</b> ` : ''}${rich(l.t)}</p>`).join('');
+async function extEnvelope(n) {
+  let h = '';
+  const news = (X.news || []).find((x) => x.act === n);
+  if (news) h += page(`<div class="sealed"><div class="sealed-h">${esc(news.channel)} — ${esc(news.title).toUpperCase()}</div>
+    <p class="small">Édition spéciale à regarder ensemble avant d’ouvrir les pièces (écran ${esc('« Journal télévisé »')} de l’application, avec la voix du journaliste). Sans téléphone : lisez-la à voix haute. Le journaliste mélange faits et rumeurs.</p>
+    <div class="ill">${''}</div>${linesHtml(news.lines)}
+    <h3>Démêler le vrai du faux</h3><p class="small">Cochez les affirmations fausses, pièces en main, puis validez dans l’application (bonus si juste du premier coup).</p>
+    <ol>${news.claims.map((c) => `<li>☐ ${rich(c.t)}</li>`).join('')}</ol>${await qr('#/news/' + n, 'JT' + n, 22)}</div>`);
+  const places = (X.map ? X.map.places : []).filter((p) => (p.act || 1) === n);
+  const scenes = (X.scenes || []).filter((s) => (s.act || 1) === n);
+  const msgs = (X.msgs || []).filter((m) => (m.act || 1) === n);
+  if (places.length || scenes.length) h += page(`<h2>Dans l’application à cet acte</h2>
+    ${places.length ? `<h3>Lieux sur la carte du port</h3><ul>${places.map((p) => `<li><b>${esc(p.name)}</b>${p.lock ? ` — 🔒 ${esc(p.lock.text)}` : ''}</li>`).join('')}</ul>` : ''}
+    ${scenes.length ? `<h3>Lieux à examiner (photos à zoomer)</h3><ul>${scenes.map((s) => `<li><b>${esc(s.title)}</b>${s.timed ? ` — perquisition minutée : ${Math.round(s.timed / 60)} minutes réelles, puis la porte se referme` : ''}</li>`).join('')}</ul>` : ''}
+    ${msgs.length ? `<p>Pendant cet acte, le <b>téléphone de service</b> recevra ${msgs.length} SMS, appel(s) ou message(s) vocal(aux). Gardez l’application ouverte.</p>` : ''}
+    <p class="small">Ces écrans n’existent que dans l’application : la carte, les photos à zoomer, le labo, la frise et les confrontations sont jouables sans rien imprimer.</p>`);
+  return h;
+}
+async function roleCards() {
+  const R = X.roles.list;
+  const cards = R.map((r) => `<div class="cut card-prof"><div class="cp-icon">${esc(r.icon)}</div><div class="cp-name">${esc(r.name)}</div><p class="small">${rich(r.brief)}</p><p class="small"><b>Pouvoirs :</b> ${esc(r.powerText || '')}</p>
+    <p class="small"><b>À 2 joueurs :</b> ${Object.entries(X.roles.map[2]).filter(([, v]) => v.includes(r.id)).map(([k]) => 'enquêteur ' + k).join(', ')} · <b>à 3 :</b> ${Object.entries(X.roles.map[3]).filter(([, v]) => v.includes(r.id)).map(([k]) => (C.profiles.find((p) => p.id === k) || {}).name || k).join(', ')}</p></div>`).join('');
+  const secrets = R.map((r) => `<div class="sealed"><div class="sealed-h">PLI SCELLÉ — INFORMATION SECRÈTE : ${esc(r.name).toUpperCase()}</div><p class="small">À ne lire que par le joueur qui tient ce rôle. Pliez la feuille pour cacher les autres secrets. Ne la montrez pas : dites-la à voix haute quand elle sert.</p><p>${rich(r.secret)}</p></div>`).join('');
+  return page(`<h1 class="mat-h">Cartes de rôle</h1><div class="cutgrid prof">${cards}</div>`) + page(`<h1 class="mat-h">Informations secrètes des rôles</h1>${secrets}`);
+}
+function contactsSheet() {
+  return page(`<h1 class="mat-h">Répertoire du téléphone de service</h1><p class="small">Les numéros se découvrent dans les pièces et les messages. Répertoire complet, pour vérifier après la partie qu’aucun appel utile n’a été oublié.</p>
+    <table class="grid"><tbody>${X.contacts.map((c) => `<tr><td><b>${esc(c.name)}</b></td><td class="nw">${esc(c.num)}</td><td class="small">${c.act > 1 ? `à partir de l’acte ${romans[c.act - 1]}` : ''}</td></tr>`).join('')}</tbody></table>`);
+}
+async function extSolution() {
+  const p = [];
+  const F = X.frise; const pn = (id) => (F.places.find((x) => x.id === id) || {}).name || id;
+  p.push(page(`<h1>La frise juste</h1><table class="grid"><thead><tr><th>Personne</th>${F.slots.map((s) => `<th>${esc(s.replace(':', ' h '))}</th>`).join('')}</tr></thead><tbody>${F.people.map((pe) => `<tr><td><b>${esc(pe.name)}</b></td>${F.slots.map((sl) => { const c = F.cells[pe.id][sl]; const lie = c.claim && c.claim.place !== c.truth; return `<td class="small">${esc(pn(c.truth))}${lie ? ` <b>(ment : ${esc(pn(c.claim.place))})</b>` : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>
+    <h2>Journaux télévisés : le vrai et le faux</h2>${X.news.map((n) => `<h3>Acte ${romans[n.act - 1]} — ${esc(n.title)}</h3><ol>${n.claims.map((c) => `<li><b>${c.false ? 'Faux' : 'Vrai'}</b> — ${rich(c.t)} <span class="small">${rich(c.why)}</span></li>`).join('')}</ol>`).join('')}`, 'sol-page'));
+  p.push(page(`<h1>Lieux, scellés et labo</h1>${X.scenes.map((s) => `<h3>${esc(s.title)}${s.timed ? ' (perquisition minutée)' : ''}</h3><ul>${s.hot.map((h) => `<li><b>${esc(h.label)}</b> — ${rich(h.text)}${h.zoom >= 3 ? ' <span class="small">(visible seulement de très près)</span>' : ''}</li>`).join('')}</ul>`).join('')}
+    <h2>Résultats du labo</h2><table class="grid"><tbody>${X.lab.map((l) => `<tr><td><b>${esc(l.title)}</b><br><span class="small">${l.delay} min</span></td><td>${rich(l.result)}</td></tr>`).join('')}</tbody></table>`, 'sol-page'));
+  p.push(page(`<h1>Témoins, rôles et confrontations</h1><h2>Le témoin du quai</h2><p>Tanguy Riou appareille 50 minutes après le début (chrono). Avant : appel au ${esc(X.contacts.find((c) => c.id === 'tanguy').num)} ou rencontre au quai. Après : seulement par VHF depuis la capitainerie, au prix de 15 minutes de chrono. Sans chrono, il reste joignable.</p>${linesHtml(X.map.places.find((x) => x.id === 'quai').actions[0].lines)}
+    <h2>Les informations secrètes</h2><ul>${X.roles.list.map((r) => `<li><b>${esc(r.name)}</b> — ${rich(r.secret)}</li>`).join('')}</ul>
+    <h2>Confrontations : les bonnes questions</h2>${X.confront.map((c) => `<h3>${esc(c.title)}</h3><ol>${c.rounds.map((r) => { const o = r.opts.find((x) => x.ok); return `<li>${rich(o.t)}</li>`; }).join('')}</ol>`).join('')}`, 'sol-page'));
+  p.push(contactsSheet());
+  const R = X.replay;
+  p.push(page(`<h1>${esc(R.title)} — le film, plan par plan</h1>${R.frames.map((f) => `<p><b>${esc(f.t)}.</b> ${rich(f.narr)}</p>`).join('')}<p class="small">${rich(R.credits)}</p>`, 'sol-page'));
+  return p.join('');
+}
+
 async function envelope(n) {
   const a = C.acts[n - 1];
   let body = cover(n);
   if (n === 1) body += await briefing();
+  if (X) body += await extEnvelope(n);
   for (const p of C.pieces.filter((x) => x.act === n)) body += await pieceBlock(p, a.envelope);
   return doc(a.envelope, body);
 }

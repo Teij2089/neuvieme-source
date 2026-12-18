@@ -7,7 +7,8 @@ import path from 'node:path';
 import { ROOT, EP, EPISODES, loadCase, puzzleHash, accHash, encrypt, sha256, rmrf, mkdirp, KDF_ITER } from './lib.mjs';
 import { renderPiece } from '../render/docs.mjs';
 import { illustration, portrait } from '../render/illustrations.mjs';
-import { rich, escapeHtml as esc } from '../render/typo.mjs';
+import { rich, frTypo, escapeHtml as esc } from '../render/typo.mjs';
+import { pathToFileURL } from 'node:url';
 
 const OUT = EP.docs;
 const OTHER = EPISODES.filter((e) => e.slug && e.slug !== EP.slug).map((e) => e.slug); // sous-dossiers des autres épisodes, à préserver
@@ -17,6 +18,57 @@ const SALT = C.meta.salt;
 // Question à poser avant qu'une contradiction puisse être relevée (le suspect doit d'abord donner sa version).
 const statementNode = C.statementNodes || { paul: 'p1', juliette: 'j1', antoine: 'a1', vasseur: 'v1', lucas: 'l1', nadia: 'n1', marion: 'm1', arnaud: 'd4' };
 const UI = C.ui || {};
+
+// Extensions de jeu (voix, chrono, rôles, téléphone, carte, scènes, labo, journal TV, frise, confrontations, film).
+// Épisode 3 : dans case.json ; épisodes 1 et 2 : fichier séparé déclaré dans episodes.json, leur case.json reste intact.
+const EXT = C.ext || (EP.ext ? (await import(pathToFileURL(path.join(ROOT, EP.ext)).href)).default : null);
+const ill = (o) => (o && o.ill ? illustration(o.ill, o.params || {}) : '');
+const ty = (s) => (s == null ? s : frTypo(String(s)));
+const lines = (ls) => ls && ls.map((l) => ({ sp: l.sp, t: rich(l.t) }));
+const variants = (o) => (o.variants ? { variants: o.variants.map((v) => ({ if: v.if, lines: lines(v.lines), text: v.text != null ? rich(v.text) : undefined })) } : {});
+const EXT_OUT = {
+  scenes: (s) => ({ id: s.id, act: s.act || 1, place: s.place, title: ty(s.title), svg: ill(s), w: s.w, h: s.h, timed: s.timed || 0, retimed: s.retimed || 0, intro: ty(s.intro), closed: ty(s.closed), maxZoom: s.maxZoom,
+    hot: s.hot.map((h) => ({ id: h.id, x: h.x, y: h.y, r: h.r, zoom: h.zoom || 1, label: ty(h.label), text: rich(h.text), item: h.item || null, sets: h.sets || [] })) }),
+  items: (i) => ({ id: i.id, act: i.act || 1, name: ty(i.name), desc: rich(i.desc), svg: ill(i), sample: i.sample || null, where: ty(i.where) }),
+  lab: (l) => ({ item: l.item, act: l.act || 1, delay: l.delay, title: ty(l.title), result: rich(l.result), sets: l.sets || [] }),
+  contacts: (c) => ({ id: c.id, act: c.act || 1, num: c.num, name: ty(c.name), scripts: c.scripts.map((x) => ({ when: x.when, lines: lines(x.lines), ...variants(x), sets: x.sets || [], cost: x.cost || 0, item: x.item || null })) }),
+  msgs: (m) => ({ id: m.id, act: m.act || 1, trig: m.trig || {}, when: m.when, to: m.to || null, kind: m.kind, from: m.from, fromName: ty(m.fromName), num: m.num, lines: lines(m.lines), text: m.text != null ? rich(m.text) : undefined, ...variants(m) }),
+  news: (n) => {
+    const answer = n.claims.map((c, i) => (c.false ? i + 1 : 0)).filter(Boolean).join(',') || '0';
+    return { act: n.act, channel: ty(n.channel), anchor: ty(n.anchor), title: ty(n.title), svg: ill(n), ticker: n.ticker.map(ty), lines: lines(n.lines),
+      claims: n.claims.map((c) => ({ t: rich(c.t), why: rich(c.why), false: undefined })), hash: puzzleHash(SALT, 'news' + n.act, answer), _reveal: n.claims.map((c) => !!c.false) };
+  },
+  confront: (c) => ({ id: c.id, act: c.act || 1, a: c.a, b: c.b, title: ty(c.title), intro: rich(c.intro), outro: rich(c.outro), tooEarly: c.tooEarly,
+    rounds: c.rounds.map((r) => ({ a: rich(r.a), b: rich(r.b), opts: r.opts.map((o) => ({ t: rich(o.t), ok: !!o.ok, requires: o.requires || null, sets: o.sets || [], reply: (o.reply || []).map((x) => ({ sp: x.sp, t: rich(x.t), contra: !!x.contra })) })) })) })
+};
+function placesOut(M) {
+  return { title: ty(M.title), w: M.w, h: M.h, svg: ill(M), places: M.places.map((p) => ({ id: p.id, name: ty(p.name), short: ty(p.short), sub: ty(p.sub), icon: p.icon, x: p.x, y: p.y, act: p.act || 0, hidden: !!p.hidden, desc: rich(p.desc),
+    lock: p.lock ? { ...p.lock, text: ty(p.lock.text) } : null, pieces: p.pieces || [],
+    actions: (p.actions || []).map((a) => ({ id: a.id, label: ty(a.label), name: ty(a.name), kind: a.kind, when: a.when, once: a.once, power: a.power, cost: a.cost || 0, feed: ty(a.feed), sets: a.sets || [], item: a.item || null, lines: lines(a.lines), ...variants(a) })) })) };
+}
+function friseOut(f) {
+  const cells = {};
+  for (const [pid, row] of Object.entries(f.cells)) { cells[pid] = {}; for (const [sl, c] of Object.entries(row)) cells[pid][sl] = { truth: c.truth, proof: [].concat(c.proof || []).map((x) => ({ ...x, text: rich(x.text) })), claim: c.claim || null }; }
+  return { act: f.act || 1, intro: rich(f.intro), slots: f.slots, people: f.people, places: f.places.map((p) => ({ id: p.id, name: ty(p.name) })), travel: f.travel || null, cells, goal: f.goal };
+}
+// Partie publique (acte I) des extensions ; le reste est chiffré avec l'acte correspondant.
+function extFor(act) {
+  if (!EXT) return null;
+  const o = {};
+  for (const [k, fn] of Object.entries(EXT_OUT)) {
+    const list = (EXT[k] || []).filter((x) => (x.act || 1) === act);
+    if (list.length) o[k] = list.map(fn).map((x) => { if (x._reveal) { x.claims.forEach((c, i) => { c.false = x._reveal[i]; }); delete x._reveal; } return x; });
+  }
+  // Le journal télévisé publié avec l'acte I garde ses réponses secrètes (seul le hash est public).
+  if (act === 1 && o.news) o.news.forEach((n) => n.claims.forEach((c) => { c.false = undefined; c.why = undefined; }));
+  if (EXT.frise && (EXT.frise.act || 1) === act) o.frise = friseOut(EXT.frise);
+  if (act === 1) {
+    for (const k of ['voices', 'chrono', 'memory', 'search', 'bonus', 'phone', 'carnet']) if (EXT[k] !== undefined) o[k] = k === 'chrono' ? { ...EXT[k], text: rich(EXT[k].text) } : EXT[k];
+    if (EXT.roles) o.roles = { map: EXT.roles.map, list: EXT.roles.list.map((r) => ({ ...r, brief: rich(r.brief), secret: rich(r.secret), powerText: ty(r.powerText) })) };
+    if (EXT.map) o.map = placesOut(EXT.map);
+  }
+  return o;
+}
 
 function pieceOut(p) {
   const prof = C.profiles.find((x) => x.id === p.profile);
@@ -57,6 +109,7 @@ function actPayload(n) {
     puzzles: C.puzzles.filter((x) => x.act === n).map(puzzleOut),
     interro: interroFor(n)
   };
+  if (EXT && n > 1) p.ext = extFor(n);
   return p;
 }
 
@@ -89,9 +142,13 @@ function build() {
     epilogue: C.solution.epilogue.map(rich),
     answers: Object.fromEntries(accQ.map((q) => [q.id, q.answer]))
   };
+  if (EXT && EXT.replay) {
+    const R = EXT.replay;
+    epi.replay = { title: ty(R.title), credits: rich(R.credits || ''), witnesses: (R.witnesses || []).map((w) => ({ ...w })), frames: R.frames.map((f) => ({ t: f.t, narr: rich(f.narr), svg: ill(f), tags: f.tags || [] })) };
+  }
 
   const data = {
-    version: sha256(JSON.stringify(C) + EP.slug + ['app.js', 'net.js', 'app.css', 'index.html', 'sw.js', 'fonts.css'].map((f) => fs.readFileSync(path.join(ROOT, 'src/app', f), 'utf8')).join('') + fs.readFileSync(path.join(ROOT, 'src/render/docs.css'), 'utf8')).slice(0, 10),
+    version: sha256(JSON.stringify(C) + JSON.stringify(EXT) + EP.slug + ['app.js', 'features.js', 'net.js', 'app.css', 'index.html', 'sw.js', 'fonts.css'].map((f) => fs.readFileSync(path.join(ROOT, 'src/app', f), 'utf8')).join('') + fs.readFileSync(path.join(ROOT, 'src/render/docs.css'), 'utf8')).slice(0, 10),
     kdfIter: KDF_ITER,
     salt: SALT,
     meta: C.meta.title && { title: C.meta.title, subtitle: C.meta.subtitle, tagline: C.meta.tagline, setting: C.meta.setting, playerRole: C.meta.playerRole, disclaimer: C.meta.disclaimer, players: C.meta.players, duration: C.meta.duration },
@@ -100,20 +157,21 @@ function build() {
     acts: C.acts.map((a) => ({ id: a.id, title: a.title, envelope: a.envelope, gate: a.gate })),
     suspects: C.suspects.map((s) => ({ id: s.id, code: s.code, name: s.name, age: s.age, role: s.role, bio: rich(s.bio), portrait: portrait(s.portrait, s.name) })),
     index: C.pieces.map((p) => ({ id: p.id, act: p.act, profile: p.profile, duo: p.duo, trio: p.trio || null })),
-    tabletLock: { date: C.tablet.lockDate, time: C.tablet.lockTime },
+    tabletLock: C.tablet ? { date: C.tablet.lockDate, time: C.tablet.lockTime } : null,
+    ext: extFor(1),
     act1: actPayload(1),
     locked: {
       2: encrypt(actPayload(2), gates[2].answer, `${SALT}|acte|2`),
       3: encrypt(actPayload(3), gates[3].answer, `${SALT}|acte|3`),
-      tablet: encrypt(tabletPayload(), C.puzzles.find((z) => z.id === 'tablette').answer, `${SALT}|tablette`),
-      mail: encrypt({ mails: C.mailbox.mails.map((m) => ({ ...m, subject: rich(m.subject), body: rich(m.body), from: rich(m.from), to: rich(m.to) })) }, C.puzzles.find((z) => z.id === 'mdp').answer, `${SALT}|mail`),
+      tablet: C.tablet ? encrypt(tabletPayload(), C.puzzles.find((z) => z.id === 'tablette').answer, `${SALT}|tablette`) : null,
+      mail: C.mailbox ? encrypt({ mails: C.mailbox.mails.map((m) => ({ ...m, subject: rich(m.subject), body: rich(m.body), from: rich(m.from), to: rich(m.to) })) }, C.puzzles.find((z) => z.id === 'mdp').answer, `${SALT}|mail`) : null,
       epi: encrypt(epi, guiltyAnswer, `${SALT}|epi`),
       epiTruth: encrypt(epi, C.meta.truthCode, `${SALT}|verite`)
     },
     ui: C.ui || null,
-    episodes: EPISODES.map((e) => ({ num: e.num, title: e.title, subtitle: e.subtitle, current: e.num === EP.num, href: (EP.slug ? '../' : './') + (e.slug ? e.slug + '/' : '') })),
+    episodes: EPISODES.map((e) => ({ num: e.num, title: e.title, subtitle: e.subtitle, storage: e.storage || null, current: e.num === EP.num, href: (EP.slug ? '../' : './') + (e.slug ? e.slug + '/' : '') })),
     accusation: { intro: rich(C.accusation.intro), questions: accQ.map((q) => ({ id: q.id, text: q.text, points: q.points, choices: q.choices, hash: accHash(SALT, q.id, q.answer) })) },
-    screens: { TABLETTE: '#/tablet', MAIL: '#/mail', TABLEAU: '#/board', ACC: '#/accuse', AUD: '#/audio', VID: '#/video', REG: '#/rules', EQUIPE: '#/team', SCAN: '#/scan', ENV2: '#/z/acte2', ENV3: '#/z/acte3', GO: '#/', ...(UI.deviceCode ? { [UI.deviceCode]: '#/tablet' } : {}) }
+    screens: { TABLETTE: '#/tablet', MAIL: '#/mail', TABLEAU: '#/board', ACC: '#/accuse', AUD: '#/audio', VID: '#/video', REG: '#/rules', EQUIPE: '#/team', SCAN: '#/scan', ENV2: '#/z/acte2', ENV3: '#/z/acte3', GO: '#/', ...(EXT ? { TEL: '#/phone', CARTE: '#/map', FRISE: '#/frise', CARNET: '#/carnet', LABO: '#/items', ROLE: '#/role', JT2: '#/news/2', JT3: '#/news/3' } : {}), ...(UI.deviceCode ? { [UI.deviceCode]: '#/tablet' } : {}) }
   };
   // Les réponses en clair ne doivent jamais apparaître dans le code public.
   const pub = JSON.stringify({ ...data, locked: undefined });
@@ -127,7 +185,9 @@ function build() {
   const fontCss = fs.readFileSync(path.join(ROOT, 'src/app/fonts.css'), 'utf8');
   const css = fontCss + '\n' + fs.readFileSync(path.join(ROOT, 'src/render/docs.css'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'src/app/app.css'), 'utf8');
   fs.writeFileSync(path.join(OUT, 'app.css'), css);
-  fs.copyFileSync(path.join(ROOT, 'src/app/app.js'), path.join(OUT, 'app.js'));
+  const appJs = fs.readFileSync(path.join(ROOT, 'src/app/app.js'), 'utf8');
+  if (!appJs.includes('/*@FEATURES@*/')) throw new Error('Marqueur /*@FEATURES@*/ absent de app.js');
+  fs.writeFileSync(path.join(OUT, 'app.js'), appJs.replace('/*@FEATURES@*/', () => fs.readFileSync(path.join(ROOT, 'src/app/features.js'), 'utf8')));
   fs.copyFileSync(path.join(ROOT, 'src/app/net.js'), path.join(OUT, 'net.js'));
   // Bibliothèques QR (génération et lecture) regroupées en un seul fichier, servi hors ligne.
   esbuild.buildSync({ entryPoints: [path.join(ROOT, 'src/vendor/entry.js')], bundle: true, minify: true, format: 'iife', outfile: path.join(OUT, 'vendor.js'), logLevel: 'silent', legalComments: 'none' });
