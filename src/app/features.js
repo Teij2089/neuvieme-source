@@ -357,7 +357,7 @@
     r.hidden = false; buzz([400, 200, 400, 200, 400]);
     clearTimeout(ring.t); ring.t = setTimeout(() => { if (!r.hidden) { r.hidden = true; toast('Appel manqué : retrouvez-le dans le téléphone de service.'); } }, 30000);
     $('#rgOk').focus();
-    $('#rgOk').onclick = () => { clearTimeout(ring.t); r.hidden = true; if (m.kind === 'video') { go('#/autopsy/' + m.autopsy); return; } openDialog(`<div class="voicebox"><h2>📞 ${esc(m.fromName || spName(m.from))}</h2>${sayBtn(m.lines)}${transcript(m.lines)}</div>`); extBind(); const b = $('#dlg [data-say]'); if (b && LOC.autoVoice !== false) b.click(); };
+    $('#rgOk').onclick = () => { clearTimeout(ring.t); r.hidden = true; if (m.kind === 'video') { go(m.crack ? '#/crack/' + m.crack : '#/autopsy/' + m.autopsy); return; } if (m.chief) { go('#/chief/' + m.chief); return; } openDialog(`<div class="voicebox"><h2>📞 ${esc(m.fromName || spName(m.from))}</h2>${sayBtn(m.lines)}${transcript(m.lines)}</div>`); extBind(); const b = $('#dlg [data-say]'); if (b && LOC.autoVoice !== false) b.click(); };
     $('#rgNo').onclick = () => { r.hidden = true; toast('Appel manqué : retrouvez-le dans le téléphone de service.'); };
   }
 
@@ -450,14 +450,15 @@
       else { const ng = XD.search || {}; head = `<div class="notmine"><p><b>La porte s’est refermée.</b> ${found.length}/${s.hot.length} constatation${s.hot.length > 1 ? 's' : ''}. ${esc(s.closed || '')}</p><button class="btn" id="nego">Négocier un retour (${Math.round((s.retimed || s.timed) / 60)} min, ${G.chrono ? `−${ng.min || 15} min au chrono` : `−${ng.pts || 5} pts`})</button></div>`; }
     }
     setView(`<a class="btn ghost" href="#/place/${s.place}">← ${esc((p || {}).name || 'Lieu')}</a><h1>${esc(s.title)}</h1>${head}
-      ${open ? `<p class="small mut">Pincez ou utilisez + / − pour zoomer, faites glisser pour vous déplacer. Touchez un détail pour le relever : certains ne se voient que de très près.</p>
+      ${open && s.dark ? torchStage(s) : ''}
+      ${open && !s.dark ? `<p class="small mut">Pincez ou utilisez + / − pour zoomer, faites glisser pour vous déplacer. Touchez un détail pour le relever : certains ne se voient que de très près.</p>
       <div class="stage" id="stage" tabindex="0" aria-label="Photo à explorer : ${esc(s.title)}"><div class="canvas" id="cvs">${s.svg}<svg class="hotlayer" viewBox="0 0 ${s.w} ${s.h}" aria-hidden="true">${found.map((h) => `<circle cx="${h.x}" cy="${h.y}" r="${Math.max(h.r, 10)}"/>`).join('')}</svg></div></div>
       <div class="row zoombar"><button class="btn" id="zin" aria-label="Zoomer">＋</button><button class="btn" id="zout" aria-label="Dézoomer">－</button><button class="btn ghost" id="zreset">Vue d’ensemble</button><span class="small mut" id="zl">×1</span></div>` : ''}
       <h2>Constatations (${found.length}${s.timed ? '/' + s.hot.length : ''})</h2>
       ${found.length ? `<ul class="list">${found.map((h) => `<li class="item"><span class="grow"><b>${esc(h.label)}</b><span class="sub">${h.text}${h.item ? ` · scellé : <a href="#/items">${esc((item(h.item) || {}).name || h.item)}</a>` : ''} · relevé par ${esc(pname(F[h.id].a))}</span></span></li>`).join('')}</ul>` : '<p class="mut small">Rien de relevé pour l’instant.</p>'}`, s.title);
     const sb = $('#srch'); if (sb) sb.onclick = async () => { if (await needPower('chef')) emit('search', { sc: id }); };
     const nb = $('#nego'); if (nb) nb.onclick = async () => { if (await confirmDlg('Négocier un retour sur place avec l’avocat ?', 'Négocier')) emit('search', { sc: id }); };
-    if (open) bindStage(s);
+    if (open) { if (s.dark) bindTorch(s); else bindStage(s); }
   };
   function bindStage(s) {
     const st = $('#stage'); const cv = $('#cvs'); if (!st) return;

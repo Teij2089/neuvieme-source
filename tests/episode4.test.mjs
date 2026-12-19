@@ -39,7 +39,7 @@ test('Accueil : quatre enquêtes au choix, l’épisode 4 a sa propre sauvegarde
   for (const t of [/La Neuvième Source/, /La Servante/, /Le Dernier Ferry/, /La Nuit des Automates/]) assert.match(home, t);
   await p.getByRole('link', { name: /La Nuit des Automates/ }).click();
   await p.waitForFunction(() => location.pathname.endsWith('/la-nuit-des-automates/'));
-  assert.match(await p.textContent('#main'), /4\.\d+\.\d+ \([0-9a-f]{7}\)/);
+  assert.match(await p.textContent('#main'), /\d+\.\d+\.\d+ \([0-9a-f]{7}\)/);
   await create(p, 1, 'Camille'); await signal(BASE, [p]);
   const keys = await p.evaluate(() => Object.keys(localStorage));
   assert.ok(keys.includes('na-game-v1') && !keys.includes('df-game-v1'), keys.join());

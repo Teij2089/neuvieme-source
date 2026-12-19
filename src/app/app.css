@@ -371,3 +371,57 @@ td.fr-claim .fr-ico, li.fr-claim { color: var(--mut); }
 #updbar[hidden]{display:none}
 .vers{text-align:center}.drawer .vers{padding:.6rem 1rem;margin:0;text-align:left}
 .vers .btn{padding:.25rem .6rem;font-size:.85rem;min-height:0}
+
+/* ===== Épisode 5 : ADN, réalité augmentée, plan 3D, appel du chef, reconstitution avec les téléphones, aveu vidéo, lampe torche ===== */
+.dna-res .labres { margin-top: .4rem; }
+.ar-view { position: relative; overflow: hidden; border-radius: var(--r); border: 1px solid var(--line); background: #000; aspect-ratio: 4 / 3; max-height: 70vh; touch-action: none; user-select: none; cursor: grab; }
+.ar-view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ar-pano { position: absolute; left: 0; top: 0; height: auto; will-change: transform; }
+.ar-pano svg { display: block; width: 100%; height: auto; }
+.ar-then { mix-blend-mode: normal; transition: opacity .2s; }
+.ar-cross { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 2px solid var(--acc); border-radius: 50%; box-shadow: 0 0 0 2000px #0000, 0 0 12px #000; pointer-events: none; }
+.ar-cross::before, .ar-cross::after { content: ''; position: absolute; background: var(--acc); }
+.ar-cross::before { left: 50%; top: -10px; bottom: -10px; width: 2px; margin-left: -1px; } .ar-cross::after { top: 50%; left: -10px; right: -10px; height: 2px; margin-top: -1px; }
+.ar-tag { position: absolute; left: 50%; top: calc(50% + 44px); transform: translateX(-50%); background: #000c; color: var(--acc2); padding: .2rem .6rem; border-radius: 8px; font-size: .85rem; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
+.ar-tag.on { opacity: 1; }
+.ar-time { position: absolute; right: .5rem; top: .5rem; background: #000b; color: var(--red); font-family: 'Oswald'; padding: .1rem .5rem; border-radius: 6px; font-size: .85rem; }
+.ar-bar { align-items: center; } .ar-bar input[type=range] { width: 40%; vertical-align: middle; }
+.p3-wrap { position: relative; height: 430px; overflow: hidden; border-radius: var(--r); border: 1px solid var(--line); background: radial-gradient(circle at 50% 40%, #1d2330, #0b0c10); perspective: 1300px; touch-action: none; cursor: grab; }
+.p3-scene { position: absolute; left: 50%; top: 55%; width: 560px; height: 360px; margin: -180px 0 0 -280px; transform-style: preserve-3d; transition: transform .25s; }
+.p3-floor { position: absolute; inset: 0; transform-style: preserve-3d; }
+.p3-svg { width: 100%; height: 100%; display: block; }
+.p3-fname { position: absolute; left: -6px; top: -22px; font-size: 13px; color: var(--acc2); font-family: 'Oswald'; white-space: nowrap; }
+.p3-slab { fill: #1a2030cc; stroke: #5c6b88; stroke-width: 3; }
+.p3-room { fill: #26304499; stroke: #8fa0c0; stroke-width: 2; }
+.p3-room.blind { fill: url(#none); fill: #3b2a1a; stroke-dasharray: 6 4; }
+.p3-room.on { fill: #2d4a2f; stroke: var(--ok); stroke-width: 4; }
+.p3-lbl { fill: #e6e2d8; font-size: 15px; text-anchor: middle; dominant-baseline: middle; font-family: Inter, sans-serif; }
+.p3-dl { fill: var(--acc2); font-size: 13px; text-anchor: middle; font-family: Inter, sans-serif; }
+.p3-cone { fill: #ff7a6b33; stroke: #ff7a6b88; }
+.p3-cam { fill: var(--red); }
+.p3-door { fill: #c9c4b8; stroke: #000; stroke-width: 2; }
+.p3-door.entree { fill: var(--acc); } .p3-door.secours { fill: #5fd0ff; } .p3-door.filmed { stroke: var(--red); stroke-width: 4; } .p3-door.on { fill: var(--ok); }
+.legend3d .lg.cam { color: var(--red); } .legend3d .lg.blind { color: #c08a50; } .legend3d .lg.ent { color: var(--acc); } .legend3d .lg.sec { color: #5fd0ff; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem; margin-bottom: .6rem; }
+.grid2 label { display: grid; gap: .2rem; font-size: .9rem; }
+.p3-res { margin-top: .6rem; }
+.walk-clock { font-family: 'Oswald'; font-size: 1.3rem; color: var(--acc2); }
+.walk-card .bar { height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; } .walk-card .bar i { display: block; height: 100%; background: var(--acc); }
+.crack-screen { position: relative; border-radius: var(--r); overflow: hidden; background: #050607; border: 1px solid var(--line); aspect-ratio: 4 / 3; display: grid; place-items: center; }
+.crack-face { width: 62%; filter: grayscale(calc(1 - var(--stress) / 100)) contrast(1.1); transition: transform .3s; }
+.crack-face svg { width: 100%; height: auto; display: block; }
+.crack-face.talking { animation: talk .35s infinite alternate; }
+@keyframes talk { from { transform: translateY(0); } to { transform: translateY(-3px) scale(1.01); } }
+.crack-screen.broken .crack-face { animation: shake .12s 6; filter: none; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-6px); } }
+.crack-rec { position: absolute; left: .6rem; top: .5rem; color: var(--red); font-weight: 700; font-size: .85rem; }
+.crack-sub { position: absolute; left: 5%; right: 5%; bottom: 2.4rem; background: #000c; padding: .4rem .6rem; border-radius: 8px; text-align: center; min-height: 2.6em; }
+.crack-sub .lie { color: var(--acc2); }
+.crack-meter { position: absolute; left: 5%; right: 5%; bottom: .6rem; display: flex; align-items: center; gap: .5rem; font-size: .75rem; color: var(--mut); }
+.crack-meter i { flex: 1; height: 6px; border-radius: 3px; background: var(--bg3); position: relative; } .crack-meter i::after { content: ''; position: absolute; inset: 0; width: calc(var(--stress) * 1%); background: var(--red); border-radius: 3px; }
+.torch { position: relative; overflow: hidden; border-radius: var(--r); border: 1px solid var(--line); background: #000; touch-action: none; cursor: none; user-select: none; }
+.torch > svg:first-child { display: block; width: 100%; height: auto; }
+.torch-dark { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--bx) var(--by), #fff0 0, #fff0 var(--br), #000000f5 calc(var(--br) + 7%)); }
+.torch .hotlayer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.torch .hotlayer circle { fill: none; stroke: var(--ok); stroke-width: 4; }
+.torch .ar-tag { top: auto; bottom: .6rem; }

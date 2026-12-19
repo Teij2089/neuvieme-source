@@ -12,7 +12,10 @@ import { interrogations, accusation, solution } from './src/people.mjs';
 import * as X from './src/ext.mjs';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
+import { RETRO5 } from '../retro-five.mjs';
+// Idées de l'épisode 5 (appel du parquet, aveu en direct) ajoutées sans toucher à l'histoire.
 const ext = Object.fromEntries(Object.entries(X));
+ext.chief = RETRO5[3].chief; ext.crack = RETRO5[3].crack; ext.msgs = [...ext.msgs, ...RETRO5[3].msgs];
 const C = {
   meta: B.meta, victim: B.victim, acts: B.acts, profiles: B.profiles, distribution: B.distribution, hintCosts: B.hintCosts,
   cooling: B.cooling, places: B.places, travel: B.travel, suspects: B.suspects, culprit: B.culprit, accomplice: B.accomplice,

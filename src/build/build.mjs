@@ -27,12 +27,12 @@ const ty = (s) => (s == null ? s : frTypo(String(s)));
 const lines = (ls) => ls && ls.map((l) => ({ sp: l.sp, t: rich(l.t) }));
 const variants = (o) => (o.variants ? { variants: o.variants.map((v) => ({ if: v.if, lines: lines(v.lines), text: v.text != null ? rich(v.text) : undefined })) } : {});
 const EXT_OUT = {
-  scenes: (s) => ({ id: s.id, act: s.act || 1, place: s.place, title: ty(s.title), svg: ill(s), w: s.w, h: s.h, timed: s.timed || 0, retimed: s.retimed || 0, intro: ty(s.intro), closed: ty(s.closed), maxZoom: s.maxZoom,
+  scenes: (s) => ({ id: s.id, act: s.act || 1, place: s.place, title: ty(s.title), svg: ill(s), w: s.w, h: s.h, dark: !!s.dark, beam: s.beam || 0, timed: s.timed || 0, retimed: s.retimed || 0, intro: ty(s.intro), closed: ty(s.closed), maxZoom: s.maxZoom,
     hot: s.hot.map((h) => ({ id: h.id, x: h.x, y: h.y, r: h.r, zoom: h.zoom || 1, label: ty(h.label), text: rich(h.text), item: h.item || null, sets: h.sets || [] })) }),
   items: (i) => ({ id: i.id, act: i.act || 1, name: ty(i.name), desc: rich(i.desc), svg: ill(i), sample: i.sample || null, where: ty(i.where) }),
   lab: (l) => ({ item: l.item, act: l.act || 1, delay: l.delay, title: ty(l.title), result: rich(l.result), sets: l.sets || [] }),
   contacts: (c) => ({ id: c.id, act: c.act || 1, num: c.num, name: ty(c.name), scripts: c.scripts.map((x) => ({ when: x.when, lines: lines(x.lines), ...variants(x), sets: x.sets || [], cost: x.cost || 0, item: x.item || null })) }),
-  msgs: (m) => ({ id: m.id, act: m.act || 1, trig: m.trig || {}, when: m.when, to: m.to || null, kind: m.kind, autopsy: m.autopsy || null, from: m.from, fromName: ty(m.fromName), num: m.num, lines: lines(m.lines), text: m.text != null ? rich(m.text) : undefined, ...variants(m) }),
+  msgs: (m) => ({ id: m.id, act: m.act || 1, trig: m.trig || {}, when: m.when, to: m.to || null, kind: m.kind, autopsy: m.autopsy || null, chief: m.chief || null, crack: m.crack || null, from: m.from, fromName: ty(m.fromName), num: m.num, lines: lines(m.lines), text: m.text != null ? rich(m.text) : undefined, ...variants(m) }),
   news: (n) => {
     const answer = n.claims.map((c, i) => (c.false ? i + 1 : 0)).filter(Boolean).join(',') || '0';
     return { act: n.act, channel: ty(n.channel), anchor: ty(n.anchor), title: ty(n.title), svg: ill(n), ticker: n.ticker.map(ty), lines: lines(n.lines),
@@ -45,6 +45,21 @@ const EXT_OUT = {
   second: (x) => ({ id: x.id || 'second', act: x.act || 1, title: ty(x.title), intro: rich(x.intro), a: ty(x.a), b: ty(x.b), question: rich(x.question), puzzle: x.puzzle || null, rows: x.rows.map((r) => ({ label: ty(r.label), a: rich(r.a), b: rich(r.b), hint: ty(r.hint), flag: r.flag || null, act: r.act || 0 })) }),
   reco: (r) => ({ id: r.id || 'reco', act: r.act || 1, title: ty(r.title), intro: rich(r.intro), cast: r.cast, slots: r.slots, goal: r.goal || null, places: r.places.map((p) => ({ ...p, name: ty(p.name) })), travel: r.travel, w: r.w || 1000, h: r.h || 640, svg: ill(r),
     cells: Object.fromEntries(Object.entries(r.cells).map(([k, row]) => [k, Object.fromEntries(Object.entries(row).map(([sl, c]) => [sl, { truth: c.truth, proof: [].concat(c.proof || []).map((x) => ({ ...x, text: rich(x.text) })) }]))])) }),
+  dna: (x) => ({ id: x.id || 'dna', act: x.act || 1, title: ty(x.title), intro: rich(x.intro), item: x.item || null, missing: ty(x.missing), delay: x.delay, cost: x.cost || 0, power: x.power || null,
+    candidates: x.candidates.map((c) => ({ id: c.id, name: ty(c.name), sub: ty(c.sub), result: rich(c.result), match: !!c.match, sets: c.sets || [] })) }),
+  ar: (a) => ({ id: a.id, act: a.act || 1, title: ty(a.title), intro: rich(a.intro), at: ty(a.at), atShort: ty(a.atShort), w: a.w, h: a.h, vw: a.vw, fov: a.fov || 120,
+    now: illustration(a.now.ill, a.now.params || {}), then: illustration(a.then.ill, a.then.params || {}),
+    hot: a.hot.map((h) => ({ id: h.id, x: h.x, y: h.y, r: h.r || 60, label: ty(h.label), text: rich(h.text), sets: h.sets || [], item: h.item || null, key: !!h.key })) }),
+  plan3d: (p) => ({ id: p.id || 'plan', act: p.act || 1, title: ty(p.title), intro: rich(p.intro), w: p.w, h: p.h, floors: p.floors.map((f) => ({ ...f, name: ty(f.name) })),
+    rooms: p.rooms.map((r) => ({ ...r, name: ty(r.name), short: ty(r.short) })), doors: p.doors.map((d) => ({ ...d, label: ty(d.label), short: ty(d.short), note: ty(d.note) })), cams: p.cams || [],
+    people: p.people.map((x) => ({ ...x, name: ty(x.name) })), finds: (p.finds || []).map((f) => ({ ...f, label: ty(f.label), text: rich(f.text) })) }),
+  chief: (c) => ({ id: c.id, act: c.act || 1, title: ty(c.title), from: c.from, fromName: ty(c.fromName), num: c.num, intro: lines(c.intro), outro: lines(c.outro),
+    questions: c.questions.map((q) => ({ q: rich(q.q), opts: q.opts.map((o) => ({ t: rich(o.t), ok: !!o.ok, reply: lines(o.reply), sets: o.sets || [], min: o.min || 0, pts: o.pts || 0, gain: o.gain || 0, fx: ty(o.fx) })) })) }),
+  walk: (w) => ({ id: w.id || 'walk', act: w.act || 1, title: ty(w.title), intro: rich(w.intro), cast: w.cast, places: w.places.map((p) => ({ id: p.id, name: ty(p.name) })), travel: w.travel, start: w.start, end: w.end, scale: w.scale || 3, starts: w.starts,
+    tests: w.tests.map((t) => ({ ...t, title: ty(t.title), okText: ty(t.okText), koText: ty(t.koText) })) }),
+  crack: (k) => ({ id: k.id, act: k.act || 1, suspect: k.suspect, title: ty(k.title), intro: rich(k.intro), sets: k.sets || [], bonus: k.bonus || 0, missPts: k.missPts || 0, missMin: k.missMin || 0,
+    deck: k.deck.map(([id, label]) => [id, ty(label)]), early: lines(k.early), late: lines(k.late), confession: lines(k.confession),
+    steps: k.steps.map((st) => ({ pre: st.pre, pre_t: rich(st.pre_t), lie: rich(st.lie), window: st.window, proof: st.proof, bad: lines(st.bad) })) }),
   confront: (c) => ({ id: c.id, act: c.act || 1, a: c.a, b: c.b, title: ty(c.title), intro: rich(c.intro), outro: rich(c.outro), tooEarly: c.tooEarly,
     rounds: c.rounds.map((r) => ({ a: rich(r.a), b: rich(r.b), opts: r.opts.map((o) => ({ t: rich(o.t), ok: !!o.ok, requires: o.requires || null, sets: o.sets || [], reply: (o.reply || []).map((x) => ({ sp: x.sp, t: rich(x.t), contra: !!x.contra })) })) })) })
 };
@@ -161,7 +176,7 @@ function build() {
   const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const data = {
     release: PKG.version,
-    version: sha256(JSON.stringify(C) + JSON.stringify(EXT) + EP.slug + ['app.js', 'features.js', 'features-plus.js', 'net.js', 'app.css', 'index.html', 'sw.js', 'fonts.css'].map((f) => fs.readFileSync(path.join(ROOT, 'src/app', f), 'utf8')).join('') + fs.readFileSync(path.join(ROOT, 'src/render/docs.css'), 'utf8')).slice(0, 10),
+    version: sha256(JSON.stringify(C) + JSON.stringify(EXT) + EP.slug + ['app.js', 'features.js', 'features-plus.js', 'features-five.js', 'net.js', 'app.css', 'index.html', 'sw.js', 'fonts.css'].map((f) => fs.readFileSync(path.join(ROOT, 'src/app', f), 'utf8')).join('') + fs.readFileSync(path.join(ROOT, 'src/render/docs.css'), 'utf8')).slice(0, 10),
     kdfIter: KDF_ITER,
     salt: SALT,
     meta: C.meta.title && { title: C.meta.title, subtitle: C.meta.subtitle, tagline: C.meta.tagline, setting: C.meta.setting, playerRole: C.meta.playerRole, disclaimer: C.meta.disclaimer, players: C.meta.players, duration: C.meta.duration },
@@ -184,7 +199,7 @@ function build() {
     ui: C.ui || null,
     episodes: EPISODES.map((e) => ({ num: e.num, title: e.title, subtitle: e.subtitle, storage: e.storage || null, current: e.num === EP.num, href: (EP.slug ? '../' : './') + (e.slug ? e.slug + '/' : '') })),
     accusation: { intro: rich(C.accusation.intro), questions: accQ.map((q) => ({ id: q.id, text: q.text, points: q.points, choices: q.choices, hash: accHash(SALT, q.id, q.answer) })) },
-    screens: { TABLETTE: '#/tablet', MAIL: '#/mail', TABLEAU: '#/board', ACC: '#/accuse', AUD: '#/audio', VID: '#/video', REG: '#/rules', EQUIPE: '#/team', SCAN: '#/scan', ENV2: '#/z/acte2', ENV3: '#/z/acte3', GO: '#/', ...(EXT ? { TEL: '#/phone', CARTE: '#/map', FRISE: '#/frise', CARNET: '#/carnet', LABO: '#/items', ROLE: '#/role', JT2: '#/news/2', JT3: '#/news/3' } : {}), ...(UI.deviceCode ? { [UI.deviceCode]: '#/tablet' } : {}) }
+    screens: { TABLETTE: '#/tablet', MAIL: '#/mail', TABLEAU: '#/board', ACC: '#/accuse', AUD: '#/audio', VID: '#/video', REG: '#/rules', EQUIPE: '#/team', SCAN: '#/scan', ENV2: '#/z/acte2', ENV3: '#/z/acte3', GO: '#/', ...(EXT ? { TEL: '#/phone', CARTE: '#/map', FRISE: '#/frise', CARNET: '#/carnet', LABO: '#/items', ROLE: '#/role', JT2: '#/news/2', JT3: '#/news/3', ADN: '#/dna', PLAN3D: '#/plan3d', MARCHE: '#/walk' } : {}), ...(UI.deviceCode ? { [UI.deviceCode]: '#/tablet' } : {}) }
   };
   // Les réponses en clair ne doivent jamais apparaître dans le code public.
   const pub = JSON.stringify({ ...data, locked: undefined });
@@ -200,7 +215,7 @@ function build() {
   fs.writeFileSync(path.join(OUT, 'app.css'), css);
   const appJs = fs.readFileSync(path.join(ROOT, 'src/app/app.js'), 'utf8');
   if (!appJs.includes('/*@FEATURES@*/')) throw new Error('Marqueur /*@FEATURES@*/ absent de app.js');
-  fs.writeFileSync(path.join(OUT, 'app.js'), appJs.replace('/*@FEATURES@*/', () => fs.readFileSync(path.join(ROOT, 'src/app/features.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'src/app/features-plus.js'), 'utf8')));
+  fs.writeFileSync(path.join(OUT, 'app.js'), appJs.replace('/*@FEATURES@*/', () => fs.readFileSync(path.join(ROOT, 'src/app/features.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'src/app/features-plus.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'src/app/features-five.js'), 'utf8')));
   fs.copyFileSync(path.join(ROOT, 'src/app/net.js'), path.join(OUT, 'net.js'));
   // Bibliothèques QR (génération et lecture) regroupées en un seul fichier, servi hors ligne.
   esbuild.buildSync({ entryPoints: [path.join(ROOT, 'src/vendor/entry.js')], bundle: true, minify: true, format: 'iife', outfile: path.join(OUT, 'vendor.js'), logLevel: 'silent', legalComments: 'none' });

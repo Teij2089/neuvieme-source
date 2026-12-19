@@ -7,7 +7,8 @@ const C = JSON.parse(fs.readFileSync(new URL('../case.json', import.meta.url), '
 const L = (sp, t, contra) => ({ sp, t, ...(contra ? { contra: true } : {}) });
 const tl = (t) => { const x = C.timeline.find((e) => e.t === t); if (!x) throw new Error('Chronologie : ' + t); return x.what; };
 
-export default {
+import { RETRO5 } from './retro-five.mjs';
+const EXT = {
   voices: { ouaret: { name: 'Dr Samia Ouaret', pitch: 1.15, rate: 1 }, avocat: { name: 'Me Hugues Delmas', pitch: 0.75, rate: 1 }, vernhes: { name: 'C. Vernhes, procureure', pitch: 1.1, rate: 1 }, journaliste: { name: 'Thomas Ribière (Céraud TV)', pitch: 0.9, rate: 1.1 }, sys: {} },
   roles: {
     map: { 2: { A: ['terrain', 'interrogatoire'], B: ['scientifique', 'archives'] }, 3: { terrain: ['terrain', 'archives'], scientifique: ['scientifique'], interrogatoire: ['interrogatoire'] } },
@@ -196,3 +197,6 @@ export default {
     ]
   }
 };
+// Idées de l'épisode 5 (appel du parquet, aveu en direct) : voir episodes/retro-five.mjs.
+const R5 = RETRO5[1];
+export default { ...EXT, chief: R5.chief, crack: R5.crack, msgs: [...EXT.msgs, ...R5.msgs] };

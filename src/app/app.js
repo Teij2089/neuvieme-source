@@ -1420,6 +1420,12 @@
       case 'second': return views.second();
       case 'reco': return views.reco();
       case 'trial': return views.trial();
+      case 'dna': return views.dna();
+      case 'ar': return views.ar(arg);
+      case 'plan3d': return views.plan3d();
+      case 'chief': return views.chief(arg);
+      case 'walk': return views.walk();
+      case 'crack': return views.crack(arg);
       case 'settings': return views.settings();
       default: return views.home();
     }

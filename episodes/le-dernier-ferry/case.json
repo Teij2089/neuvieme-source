@@ -6860,6 +6860,32 @@
     "fromName": "Capitainerie de Port-Ennor",
     "num": "02 61 91 12 16",
     "text": "19 h 30 : le Roscanvel a appareillé pour Cork. Portez quand même votre accusation : la procureure peut faire intercepter le navire en mer (pénalité de 15 points)."
+   },
+   {
+    "id": "chief_call",
+    "act": 2,
+    "trig": {
+     "after": 6
+    },
+    "kind": "call",
+    "chief": "rapport",
+    "from": "procureure",
+    "fromName": "Solenn Le Goff, procureure",
+    "num": "02 61 91 30 00",
+    "text": "Solenn Le Goff, procureure appelle : un point d’étape, tout de suite. Décrochez."
+   },
+   {
+    "id": "crack_call",
+    "act": 3,
+    "trig": {
+     "after": 5
+    },
+    "kind": "video",
+    "crack": "bourhis",
+    "from": "procureure",
+    "fromName": "Salle d’audition (vidéo)",
+    "num": "02 61 91 30 00",
+    "text": "La procureure : le suspect est en salle d’audition, caméra allumée. Écoutez sa version, et interrompez-le avec la bonne pièce au bon moment."
    }
   ],
   "news": [
@@ -7730,6 +7756,256 @@
     "pitch": 0.9,
     "rate": 0.95
    }
-  }
+  },
+  "chief": [
+   {
+    "id": "rapport",
+    "act": 2,
+    "title": "Point d’étape avec le parquet",
+    "from": "procureure",
+    "fromName": "Solenn Le Goff, procureure",
+    "num": "02 61 91 30 00",
+    "intro": [
+     {
+      "sp": "procureure",
+      "t": "Le Goff. Les Affaires maritimes m’appellent toutes les heures. Trois questions, des réponses nettes."
+     }
+    ],
+    "outro": [
+     {
+      "sp": "procureure",
+      "t": "Bien. Je transmets. Continuez, et rappelez-moi quand vous aurez un nom."
+     }
+    ],
+    "questions": [
+     {
+      "q": "L’alarme de la chambre froide a sonné à 23 h 09. La porte a été ouverte quand ?",
+      "opts": [
+       {
+        "t": "À 23 h 06 : la température monte à 23 h 06, l’alarme part après 3 minutes de porte ouverte (A05).",
+        "ok": true,
+        "gain": 2,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Précis. Ça me va."
+         }
+        ]
+       },
+       {
+        "t": "À 23 h 09.",
+        "min": 10,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Vous êtes sûrs ? Je vais devoir tout reprendre devant le juge. Vous perdez du temps."
+         }
+        ]
+       },
+       {
+        "t": "On ne sait pas.",
+        "pts": 3,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Je ne peux pas aller voir un juge avec « on ne sait pas »."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "q": "Le peseur dit que la poignée a lâché quand elle a tiré dessus. Je le crois ?",
+      "opts": [
+       {
+        "t": "Non : les vis sont dévissées, filetages intacts, et aucune n’est dans la chambre : la poignée a été ôtée de l’extérieur (A01, A03).",
+        "ok": true,
+        "gain": 2,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Donc quelqu’un l’a enfermée. Je change la qualification."
+         }
+        ]
+       },
+       {
+        "t": "Oui : la poignée était vieille.",
+        "min": 10,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Vous êtes sûrs ? Je vais devoir tout reprendre devant le juge. Vous perdez du temps."
+         }
+        ]
+       },
+       {
+        "t": "Impossible à dire.",
+        "pts": 3,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Je ne peux pas aller voir un juge avec « on ne sait pas »."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "q": "Elle est morte de froid dans la chambre froide ?",
+      "opts": [
+       {
+        "t": "Non : elle était morte vers 22 h 15, bien avant l’ouverture de 23 h 06 (A05, A14).",
+        "ok": true,
+        "gain": 2,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Alors la chambre froide est une mise en scène. Noté."
+         }
+        ]
+       },
+       {
+        "t": "Oui : enfermée, elle a eu froid.",
+        "min": 10,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Vous êtes sûrs ? Je vais devoir tout reprendre devant le juge. Vous perdez du temps."
+         }
+        ]
+       },
+       {
+        "t": "Trop tôt pour le dire.",
+        "pts": 3,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Je ne peux pas aller voir un juge avec « on ne sait pas »."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "crack": [
+   {
+    "id": "bourhis",
+    "act": 3,
+    "suspect": "bourhis",
+    "title": "Interrogatoire filmé : Loïc Bourhis",
+    "bonus": 3,
+    "missPts": 1,
+    "missMin": 2,
+    "intro": "Salle d’audition, caméra allumée. Le suspect répète sa version. Il va mentir trois fois : interrompez-le pendant le mensonge, avec la pièce qui le contredit.",
+    "deck": [
+     [
+      "B07",
+      "Auditions des joueurs de belote et du patron du Bar des Marées"
+     ],
+     [
+      "B08",
+      "Feuille de match Nantes – Rennes"
+     ],
+     [
+      "C10",
+      "Duplicata de caisse du Bar des Marées"
+     ],
+     [
+      "C04",
+      "Audition de Cécile Bourhis"
+     ],
+     [
+      "A03",
+      "Planche photographique de la chambre froide"
+     ],
+     [
+      "B02",
+      "Mémoire interne de la balance n° 3"
+     ],
+     [
+      "B03",
+      "Tickets de pesée imprimés et facturés"
+     ]
+    ],
+    "early": [
+     {
+      "sp": "bourhis",
+      "t": "Laissez-moi finir, s’il vous plaît."
+     }
+    ],
+    "late": [
+     {
+      "sp": "narr",
+      "t": "Trop tard : il a déjà enchaîné. Faites-le reprendre."
+     }
+    ],
+    "steps": [
+     {
+      "pre": 4,
+      "window": 9,
+      "pre_t": "Ce soir-là, je jouais à la belote au café, comme tous les mardis.",
+      "lie": "Je n’ai pas quitté ma chaise de toute la soirée.",
+      "proof": [
+       "B07",
+       "B08",
+       "C10"
+      ],
+      "bad": [
+       {
+        "sp": "bourhis",
+        "t": "Demandez aux autres joueurs."
+       }
+      ]
+     },
+     {
+      "pre": 4,
+      "window": 9,
+      "pre_t": "Le bureau de la directrice, je n’y entre jamais.",
+      "lie": "Rien de moi ne peut s’y trouver.",
+      "proof": [
+       "C04"
+      ],
+      "bad": [
+       {
+        "sp": "bourhis",
+        "t": "Des fibres, il y en a partout sur le port."
+       }
+      ]
+     },
+     {
+      "pre": 4,
+      "window": 9,
+      "pre_t": "Les pesées, c’est la criée qui les fait, pas moi.",
+      "lie": "Mes lots ont toujours été pesés au juste poids.",
+      "proof": [
+       "B02",
+       "Mémoire interne de la balance n° 3"
+      ],
+      "bad": [
+       {
+        "sp": "bourhis",
+        "t": "Les balances se trompent."
+       }
+      ]
+     }
+    ],
+    "confession": [
+     {
+      "sp": "bourhis",
+      "t": "… Elle allait tout envoyer lundi aux Affaires maritimes. Les pesées, les douze pour cent."
+     },
+     {
+      "sp": "bourhis",
+      "t": "Je suis monté la voir dans son bureau. On s’est disputés. Je l’ai poussée, fort. Sa tête a heurté l’angle du coffre. Je n’ai pas appelé les secours."
+     },
+     {
+      "sp": "bourhis",
+      "t": "J’ai appelé Erwan à 22 h 21 et je suis retourné au bar. C’est lui qui l’a installée dans la chambre froide, pour faire croire à un accident."
+     }
+    ]
+   }
+  ]
  }
 }

@@ -246,6 +246,13 @@ function plusSolution() {
   if (S.length) out.push(`<h2>Deuxième corps : même coupable ou copieur ?</h2>${S.map((x) => `<h3>${esc(x.title)}</h3><table class="grid"><thead><tr><th></th><th>${esc(x.a)}</th><th>${esc(x.b)}</th></tr></thead><tbody>${x.rows.map((r) => `<tr><td><b>${esc(r.label)}</b></td><td class="small">${rich(r.a)}</td><td class="small">${rich(r.b)}</td></tr>`).join('')}</tbody></table>`).join('')}`);
   for (const R of Rc) { const pn = (id) => (R.places.find((x) => x.id === id) || {}).name || id; out.push(`<h2>${esc(R.title)} — la version juste</h2><table class="grid"><thead><tr><th>Personnage</th>${R.slots.map((sl) => `<th>${esc(sl.replace(':', ' h '))}</th>`).join('')}</tr></thead><tbody>${R.cast.map((c) => `<tr><td><b>${esc(c.name)}</b></td>${R.slots.map((sl) => `<td class="small">${esc(pn(((R.cells[c.id] || {})[sl] || {}).truth))}</td>`).join('')}</tr>`).join('')}</tbody></table>`); }
   if (T) out.push(`<h2>${esc(T.title)} — les bonnes réponses</h2><p class="small">${esc(T.lawyer)}</p><ol>${T.rounds.map((r) => `<li><i>${rich(r.objection)}</i><br>${rich(r.opts.find((o) => o.ok).t)}</li>`).join('')}</ol>`);
+  const Dn = (X.dna || [])[0]; const Ar = X.ar || []; const P3 = (X.plan3d || [])[0]; const Ch = X.chief || []; const Wk = (X.walk || [])[0]; const Kr = X.crack || [];
+  if (Dn) out.push(`<h2>${esc(Dn.title)}</h2><p>Un seul test (acte ${romans[(Dn.act || 1) - 1]}, résultat en ${Dn.delay} min). Bon choix : <b>${esc((Dn.candidates.find((c) => c.match) || {}).name || '')}</b>.</p>`);
+  for (const A of Ar) out.push(`<h2>${esc(A.title)} (réalité augmentée)</h2><ul>${A.hot.map((h) => `<li><b>${esc(h.label)}</b>${h.key ? ' (essentiel)' : ''} — ${rich(h.text || '')}</li>`).join('')}</ul>`);
+  if (P3) out.push(`<h2>${esc(P3.title)}</h2><ul>${(P3.finds || []).map((f) => `<li><b>${esc(f.label)}</b> — ${rich(f.text || '')}</li>`).join('')}</ul>`);
+  for (const C of Ch) out.push(`<h2>${esc(C.title)} — les bonnes réponses</h2><ol>${C.questions.map((q) => `<li><i>${rich(q.q)}</i><br>${rich(q.opts.find((o) => o.ok).t)}</li>`).join('')}</ol>`);
+  if (Wk) out.push(`<h2>${esc(Wk.title)}</h2><ul>${Wk.tests.map((T) => `<li><b>${esc(T.title)}</b> — ${rich(T.goal === false ? T.koText : T.okText || '')}</li>`).join('')}</ul>`);
+  for (const K of Kr) out.push(`<h2>${esc(K.title)} — les bonnes interruptions</h2><ol>${K.steps.map((st) => `<li><i>« ${rich(st.lie)} »</i><br>${[].concat(st.proof).map((pp) => esc((K.deck.find((d) => d[0] === pp) || [pp, pp])[1])).join(' ou ')}</li>`).join('')}</ol>`);
   return out.length ? page(`<h1>Les nouvelles mécaniques, réponses</h1>${out.join('')}`, 'sol-page') : '';
 }
 

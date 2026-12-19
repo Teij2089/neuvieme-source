@@ -1,6 +1,6 @@
 # La Neuvième Source
 
-Quatre enquêtes indépendantes, avec la même application. On choisit l'enquête sur l'écran d'accueil. Elles se jouent entièrement en ligne, sur les téléphones ; les PDF ne sont qu'une option papier.
+Cinq enquêtes indépendantes, avec la même application. On choisit l'enquête sur l'écran d'accueil. Elles se jouent entièrement en ligne, sur les téléphones ; les PDF ne sont qu'une option papier.
 
 | N° | Enquête | Adresse | Dossier à imprimer |
 |---|---|---|---|
@@ -8,8 +8,33 @@ Quatre enquêtes indépendantes, avec la même application. On choisit l'enquêt
 | 2 | **La Servante** — Une enquête au Théâtre de la Licorne | https://teij2089.github.io/neuvieme-source/la-servante/ | `print/la-servante/` |
 | 3 | **Le Dernier Ferry** — Une enquête à la criée de Port-Ennor | https://teij2089.github.io/neuvieme-source/le-dernier-ferry/ | `print/le-dernier-ferry/` |
 | 4 | **La Nuit des Automates** — Une enquête au musée Lacombe | https://teij2089.github.io/neuvieme-source/la-nuit-des-automates/ | `print/la-nuit-des-automates/` |
+| 5 | **Hors antenne** — Une enquête à Radio Valcroze | https://teij2089.github.io/neuvieme-source/hors-antenne/ | `print/hors-antenne/` |
 
 Chaque dossier `print/…` contient un fichier `A_LIRE_IMPRESSION.md` : réglages de l'imprimante et préparation de la boîte.
+
+## Enquête 5 — Hors antenne
+
+Valcroze, ville fictive, nuit du vendredi 20 novembre 2026. L'animateur vedette de Radio Valcroze est retrouvé mort aux archives de la station, alors que toute la ville l'a entendu à l'antenne jusqu'à 23 h 44. L'enquête se joue le samedi, de 14 h à la fin de la garde à vue, à 18 h. Même format : 1 à 4 joueurs, 3 h 30 à 4 h, 3 actes, 40 pièces, 11 énigmes, 7 suspects. Conception complète (elle donne la solution) : `episodes/hors-antenne/conception.md`.
+
+Elle reprend les mécaniques des enquêtes 3 et 4 et en ajoute 7 :
+
+20. **le test ADN express** : un seul test pour toute la partie. L'équipe choisit le profil à comparer ; le résultat arrive après 12 minutes réelles ;
+21. **la réalité augmentée** : on tourne le téléphone (ou on fait glisser la vue) dans les archives ; un curseur mêle la pièce d'aujourd'hui et la pièce au moment du crime, et on relève les détails de la nuit ;
+22. **le plan du bâtiment en 3D** : on fait tourner la station étage par étage, avec portes, badges, caméras et angles morts, et on demande si telle personne pouvait aller de tel endroit à tel autre, avec ou sans être filmée ;
+23. **l'appel du commissariat** : en plein acte II, la commissaire appelle et veut un rapport. Trois questions ; chaque réponse a une conséquence (points, minutes perdues ou gagnées, réquisition, libération d'un suspect) ;
+24. **la reconstitution avec les téléphones** : chaque joueur incarne un personnage sur son propre téléphone. L'horloge de la soirée tourne en accéléré et chaque trajet prend son vrai temps : on teste si un parcours tient ;
+25. **le suspect qui craque en direct** : interrogatoire filmé. Le suspect répète sa version ; il faut l'interrompre pendant le mensonge, au bon moment, avec la bonne preuve. Trois bonnes interruptions donnent l'aveu en vidéo ;
+26. **la fouille à la lampe torche** : le palier de secours est dans le noir ; le faisceau suit le doigt ou l'inclinaison du téléphone, et les indices n'apparaissent que dedans.
+
+### Ce que les enquêtes 1 à 4 reçoivent de ces idées
+
+Histoires, pièces, énigmes et solutions inchangées (`episodes/retro-five.mjs`) :
+
+- **l'appel du parquet** (acte II) : trois questions sur des faits déjà établis à l'acte I ;
+- **le suspect qui craque en direct** (acte III) : trois mensonges du coupable, réfutés par des pièces déjà au dossier ; l'aveu redit la solution ;
+- **la reconstitution avec les téléphones** : construite automatiquement à partir de la frise ou de la reconstitution jouée.
+
+Ne sont pas ajoutés, parce qu'ils apporteraient des preuves nouvelles : le test ADN, la réalité augmentée, le plan 3D et la lampe torche.
 
 ## Enquête 4 — La Nuit des Automates
 
@@ -151,6 +176,6 @@ BASE_URL=https://exemple/ node src/build/check-print.mjs   # décode et vérifie
 npm run serve                      # aperçu sur http://localhost:8080/
 ```
 
-Toutes les commandes du dossier `src/build/` choisissent l'enquête avec la variable `EPISODE` (`1` par défaut, `2` pour La Servante, `3` pour Le Dernier Ferry, `4` pour La Nuit des Automates). Les enquêtes sont listées dans `episodes.json`.
+Toutes les commandes du dossier `src/build/` choisissent l'enquête avec la variable `EPISODE` (`1` par défaut, `2` pour La Servante, `3` pour Le Dernier Ferry, `4` pour La Nuit des Automates, `5` pour Hors antenne). Les enquêtes sont listées dans `episodes.json`.
 
 `case.json` est la seule source de l'enquête 1. Pour l'enquête 2, les sources sont dans `episodes/la-servante/src/`, et `node episodes/la-servante/make-case.mjs` les assemble dans `episodes/la-servante/case.json`. Les enquêtes 3 et 4 suivent le même principe avec `episodes/le-dernier-ferry/make-case.mjs` et `episodes/la-nuit-des-automates/make-case.mjs`. Ses mécaniques nouvelles sont décrites dans `episodes/le-dernier-ferry/src/ext.mjs`. Celles des enquêtes 1 et 2 sont dans `episodes/neuvieme-source-ext.mjs` et `episodes/la-servante/ext.mjs` (champ `ext` de `episodes.json`). Le moteur commun est dans `src/app/features.js` et `src/app/features-plus.js` (autopsie, carnet codé, deuxième corps, reconstitution jouée, procès). L'application publiée se trouve dans `docs/` (GitHub Pages). Le contenu des actes II et III, de la tablette, de la messagerie et de l'épilogue y est chiffré en AES-GCM : on ne peut pas le lire avant d'avoir trouvé le code correspondant.

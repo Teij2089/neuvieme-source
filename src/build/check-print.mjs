@@ -20,7 +20,7 @@ const MM = 96 / 25.4;
 const errors = [];
 const err = (m) => { errors.push(m); console.error('✗ ' + m); };
 
-const screens = new Set(['', 'tablet', 'mail', 'board', 'team', 'audio', 'video', 'accuse', 'scan', 'role', 'phone', 'map', 'items', 'frise', 'carnet', 'news', 'rules', 'reco', 'second']);
+const screens = new Set(['', 'tablet', 'mail', 'board', 'team', 'audio', 'video', 'accuse', 'scan', 'role', 'phone', 'map', 'items', 'frise', 'carnet', 'news', 'rules', 'reco', 'second', 'dna', 'plan3d', 'walk', 'ar', 'chief', 'crack']);
 function routeOk(url) {
   if (!url.startsWith(BASE)) return false;
   const h = url.slice(BASE.length);
