@@ -13,7 +13,7 @@
     const n = fr.places.length; const places = fr.places.map((p, i) => ({ ...p, x: 500 + Math.round(380 * Math.cos((i / n) * 2 * Math.PI - Math.PI / 2)), y: 320 + Math.round(250 * Math.sin((i / n) * 2 * Math.PI - Math.PI / 2)) }));
     return { id: 'frise', act: fr.act, title: 'Reconstitution de la soirée', intro: fr.intro, cast: fr.people, slots: fr.slots, places, travel: fr.travel, cells: fr.cells, fromFrise: true, w: 1000, h: 640 };
   }
-  function plusInit(g) { Object.assign(g, { exams: {}, decode: {}, rcast: {}, reco: {}, trial: null }); }
+  function plusInit(g) { Object.assign(g, { exams: {}, decode: {}, rcast: {}, reco: {}, trial: null }); fiveInit(g); }
   function foldPlus(g, e, name, feed) {
     const d = e.d || {};
     switch (e.k) {
@@ -55,7 +55,7 @@
         else s.miss++;
         break;
       }
-      default: break;
+      default: foldFive(g, e, name, feed); break;
     }
   }
 
@@ -184,18 +184,18 @@
     for (const C of X('cipher').filter((c) => (c.act || 1) <= G.act && (!c.item || G.items[c.item]))) { const d = Object.values(G.decode[C.id] || {}).filter((x) => x.ready <= Date.now()).length; out.push(li('#/cipher/' + C.id, '🔐', esc(C.title), `${d}/${C.pages.length} page(s) déchiffrée(s)`)); }
     const S = secondData(); if (S && (S.act || 1) <= G.act) out.push(li('#/second', '⚠', esc(S.title), 'Même coupable, copieur ou accident ?', S.puzzle && !G.solved[S.puzzle] ? 'à trancher' : ''));
     const R = recoData(); if (R && (R.act || 1) <= G.act) out.push(li('#/reco', '🎭', esc(R.title || 'Reconstitution jouée'), 'Qui joue qui ? Rejouer la scène et repérer l’impossible'));
-    return out.join('');
+    return out.join('') + fiveHub();
   }
   function plusDrawer() {
     const e = []; const R = recoData(); if (R && (R.act || 1) <= G.act) e.push(['#/reco', '🎭', 'Reconstitution jouée']);
     const S = secondData(); if (S && (S.act || 1) <= G.act) e.push(['#/second', '⚠', S.title]);
-    return e;
+    return [...e, ...fiveDrawer()];
   }
   function plusScore() {
     const parts = []; const T = L.epi && L.epi.trial;
     if (T && G.trial && G.trial.done && T.bonus) parts.push(['Procès éclair', G.trial.first * T.bonus]);
     const R = recoData(); const B = XD.bonus || {}; if (R && !R.fromFrise && B.reco && recoReport(R).truth) parts.push(['Reconstitution jouée juste', B.reco]);
-    return parts;
+    return [...parts, ...fiveScore()];
   }
   function plusErrors(add) {
     const T = L.epi && L.epi.trial;
@@ -203,4 +203,5 @@
     for (const A of X('autopsy')) { const miss = A.zones.filter((z) => z.key && !(G.exams[A.id] || {})[z.id]); if (miss.length) add('autopsy:' + A.id, 'bad', `Jamais examiné pendant l’autopsie : ${miss.map((z) => z.label).join(', ')}.`); }
     for (const C of X('cipher')) { const left = C.pages.filter((p) => !(G.decode[C.id] || {})[p.id]); if (left.length) add('cipher:' + C.id, 'bad', `Pages du carnet jamais déchiffrées : ${left.map((p) => p.title).join(', ')}.`); }
     const R = recoData(); if (R && !R.fromFrise) for (const c of R.cast) for (const sl of R.slots) { const v = (G.reco[c.id] || {})[sl]; const tr = ((R.cells[c.id] || {})[sl] || {}).truth; if (v && tr && v !== tr) add(`reco:${c.id}:${sl}`, 'bad', `Votre reconstitution plaçait ${c.name} à « ${(R.places.find((p) => p.id === v) || {}).name || v} » à ${sl}.`); }
+      fiveErrors(add);
   }
