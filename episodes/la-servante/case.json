@@ -5020,12 +5020,12 @@
    },
    {
     "id": "complice",
-    "text": "Qui l’a aidé ensuite à maquiller le crime ?",
+    "text": "Qui a aidé {qui} ensuite à maquiller le crime ?",
     "points": 15,
     "choices": [
      [
       "aucun",
-      "Personne : il a agi seul"
+      "Personne : {qui} a agi seul"
      ],
      [
       "duroc",

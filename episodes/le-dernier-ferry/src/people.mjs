@@ -132,7 +132,7 @@ export const accusation = {
   intro: 'Samedi soir. Au terminal ferry, la procureure Solenn Le Goff attend votre conclusion, téléphone en main, prête à faire arrêter quelqu’un sur la passerelle. Une seule accusation, présentée d’une seule voix par toute l’équipe.',
   questions: [
     { id: 'qui', text: 'Qui a tué Armelle Quéré ?', points: 30, choices: SUS, answer: 'bourhis' },
-    { id: 'complice', text: 'Qui l’a aidé ensuite à maquiller le crime ?', points: 15, choices: [['aucun', 'Personne : il a agi seul'], ...SUS.filter(([id]) => id !== 'bourhis')], answer: 'ledu' },
+    { id: 'complice', text: 'Qui a aidé {qui} ensuite à maquiller le crime ?', points: 15, choices: [['aucun', 'Personne : {qui} a agi seul'], ...SUS.filter(([id]) => id !== 'bourhis')], answer: 'ledu' },
     { id: 'comment', text: 'Comment est-elle morte ?', points: 10, choices: [['froid', 'D’hypothermie, enfermée dans la chambre froide'], ['etagere', 'En tombant contre l’étagère de la chambre froide'], ['angle', 'Poussée violemment : sa tempe a heurté l’angle du coffre-fort'], ['frappe', 'Frappée à la tête avec une barre de fer'], ['malaise', 'D’un malaise cardiaque']], answer: 'angle' },
     { id: 'ou', text: 'Où ?', points: 10, choices: [['cf2', 'Dans la chambre froide n° 2'], ['bureau', 'Dans son bureau, au 1er étage de la criée'], ['quai', 'Sur le quai des Chalutiers'], ['ecume', 'À la sortie de L’Écume'], ['montecharge', 'Dans le monte-charge']], answer: 'bureau' },
     { id: 'quand', text: 'À quelle heure ?', points: 10, choices: [['t2103', '21 h 03'], ['t2214', '22 h 14'], ['t2306', '23 h 06'], ['t2309', '23 h 09'], ['t0300', 'vers 3 h']], answer: 't2214' },

@@ -32,12 +32,19 @@ const EXT_OUT = {
   items: (i) => ({ id: i.id, act: i.act || 1, name: ty(i.name), desc: rich(i.desc), svg: ill(i), sample: i.sample || null, where: ty(i.where) }),
   lab: (l) => ({ item: l.item, act: l.act || 1, delay: l.delay, title: ty(l.title), result: rich(l.result), sets: l.sets || [] }),
   contacts: (c) => ({ id: c.id, act: c.act || 1, num: c.num, name: ty(c.name), scripts: c.scripts.map((x) => ({ when: x.when, lines: lines(x.lines), ...variants(x), sets: x.sets || [], cost: x.cost || 0, item: x.item || null })) }),
-  msgs: (m) => ({ id: m.id, act: m.act || 1, trig: m.trig || {}, when: m.when, to: m.to || null, kind: m.kind, from: m.from, fromName: ty(m.fromName), num: m.num, lines: lines(m.lines), text: m.text != null ? rich(m.text) : undefined, ...variants(m) }),
+  msgs: (m) => ({ id: m.id, act: m.act || 1, trig: m.trig || {}, when: m.when, to: m.to || null, kind: m.kind, autopsy: m.autopsy || null, from: m.from, fromName: ty(m.fromName), num: m.num, lines: lines(m.lines), text: m.text != null ? rich(m.text) : undefined, ...variants(m) }),
   news: (n) => {
     const answer = n.claims.map((c, i) => (c.false ? i + 1 : 0)).filter(Boolean).join(',') || '0';
     return { act: n.act, channel: ty(n.channel), anchor: ty(n.anchor), title: ty(n.title), svg: ill(n), ticker: n.ticker.map(ty), lines: lines(n.lines),
       claims: n.claims.map((c) => ({ t: rich(c.t), why: rich(c.why), false: undefined })), hash: puzzleHash(SALT, 'news' + n.act, answer), _reveal: n.claims.map((c) => !!c.false) };
   },
+  autopsy: (a) => ({ id: a.id, act: a.act || 1, title: ty(a.title), docName: ty(a.docName), from: ty(a.from), power: a.power || null, when: a.when, limit: a.limit || 0, extraCost: a.extraCost || 0, extraPts: a.extraPts || 0, svg: ill(a), w: a.w, h: a.h, intro: lines(a.intro),
+    zones: a.zones.map((z) => ({ id: z.id, x: z.x, y: z.y, label: ty(z.label), lines: lines(z.lines), sets: z.sets || [], item: z.item || null, key: !!z.key })) }),
+  cipher: (c) => ({ id: c.id, act: c.act || 1, title: ty(c.title), intro: rich(c.intro), item: c.item || null, key: c.key || null, keyHint: rich(c.keyHint || ''), missing: ty(c.missing), delay: c.delay ?? 2, cost: c.cost || 0,
+    pages: c.pages.map((p) => ({ id: p.id, title: ty(p.title), cipher: p.cipher, plain: rich(p.plain), sets: p.sets || [], delay: p.delay, cost: p.cost })) }),
+  second: (x) => ({ id: x.id || 'second', act: x.act || 1, title: ty(x.title), intro: rich(x.intro), a: ty(x.a), b: ty(x.b), question: rich(x.question), puzzle: x.puzzle || null, rows: x.rows.map((r) => ({ label: ty(r.label), a: rich(r.a), b: rich(r.b), hint: ty(r.hint), flag: r.flag || null, act: r.act || 0 })) }),
+  reco: (r) => ({ id: r.id || 'reco', act: r.act || 1, title: ty(r.title), intro: rich(r.intro), cast: r.cast, slots: r.slots, goal: r.goal || null, places: r.places.map((p) => ({ ...p, name: ty(p.name) })), travel: r.travel, w: r.w || 1000, h: r.h || 640, svg: ill(r),
+    cells: Object.fromEntries(Object.entries(r.cells).map(([k, row]) => [k, Object.fromEntries(Object.entries(row).map(([sl, c]) => [sl, { truth: c.truth, proof: [].concat(c.proof || []).map((x) => ({ ...x, text: rich(x.text) })) }]))])) }),
   confront: (c) => ({ id: c.id, act: c.act || 1, a: c.a, b: c.b, title: ty(c.title), intro: rich(c.intro), outro: rich(c.outro), tooEarly: c.tooEarly,
     rounds: c.rounds.map((r) => ({ a: rich(r.a), b: rich(r.b), opts: r.opts.map((o) => ({ t: rich(o.t), ok: !!o.ok, requires: o.requires || null, sets: o.sets || [], reply: (o.reply || []).map((x) => ({ sp: x.sp, t: rich(x.t), contra: !!x.contra })) })) })) })
 };
@@ -142,13 +149,19 @@ function build() {
     epilogue: C.solution.epilogue.map(rich),
     answers: Object.fromEntries(accQ.map((q) => [q.id, q.answer]))
   };
+  if (EXT && EXT.trial) {
+    const T = EXT.trial;
+    epi.trial = { title: ty(T.title), lawyer: ty(T.lawyer), intro: rich(T.intro), outro: rich(T.outro), bonus: T.bonus || 0, rounds: T.rounds.map((r) => ({ objection: rich(r.objection), opts: r.opts.map((o) => ({ t: rich(o.t), ok: !!o.ok, reply: (o.reply || []).map((x) => ({ sp: x.sp || null, t: rich(x.t), ok: !!o.ok })) })) })) };
+  }
   if (EXT && EXT.replay) {
     const R = EXT.replay;
     epi.replay = { title: ty(R.title), credits: rich(R.credits || ''), witnesses: (R.witnesses || []).map((w) => ({ ...w })), frames: R.frames.map((f) => ({ t: f.t, narr: rich(f.narr), svg: ill(f), tags: f.tags || [] })) };
   }
 
+  const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const data = {
-    version: sha256(JSON.stringify(C) + JSON.stringify(EXT) + EP.slug + ['app.js', 'features.js', 'net.js', 'app.css', 'index.html', 'sw.js', 'fonts.css'].map((f) => fs.readFileSync(path.join(ROOT, 'src/app', f), 'utf8')).join('') + fs.readFileSync(path.join(ROOT, 'src/render/docs.css'), 'utf8')).slice(0, 10),
+    release: PKG.version,
+    version: sha256(JSON.stringify(C) + JSON.stringify(EXT) + EP.slug + ['app.js', 'features.js', 'features-plus.js', 'net.js', 'app.css', 'index.html', 'sw.js', 'fonts.css'].map((f) => fs.readFileSync(path.join(ROOT, 'src/app', f), 'utf8')).join('') + fs.readFileSync(path.join(ROOT, 'src/render/docs.css'), 'utf8')).slice(0, 10),
     kdfIter: KDF_ITER,
     salt: SALT,
     meta: C.meta.title && { title: C.meta.title, subtitle: C.meta.subtitle, tagline: C.meta.tagline, setting: C.meta.setting, playerRole: C.meta.playerRole, disclaimer: C.meta.disclaimer, players: C.meta.players, duration: C.meta.duration },
@@ -187,7 +200,7 @@ function build() {
   fs.writeFileSync(path.join(OUT, 'app.css'), css);
   const appJs = fs.readFileSync(path.join(ROOT, 'src/app/app.js'), 'utf8');
   if (!appJs.includes('/*@FEATURES@*/')) throw new Error('Marqueur /*@FEATURES@*/ absent de app.js');
-  fs.writeFileSync(path.join(OUT, 'app.js'), appJs.replace('/*@FEATURES@*/', () => fs.readFileSync(path.join(ROOT, 'src/app/features.js'), 'utf8')));
+  fs.writeFileSync(path.join(OUT, 'app.js'), appJs.replace('/*@FEATURES@*/', () => fs.readFileSync(path.join(ROOT, 'src/app/features.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'src/app/features-plus.js'), 'utf8')));
   fs.copyFileSync(path.join(ROOT, 'src/app/net.js'), path.join(OUT, 'net.js'));
   // Bibliothèques QR (génération et lecture) regroupées en un seul fichier, servi hors ligne.
   esbuild.buildSync({ entryPoints: [path.join(ROOT, 'src/vendor/entry.js')], bundle: true, minify: true, format: 'iife', outfile: path.join(OUT, 'vendor.js'), logLevel: 'silent', legalComments: 'none' });
@@ -204,10 +217,12 @@ function build() {
     icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }, { src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
   }, null, 2));
   fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
+  // Fichier interrogé par les téléphones pour savoir si une nouvelle version est en ligne (jamais mis en cache).
+  fs.writeFileSync(path.join(OUT, 'version.json'), JSON.stringify({ version: data.version, release: data.release }));
 
   // Service worker : tout est mis en cache pour un fonctionnement hors ligne.
   const files = [];
-  const walk = (d, rel = '') => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); const r = rel + f; if (!rel && OTHER.includes(f)) continue; if (fs.statSync(p).isDirectory()) walk(p, r + '/'); else if (!f.startsWith('.') && f !== 'sw.js') files.push(r); } };
+  const walk = (d, rel = '') => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); const r = rel + f; if (!rel && OTHER.includes(f)) continue; if (fs.statSync(p).isDirectory()) walk(p, r + '/'); else if (!f.startsWith('.') && f !== 'sw.js' && f !== 'version.json') files.push(r); } };
   walk(OUT);
   const sw = fs.readFileSync(path.join(ROOT, 'src/app/sw.js'), 'utf8').replace('__VERSION__', data.version).replace('__FILES__', JSON.stringify(['./', ...files])).replace('__SKIP__', JSON.stringify(OTHER)).replace('__NAME__', EP.slug || 'neuvieme-source');
   fs.writeFileSync(path.join(OUT, 'sw.js'), sw);

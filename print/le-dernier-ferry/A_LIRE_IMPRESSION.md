@@ -9,9 +9,9 @@ Adresse de l’application : https://teij2089.github.io/neuvieme-source/le-derni
 - **02_Enveloppe_2_Acte_II.pdf** — 15 page(s)
 - **03_Enveloppe_3_Acte_III.pdf** — 15 page(s)
 - **04_Materiel_a_decouper.pdf** — 6 page(s)
-- **05_Livret_de_solution_NE_PAS_OUVRIR.pdf** — 16 page(s) (à garder fermé jusqu’à la fin)
+- **05_Livret_de_solution_NE_PAS_OUVRIR.pdf** — 17 page(s) (à garder fermé jusqu’à la fin)
 
-Sans le livret de solution : 57 pages. Avec : 73 pages.
+Sans le livret de solution : 57 pages. Avec : 74 pages.
 
 ## Réglages de l’imprimante
 

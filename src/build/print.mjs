@@ -121,7 +121,7 @@ async function rulesBooklet() {
       <div><h3>Énigmes et indices</h3><p>${C.puzzles.length} énigmes de types variés : ${PR.kinds} Chacune a une réponse unique et vérifiable. Trois indices sont disponibles, de plus en plus précis et coûteux, partagés par l’équipe :</p>
       <table class="grid"><thead><tr><th>Indice</th><th>Solo</th><th>2 j.</th><th>3 j.</th><th>4 j.</th></tr></thead><tbody>
       ${C.hintCosts.levels.map((v, i) => `<tr><td>${i + 1}</td><td>${i === 0 ? 'gratuit' : '−' + Math.round(v * fct[1])}</td><td>−${Math.round(v * fct[2])}</td><td>−${Math.round(v * fct[3])}</td><td>−${v}</td></tr>`).join('')}</tbody></table>
-      <h3>Accusation et score</h3><p>À l’acte III, ouvrez « Accusation finale » (code <b>ACC</b>). Chaque joueur y coche ses propositions, visibles par tous, avec les points d’accord et de désaccord. Quand l’équipe est d’accord, l’un de vous porte l’accusation au nom de tous : ${C.accusation.questions.map((q) => `${esc(q.text.replace(/ \?$/, '').toLowerCase())} (${q.points})`).join(', ')}. Indices et accusations rejetées (−${C.hintCosts.wrongAccusationPenalty} chacune) sont déduits, pour un score de 0 à 100. Désignez le bon coupable et l’épilogue s’affiche sur tous les téléphones.</p>
+      <h3>Accusation et score</h3><p>À l’acte III, ouvrez « Accusation finale » (code <b>ACC</b>). Chaque joueur y coche ses propositions, visibles par tous, avec les points d’accord et de désaccord. Quand l’équipe est d’accord, l’un de vous porte l’accusation au nom de tous : ${C.accusation.questions.map((q) => `${esc(q.text.replace(/\{qui\}/g, 'le coupable').replace(/ \?$/, '').toLowerCase())} (${q.points})`).join(', ')}. Indices et accusations rejetées (−${C.hintCosts.wrongAccusationPenalty} chacune) sont déduits, pour un score de 0 à 100. Désignez le bon coupable et l’épilogue s’affiche sur tous les téléphones.</p>
       <p>Si vous abandonnez, le <b>code vérité</b> imprimé en tête du livret de solution révèle l’épilogue.</p>
       <h3>Conseils d’enquêteur</h3><ul>${PR.tips.map((t) => `<li>${t}</li>`).join('')}</ul>
       <p class="small">${esc(C.meta.disclaimer)}</p></div>
@@ -152,11 +152,13 @@ async function materialBooklet() {
 async function solutionBooklet() {
   const S = C.solution; const name = (id) => C.suspects.find((s) => s.id === id).name;
   const A = C.accusation.questions;
+  const culprit = (A.find((q) => q.id === 'qui') || {}); const cName = ((culprit.choices || []).find((c) => c[0] === culprit.answer) || [, 'le coupable'])[1].split(' ')[0];
+  const accFillP = (t) => String(t).replace(/\{qui\}/g, cName);
   const p = [];
   p.push(page(`<div class="cover sol"><div class="cv-top">${esc(C.meta.title)} — ${esc(C.meta.subtitle)}</div><div class="cv-env">LIVRET DE SOLUTION</div><div class="cv-warn">NE PAS LIRE<br><small>avant d’avoir porté votre accusation</small></div>
     <div class="truth">Code vérité (révèle l’épilogue dans l’application) : <b>${esc(C.meta.truthCode)}</b></div></div>`, 'cover-page'));
   p.push(page(`<h1>La solution</h1><p class="lead">${rich(S.summary)}</p>
-    <table class="grid"><tbody>${A.map((q) => `<tr><th>${esc(q.text)}</th><td>${esc(q.choices.find((c) => c[0] === q.answer)[1])} <span class="small">(${q.points} pts)</span></td></tr>`).join('')}</tbody></table>
+    <table class="grid"><tbody>${A.map((q) => `<tr><th>${esc(accFillP(q.text))}</th><td>${esc(accFillP(q.choices.find((c) => c[0] === q.answer)[1]))} <span class="small">(${q.points} pts)</span></td></tr>`).join('')}</tbody></table>
     <h2>Comment</h2><p>${rich(S.how)}</p><h2>Pourquoi</h2><p>${rich(S.why)}</p><h2>Quand</h2><p>${rich(S.when)}</p><h2>La mise en scène</h2><p>${rich(S.staging)}</p><h2>Les retournements</h2><p>${rich(S.twist)}</p>
     <h2>La chaîne de preuves</h2><ol>${S.chain.map((c) => `<li>${rich(c)}</li>`).join('')}</ol>`, 'sol-page'));
   p.push(page(`<h1>Preuve de solution unique</h1><p>Chaque suspect autre que le coupable est écarté par au moins un élément précis et vérifiable :</p>
@@ -230,6 +232,23 @@ function contactsSheet() {
   return page(`<h1 class="mat-h">Répertoire du téléphone de service</h1><p class="small">Les numéros se découvrent dans les pièces et les messages. Répertoire complet, pour vérifier après la partie qu’aucun appel utile n’a été oublié.</p>
     <table class="grid"><tbody>${X.contacts.map((c) => `<tr><td><b>${esc(c.name)}</b></td><td class="nw">${esc(c.num)}</td><td class="small">${c.act > 1 ? `à partir de l’acte ${romans[c.act - 1]}` : ''}</td></tr>`).join('')}</tbody></table>`);
 }
+// Témoin qui s'en va (chrono) : texte propre à chaque épisode (ext.printWitness).
+function witnessHtml() {
+  const W = X.printWitness; if (!W) return '';
+  const ls = W.lines || ((X.map.places.find((x) => x.id === W.place) || {}).actions || [])[0]?.lines || [];
+  return `<h2>${esc(W.title)}</h2><p>${rich(W.text)}</p>${linesHtml(ls)}`;
+}
+// Autopsie vidéo, carnet codé, deuxième corps, reconstitution jouée, procès éclair.
+function plusSolution() {
+  const out = []; const A = X.autopsy || []; const Ci = X.cipher || []; const S = X.second || []; const Rc = X.reco || []; const T = X.trial;
+  if (A.length) out.push(`<h2>Autopsies en direct</h2>${A.map((a) => `<h3>${esc(a.title)} (acte ${romans[(a.act || 1) - 1]}, ${a.limit || 'tous les'} examens prévus)</h3><ul>${a.zones.map((z) => `<li><b>${esc(z.label)}</b>${z.key ? ' (essentiel)' : ''} — ${z.lines.map((l) => rich(l.t)).join(' ')}</li>`).join('')}</ul>`).join('')}`);
+  if (Ci.length) out.push(`<h2>Carnet codé</h2>${Ci.map((c) => `<h3>${esc(c.title)}</h3><p class="small">${rich(c.keyHint)}</p><table class="grid"><tbody>${c.pages.map((pg) => `<tr><td><b>${esc(pg.title)}</b><br><span class="small mono">${esc(pg.cipher)}</span></td><td>${rich(pg.plain)}</td></tr>`).join('')}</tbody></table>`).join('')}`);
+  if (S.length) out.push(`<h2>Deuxième corps : même coupable ou copieur ?</h2>${S.map((x) => `<h3>${esc(x.title)}</h3><table class="grid"><thead><tr><th></th><th>${esc(x.a)}</th><th>${esc(x.b)}</th></tr></thead><tbody>${x.rows.map((r) => `<tr><td><b>${esc(r.label)}</b></td><td class="small">${rich(r.a)}</td><td class="small">${rich(r.b)}</td></tr>`).join('')}</tbody></table>`).join('')}`);
+  for (const R of Rc) { const pn = (id) => (R.places.find((x) => x.id === id) || {}).name || id; out.push(`<h2>${esc(R.title)} — la version juste</h2><table class="grid"><thead><tr><th>Personnage</th>${R.slots.map((sl) => `<th>${esc(sl.replace(':', ' h '))}</th>`).join('')}</tr></thead><tbody>${R.cast.map((c) => `<tr><td><b>${esc(c.name)}</b></td>${R.slots.map((sl) => `<td class="small">${esc(pn(((R.cells[c.id] || {})[sl] || {}).truth))}</td>`).join('')}</tr>`).join('')}</tbody></table>`); }
+  if (T) out.push(`<h2>${esc(T.title)} — les bonnes réponses</h2><p class="small">${esc(T.lawyer)}</p><ol>${T.rounds.map((r) => `<li><i>${rich(r.objection)}</i><br>${rich(r.opts.find((o) => o.ok).t)}</li>`).join('')}</ol>`);
+  return out.length ? page(`<h1>Les nouvelles mécaniques, réponses</h1>${out.join('')}`, 'sol-page') : '';
+}
+
 async function extSolution() {
   const p = [];
   const F = X.frise; const pn = (id) => (F.places.find((x) => x.id === id) || {}).name || id;
@@ -237,10 +256,11 @@ async function extSolution() {
     <h2>Journaux télévisés : le vrai et le faux</h2>${X.news.map((n) => `<h3>Acte ${romans[n.act - 1]} — ${esc(n.title)}</h3><ol>${n.claims.map((c) => `<li><b>${c.false ? 'Faux' : 'Vrai'}</b> — ${rich(c.t)} <span class="small">${rich(c.why)}</span></li>`).join('')}</ol>`).join('')}`, 'sol-page'));
   p.push(page(`<h1>Lieux, scellés et labo</h1>${X.scenes.map((s) => `<h3>${esc(s.title)}${s.timed ? ' (perquisition minutée)' : ''}</h3><ul>${s.hot.map((h) => `<li><b>${esc(h.label)}</b> — ${rich(h.text)}${h.zoom >= 3 ? ' <span class="small">(visible seulement de très près)</span>' : ''}</li>`).join('')}</ul>`).join('')}
     <h2>Résultats du labo</h2><table class="grid"><tbody>${X.lab.map((l) => `<tr><td><b>${esc(l.title)}</b><br><span class="small">${l.delay} min</span></td><td>${rich(l.result)}</td></tr>`).join('')}</tbody></table>`, 'sol-page'));
-  p.push(page(`<h1>Témoins, rôles et confrontations</h1><h2>Le témoin du quai</h2><p>Tanguy Riou appareille 50 minutes après le début (chrono). Avant : appel au ${esc(X.contacts.find((c) => c.id === 'tanguy').num)} ou rencontre au quai. Après : seulement par VHF depuis la capitainerie, au prix de 15 minutes de chrono. Sans chrono, il reste joignable.</p>${linesHtml(X.map.places.find((x) => x.id === 'quai').actions[0].lines)}
+  p.push(page(`<h1>Témoins, rôles et confrontations</h1>${witnessHtml()}
     <h2>Les informations secrètes</h2><ul>${X.roles.list.map((r) => `<li><b>${esc(r.name)}</b> — ${rich(r.secret)}</li>`).join('')}</ul>
     <h2>Confrontations : les bonnes questions</h2>${X.confront.map((c) => `<h3>${esc(c.title)}</h3><ol>${c.rounds.map((r) => { const o = r.opts.find((x) => x.ok); return `<li>${rich(o.t)}</li>`; }).join('')}</ol>`).join('')}`, 'sol-page'));
   p.push(contactsSheet());
+  p.push(plusSolution());
   const R = X.replay;
   p.push(page(`<h1>${esc(R.title)} — le film, plan par plan</h1>${R.frames.map((f) => `<p><b>${esc(f.t)}.</b> ${rich(f.narr)}</p>`).join('')}<p class="small">${rich(R.credits)}</p>`, 'sol-page'));
   return p.join('');
