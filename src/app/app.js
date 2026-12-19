@@ -51,6 +51,7 @@
   const freshLocal = () => ({ signalDone: {}, chatRead: 0, fs: '', tts: 1 });
   let LOC = Object.assign(freshLocal(), read(K.loc, {}));
   const saveGame = () => write(K.game, GAME);
+  const VLABEL = `${D.release || ''} (${String(D.version).slice(0, 7)})`.trim();
   const saveLoc = () => write(K.loc, LOC);
 
   // ---------- Journal d'événements ----------
@@ -533,7 +534,7 @@
       ...(G.act ? extDrawer() : []),
       ['#/scan', '⌖', 'Scanner un QR code'], ['#/tablet', ICON_TABLET, D.locked.tablet ? UI.device : ''], ['#/mail', '✉', D.locked.mail ? UI.mail : ''], ['#/video', '◧', UI.video], ['#/audio', '◉', UI.audio],
       ['#/code', '⌨', 'Saisir un code de secours'], ['#/accuse', '⚖', 'Accusation finale'], ['#/rules', '?', 'Règles du jeu'], ['#/settings', '⚙', 'Partie et paramètres']
-    ].filter(([, , l]) => l).map(([h, i, l]) => `<a href="${h}"><span aria-hidden="true">${i}</span>${esc(l)}</a>`).join('');
+    ].filter(([, , l]) => l).map(([h, i, l]) => `<a href="${h}"><span aria-hidden="true">${i}</span>${esc(l)}</a>`).join('') + `<p class="small mut vers">Version ${esc(VLABEL)}</p>`;
   }
   $('#menuBtn').onclick = () => { const d = $('#drawer'); d.hidden = !d.hidden; $('#menuBtn').setAttribute('aria-expanded', String(!d.hidden)); if (!d.hidden) $('a', d).focus(); };
   $('#scanBtn').onclick = () => go('#/scan');
@@ -651,7 +652,9 @@
         : `<li><a class="item" href="${esc(e.href)}"><span class="tag">${esc(e.num)}</span><span class="grow"><b>${esc(e.title)}</b><span class="sub">${esc(e.subtitle)}</span></span><span aria-hidden="true">→</span></a></li>`).join('')}</ul>
         <p class="small mut">Chaque enquête garde sa propre partie sur ce téléphone : en changer ne perd rien.</p></div>` : ''}
       <p class="small mut" style="margin-top:2rem">${esc(D.meta.players)} · ${esc(D.meta.duration)}</p>
+      <p class="small mut vers">Version ${esc(VLABEL)} <button class="btn ghost" id="vcheck" type="button">Vérifier les mises à jour</button></p>
     </section>`);
+    $('#vcheck').onclick = () => checkUpdate(true);
   };
 
   views.setup = (step) => {
@@ -1253,6 +1256,13 @@
 
 
   // ---------- Accusation commune ----------
+  // « {qui} » dans une question ou une réponse : prénom du coupable choisi à la première ligne (sinon « le coupable »).
+  function accFill(txt, quiVal) {
+    if (!String(txt).includes('{qui}')) return txt;
+    const q = D.accusation.questions.find((x) => x.id === 'qui'); const c = q && q.choices.find((x) => x[0] === quiVal);
+    return String(txt).replace(/\{qui\}/g, c ? c[1].split(' ')[0] : 'le coupable');
+  }
+  function accRefill() { const c = $('#af input[name=qui]:checked'); $$('#af [data-tpl]').forEach((el) => { el.textContent = accFill(el.dataset.tpl, c && c.value); }); }
   views.accuse = () => {
     if (G.act < 3) return setView('<h1>Accusation finale</h1><div class="notmine"><p>La procureure n’acceptera une accusation qu’à l’acte III, quand tous les alibis auront été vérifiés.</p></div>', 'Accusation');
     if (G.final) return go('#/result');
@@ -1263,17 +1273,17 @@
     setView(`<h1>Accusation finale</h1><p>${A.intro}</p>
       ${multi ? '<p class="small mut">Chacun indique sa proposition ; elles s’affichent chez tous. Quand l’équipe est d’accord, l’un de vous porte l’accusation au nom de tous.</p>' : ''}
       <p class="small mut">Accusations rejetées : ${G.accusations.length} (−${D.hintCosts.wrongAccusationPenalty} pts chacune).</p>
-      <form id="af">${A.questions.map((q) => `<fieldset class="card opts"><legend><b>${esc(q.text)}</b> <span class="small mut">(${q.points} pts)</span> ${multi ? (agree(q.id) ? '<span class="pill ok">accord</span>' : '<span class="pill warn">à discuter</span>') : ''}</legend>${q.choices.map(([v, l]) => {
+      <form id="af">${A.questions.map((q) => `<fieldset class="card opts"><legend><b data-tpl="${esc(q.text)}">${esc(accFill(q.text, mine.qui))}</b> <span class="small mut">(${q.points} pts)</span> ${multi ? (agree(q.id) ? '<span class="pill ok">accord</span>' : '<span class="pill warn">à discuter</span>') : ''}</legend>${q.choices.map(([v, l]) => {
         const who = multi ? players.filter(([a]) => (G.votes[a] || {})[q.id] === v).map(([a, p]) => p.name) : [];
-        return `<label class="opt"><input type="radio" name="${q.id}" value="${v}" ${mine[q.id] === v ? 'checked' : ''}> <span>${esc(l)}${who.length ? ` <span class="votes">${who.map((w) => `<span class="pill">${esc(w)}</span>`).join(' ')}</span>` : ''}</span></label>`;
+        return `<label class="opt"><input type="radio" name="${q.id}" value="${v}" ${mine[q.id] === v ? 'checked' : ''}> <span><span data-tpl="${esc(l)}">${esc(accFill(l, mine.qui))}</span>${who.length ? ` <span class="votes">${who.map((w) => `<span class="pill">${esc(w)}</span>`).join(' ')}</span>` : ''}</span></label>`;
       }).join('')}</fieldset>`).join('')}
       <button class="btn primary block">Porter l’accusation au nom de l’équipe</button><p class="feedback" id="fb" role="alert"></p></form>`, 'Accusation');
-    $$('#af input[type=radio]').forEach((r) => r.onchange = () => { refresh.lock = true; emit('vote', { ans: { [r.name]: r.value } }); refresh.lock = false; });
+    $$('#af input[type=radio]').forEach((r) => r.onchange = () => { refresh.lock = true; emit('vote', { ans: { [r.name]: r.value } }); refresh.lock = false; if (r.name === 'qui') accRefill(); });
     $('#af').onsubmit = async (e) => {
       e.preventDefault();
       const ans = {}; for (const q of A.questions) { const c = $(`input[name=${q.id}]:checked`); if (!c) { $('#fb').textContent = 'Répondez à toutes les questions.'; $('#fb').className = 'feedback bad'; return; } ans[q.id] = c.value; }
       const dis = multi ? A.questions.filter((q) => players.some(([a]) => (G.votes[a] || {})[q.id] !== ans[q.id])) : [];
-      const detail = dis.length ? `<p class="feedback bad">Désaccord sur : ${dis.map((q) => esc(q.text)).join(' · ')}</p>` : '';
+      const detail = dis.length ? `<p class="feedback bad">Désaccord sur : ${dis.map((q) => esc(accFill(q.text, ans.qui))).join(' · ')}</p>` : '';
       if (!(await confirmDlg(multi ? 'Porter cette accusation au nom de toute l’équipe ?' : 'Confirmer cette accusation devant la procureure ?', 'Accuser', detail))) return;
       let pts = 0; const res = {};
       for (const q of A.questions) { res[q.id] = (await accHash(q.id, ans[q.id])) === q.hash; if (res[q.id]) pts += q.points; }
@@ -1297,7 +1307,7 @@
     if (!views.result.saved) { views.result.saved = true; memSave({ played: true, solved: true, wrong: [...new Set(G.accusations.map((x) => x.ans.qui))], score, at: F.t }); }
     setView(`<h1>Affaire résolue</h1><div class="score" aria-label="Score ${score} sur 100">${score}<span style="font-size:1.4rem">/100</span></div>
       <p class="mut" style="text-align:center">${F.pts} pts d’accusation · −${hintPenalty()} pts d’indices · −${G.accusations.length * D.hintCosts.wrongAccusationPenalty} pts d’erreurs · ${Math.floor(dur / 60)} h ${String(dur % 60).padStart(2, '0')}${xs.map(([l, v]) => ` · ${v > 0 ? '+' : '−'}${Math.abs(v)} pts ${esc(l.toLowerCase())}`).join('')}</p>
-      <div class="card"><ul>${A.questions.map((q) => `<li>${F.res[q.id] ? '✓' : '✗'} <b>${esc(q.text)}</b> ${esc(q.choices.find((c) => c[0] === E.answers[q.id])[1])}</li>`).join('')}</ul></div>
+      <div class="card"><ul>${A.questions.map((q) => `<li>${F.res[q.id] ? '✓' : '✗'} <b>${esc(accFill(q.text, E.answers.qui))}</b> ${esc(accFill(q.choices.find((c) => c[0] === E.answers[q.id])[1], E.answers.qui))}</li>`).join('')}</ul></div>
       ${E.replay ? '<a class="btn primary block" href="#/film" style="margin-top:1rem">▶ Voir la nuit rejouée (film)</a>' : ''}
       <a class="btn ${E.replay ? '' : 'primary'} block" href="#/epilogue" style="margin-top:1rem">Lire l’épilogue</a>`, 'Résultat');
   };
@@ -1339,7 +1349,8 @@
       <div class="card"><p>Partie : ${GAME.gid ? esc(GAME.gid) : '—'} · ${teamSize()} enquêteur(s)<br>Vous : ${esc(DEV.name || '—')} · ${esc(pl ? profLabel(pl.profile) : '—')}<br>Acte : ${G.act || '—'} · Énigmes résolues : ${Object.keys(G.solved).length} · Événements : ${GAME.log.length}</p><p class="small mut">La partie est sauvegardée sur cet appareil. Vous pouvez fermer l’application et reprendre plus tard, puis relier à nouveau les téléphones.</p></div>
       <div class="card"><label for="fs">Taille du texte</label><select id="fs">${[['16px', 'Normale'], ['18px', 'Grande'], ['20px', 'Très grande']].map(([v, l]) => `<option value="${v}" ${LOC.fs === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="card"><h3>Réinitialiser</h3><p>Efface la partie sur cet appareil (pas sur ceux des coéquipiers).</p><button class="btn danger" id="reset">Réinitialiser la partie</button></div>
-      <p class="small mut">Version ${esc(D.version)}</p>`, 'Paramètres');
+      <p class="small mut vers">Version ${esc(VLABEL)} <button class="btn ghost" id="vcheck" type="button">Vérifier les mises à jour</button></p>`, 'Paramètres');
+    $('#vcheck').onclick = () => checkUpdate(true);
     $('#fs').onchange = (e) => { LOC.fs = e.target.value; saveLoc(); applySettings(); };
     $('#reset').onclick = async () => { if (await confirmDlg('Réinitialiser la partie sur cet appareil ?', 'Réinitialiser')) { newGame(null); localStorage.removeItem(K.game); GAME = freshGame(); updateChrome(); go('#/'); toast('Partie réinitialisée.'); } };
   };
@@ -1410,6 +1421,38 @@
   window.addEventListener('hashchange', () => route());
 
   // Accès de test : état courant et liaisons.
+  // ---------- Mises à jour : une nouvelle version en ligne s'installe seule ----------
+  // La partie est enregistrée sur le téléphone à chaque événement : recharger ne perd rien.
+  async function checkUpdate(manual) {
+    if (location.protocol === 'file:') return;
+    let v = null;
+    try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) v = await r.json(); } catch { /* hors ligne */ }
+    if (!v || !v.version || v.offline) { if (manual) toast('Impossible de vérifier : pas de connexion. Votre version : ' + VLABEL); return; }
+    if (v.version === D.version) { if (manual) toast('Vous avez la dernière version : ' + VLABEL); return; }
+    showUpdate(v);
+  }
+  function showUpdate(v) {
+    let b = $('#updbar'); if (!b) { b = document.createElement('div'); b.id = 'updbar'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+    const lbl = `${v.release || ''} (${String(v.version).slice(0, 7)})`.trim();
+    b.innerHTML = `<span>Nouvelle version ${esc(lbl)} disponible. Votre partie est conservée.</span> <button class="btn primary" id="updgo">Mettre à jour</button>`;
+    b.hidden = false; $('#updgo').onclick = () => applyUpdate(v);
+    // Mise à jour automatique quand personne n'écrit ni ne lit une fenêtre (une seule tentative par version).
+    const key = 'ns-upd-' + v.version;
+    if (!sessionStorage.getItem(key)) {
+      clearTimeout(showUpdate.t);
+      const tryAuto = () => { const busy = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || ($('#dlg') && $('#dlg').open) || (window.speechSynthesis && speechSynthesis.speaking); if (busy) { showUpdate.t = setTimeout(tryAuto, 5000); return; } sessionStorage.setItem(key, '1'); applyUpdate(v); };
+      showUpdate.t = setTimeout(tryAuto, 8000);
+    }
+  }
+  async function applyUpdate() {
+    try { saveGame(); } catch { /* déjà enregistrée */ }
+    try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) { await reg.update(); if (reg.waiting) reg.waiting.postMessage('skipWaiting'); } } catch { /* */ }
+    location.reload();
+  }
+  setInterval(() => checkUpdate(false), 3 * 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(false); });
+  window.addEventListener('online', () => checkUpdate(false));
+
   window.NS_APP = { get G() { return G; }, get GAME() { return GAME; }, Net, Link, DEV, get L() { return L; }, X, hasFlag: (f, t) => hasFlag(G, f, t), storyMin: (t = Date.now()) => storyMin(G, t), chrono, messages, friseReport: () => friseReport(friseData()), extScore, memDetect, emit };
 
   (async () => {
@@ -1419,7 +1462,8 @@
     route();
     // Reprise après fermeture ou rechargement : la partie est relue depuis ce téléphone, puis les liaisons se rétablissent seules.
     if (GAME.gid && teamSize() > 1) { for (const a of Link.teammates()) Link.lostAt[a] = Date.now(); Link.tick(); updateNetBar(); }
-    if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+    setTimeout(() => checkUpdate(false), 1500);
     if ('speechSynthesis' in window) speechSynthesis.getVoices();
   })();
 })();

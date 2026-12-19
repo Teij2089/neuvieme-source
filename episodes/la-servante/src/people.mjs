@@ -144,7 +144,7 @@ export const accusation = {
   intro: 'Mardi 24 novembre, 9 h. Au palais de justice de Montverne, le procureur vous attend. Le dossier sera transmis au juge d’instruction ce matin. Une seule accusation, présentée d’une seule voix par toute l’équipe.',
   questions: [
     { id: 'qui', text: 'Qui a tué Bertrand Lescure ?', points: 30, choices: SUS, answer: 'arbogast' },
-    { id: 'complice', text: 'Qui l’a aidé ensuite à maquiller le crime ?', points: 15, choices: [['aucun', 'Personne : il a agi seul'], ...SUS.filter(([id]) => id !== 'arbogast')], answer: 'duroc' },
+    { id: 'complice', text: 'Qui a aidé {qui} ensuite à maquiller le crime ?', points: 15, choices: [['aucun', 'Personne : {qui} a agi seul'], ...SUS.filter(([id]) => id !== 'arbogast')], answer: 'duroc' },
     { id: 'comment', text: 'Comment Bertrand Lescure est-il mort ?', points: 10, choices: [['chute', 'Une chute accidentelle par la trappe 3'], ['pousse', 'Poussé dans la trappe 3'], ['gueuse', 'Frappé à la tête, par-derrière, avec une gueuse de fonte'], ['gril', 'Poussé du gril'], ['etrangle', 'Étranglé avec une sangle']], answer: 'gueuse' },
     { id: 'ou', text: 'Où a-t-il été tué ?', points: 10, choices: [['dessous', 'Dans le dessous de scène, sous la trappe 3'], ['plateau', 'Sur le plateau'], ['galerie', 'Sur la galerie de chargement, côté jardin'], ['gril', 'Au gril, près de la poutre de 1872'], ['regie', 'En régie'], ['bureau', 'Dans son bureau']], answer: 'galerie' },
     { id: 'quand', text: 'À quelle heure ?', points: 10, choices: [['t2305', '23 h 05'], ['t2324', '23 h 24'], ['t2341', '23 h 41'], ['t0029', '0 h 29'], ['t0135', '1 h 35'], ['t0150', '1 h 50']], answer: 't2341' },

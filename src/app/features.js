@@ -644,7 +644,7 @@
     const A = D.accusation; const all = [...G.accusations, ...(G.final ? [G.final] : [])];
     for (const q of A.questions) {
       const wrongs = [...new Set(all.filter((x) => x.ans && x.ans[q.id] && x.ans[q.id] !== E.answers[q.id]).map((x) => x.ans[q.id]))];
-      for (const w of wrongs) add('acc:' + q.id, 'bad', `Votre équipe avait répondu : « ${(q.choices.find((c) => c[0] === w) || [, w])[1]} ».`);
+      for (const w of wrongs) { const by = all.find((x) => x.ans && x.ans[q.id] === w); add('acc:' + q.id, 'bad', `Votre équipe avait répondu : « ${accFill((q.choices.find((c) => c[0] === w) || [, w])[1], by && by.ans.qui)} ».`); }
       if (!wrongs.length && G.final) add('acc:' + q.id, 'ok', 'Votre équipe avait vu juste.');
     }
     if (fr) for (const pe of fr.people) for (const sl of fr.slots) { const v = (G.frise[pe.id] || {})[sl]; const tr = ((fr.cells[pe.id] || {})[sl] || {}).truth; if (v && tr && v !== tr) add(`frise:${pe.id}:${sl}`, 'bad', `Votre frise plaçait ${pe.name} à « ${(fr.places.find((p) => p.id === v) || {}).name || v} » à ${sl}.`); }

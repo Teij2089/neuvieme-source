@@ -1,6 +1,6 @@
 {
   "name": "neuvieme-source",
-  "version": "1.0.0",
+  "version": "4.0.0",
   "description": "La Neuvième Source, La Servante et Le Dernier Ferry — jeux d’enquête coopératifs connectés (dossier imprimable + application multijoueur)",
   "scripts": {
     "build": "node src/build/build.mjs",

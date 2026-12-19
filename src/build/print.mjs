@@ -121,7 +121,7 @@ async function rulesBooklet() {
       <div><h3>Énigmes et indices</h3><p>${C.puzzles.length} énigmes de types variés : ${PR.kinds} Chacune a une réponse unique et vérifiable. Trois indices sont disponibles, de plus en plus précis et coûteux, partagés par l’équipe :</p>
       <table class="grid"><thead><tr><th>Indice</th><th>Solo</th><th>2 j.</th><th>3 j.</th><th>4 j.</th></tr></thead><tbody>
       ${C.hintCosts.levels.map((v, i) => `<tr><td>${i + 1}</td><td>${i === 0 ? 'gratuit' : '−' + Math.round(v * fct[1])}</td><td>−${Math.round(v * fct[2])}</td><td>−${Math.round(v * fct[3])}</td><td>−${v}</td></tr>`).join('')}</tbody></table>
-      <h3>Accusation et score</h3><p>À l’acte III, ouvrez « Accusation finale » (code <b>ACC</b>). Chaque joueur y coche ses propositions, visibles par tous, avec les points d’accord et de désaccord. Quand l’équipe est d’accord, l’un de vous porte l’accusation au nom de tous : ${C.accusation.questions.map((q) => `${esc(q.text.replace(/ \?$/, '').toLowerCase())} (${q.points})`).join(', ')}. Indices et accusations rejetées (−${C.hintCosts.wrongAccusationPenalty} chacune) sont déduits, pour un score de 0 à 100. Désignez le bon coupable et l’épilogue s’affiche sur tous les téléphones.</p>
+      <h3>Accusation et score</h3><p>À l’acte III, ouvrez « Accusation finale » (code <b>ACC</b>). Chaque joueur y coche ses propositions, visibles par tous, avec les points d’accord et de désaccord. Quand l’équipe est d’accord, l’un de vous porte l’accusation au nom de tous : ${C.accusation.questions.map((q) => `${esc(q.text.replace(/\{qui\}/g, 'le coupable').replace(/ \?$/, '').toLowerCase())} (${q.points})`).join(', ')}. Indices et accusations rejetées (−${C.hintCosts.wrongAccusationPenalty} chacune) sont déduits, pour un score de 0 à 100. Désignez le bon coupable et l’épilogue s’affiche sur tous les téléphones.</p>
       <p>Si vous abandonnez, le <b>code vérité</b> imprimé en tête du livret de solution révèle l’épilogue.</p>
       <h3>Conseils d’enquêteur</h3><ul>${PR.tips.map((t) => `<li>${t}</li>`).join('')}</ul>
       <p class="small">${esc(C.meta.disclaimer)}</p></div>
@@ -152,11 +152,13 @@ async function materialBooklet() {
 async function solutionBooklet() {
   const S = C.solution; const name = (id) => C.suspects.find((s) => s.id === id).name;
   const A = C.accusation.questions;
+  const culprit = (A.find((q) => q.id === 'qui') || {}); const cName = ((culprit.choices || []).find((c) => c[0] === culprit.answer) || [, 'le coupable'])[1].split(' ')[0];
+  const accFillP = (t) => String(t).replace(/\{qui\}/g, cName);
   const p = [];
   p.push(page(`<div class="cover sol"><div class="cv-top">${esc(C.meta.title)} — ${esc(C.meta.subtitle)}</div><div class="cv-env">LIVRET DE SOLUTION</div><div class="cv-warn">NE PAS LIRE<br><small>avant d’avoir porté votre accusation</small></div>
     <div class="truth">Code vérité (révèle l’épilogue dans l’application) : <b>${esc(C.meta.truthCode)}</b></div></div>`, 'cover-page'));
   p.push(page(`<h1>La solution</h1><p class="lead">${rich(S.summary)}</p>
-    <table class="grid"><tbody>${A.map((q) => `<tr><th>${esc(q.text)}</th><td>${esc(q.choices.find((c) => c[0] === q.answer)[1])} <span class="small">(${q.points} pts)</span></td></tr>`).join('')}</tbody></table>
+    <table class="grid"><tbody>${A.map((q) => `<tr><th>${esc(accFillP(q.text))}</th><td>${esc(accFillP(q.choices.find((c) => c[0] === q.answer)[1]))} <span class="small">(${q.points} pts)</span></td></tr>`).join('')}</tbody></table>
     <h2>Comment</h2><p>${rich(S.how)}</p><h2>Pourquoi</h2><p>${rich(S.why)}</p><h2>Quand</h2><p>${rich(S.when)}</p><h2>La mise en scène</h2><p>${rich(S.staging)}</p><h2>Les retournements</h2><p>${rich(S.twist)}</p>
     <h2>La chaîne de preuves</h2><ol>${S.chain.map((c) => `<li>${rich(c)}</li>`).join('')}</ol>`, 'sol-page'));
   p.push(page(`<h1>Preuve de solution unique</h1><p>Chaque suspect autre que le coupable est écarté par au moins un élément précis et vérifiable :</p>

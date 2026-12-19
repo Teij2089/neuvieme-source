@@ -147,7 +147,9 @@ function build() {
     epi.replay = { title: ty(R.title), credits: rich(R.credits || ''), witnesses: (R.witnesses || []).map((w) => ({ ...w })), frames: R.frames.map((f) => ({ t: f.t, narr: rich(f.narr), svg: ill(f), tags: f.tags || [] })) };
   }
 
+  const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const data = {
+    release: PKG.version,
     version: sha256(JSON.stringify(C) + JSON.stringify(EXT) + EP.slug + ['app.js', 'features.js', 'net.js', 'app.css', 'index.html', 'sw.js', 'fonts.css'].map((f) => fs.readFileSync(path.join(ROOT, 'src/app', f), 'utf8')).join('') + fs.readFileSync(path.join(ROOT, 'src/render/docs.css'), 'utf8')).slice(0, 10),
     kdfIter: KDF_ITER,
     salt: SALT,
@@ -204,10 +206,12 @@ function build() {
     icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }, { src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
   }, null, 2));
   fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
+  // Fichier interrogé par les téléphones pour savoir si une nouvelle version est en ligne (jamais mis en cache).
+  fs.writeFileSync(path.join(OUT, 'version.json'), JSON.stringify({ version: data.version, release: data.release }));
 
   // Service worker : tout est mis en cache pour un fonctionnement hors ligne.
   const files = [];
-  const walk = (d, rel = '') => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); const r = rel + f; if (!rel && OTHER.includes(f)) continue; if (fs.statSync(p).isDirectory()) walk(p, r + '/'); else if (!f.startsWith('.') && f !== 'sw.js') files.push(r); } };
+  const walk = (d, rel = '') => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); const r = rel + f; if (!rel && OTHER.includes(f)) continue; if (fs.statSync(p).isDirectory()) walk(p, r + '/'); else if (!f.startsWith('.') && f !== 'sw.js' && f !== 'version.json') files.push(r); } };
   walk(OUT);
   const sw = fs.readFileSync(path.join(ROOT, 'src/app/sw.js'), 'utf8').replace('__VERSION__', data.version).replace('__FILES__', JSON.stringify(['./', ...files])).replace('__SKIP__', JSON.stringify(OTHER)).replace('__NAME__', EP.slug || 'neuvieme-source');
   fs.writeFileSync(path.join(OUT, 'sw.js'), sw);
