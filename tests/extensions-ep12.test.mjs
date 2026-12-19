@@ -27,6 +27,10 @@ for (const [num, sub] of [['1', ''], ['2', 'la-servante/']]) {
     // Débloquer les actes 2 et 3 avec les vraies réponses des énigmes porte.
     for (const z of C.puzzles.filter((z) => z.gate).sort((a, b) => a.gate - b.gate)) { await solve(BASE, p, z.id, z.answer); await signal(BASE, [p]); }
     assert.equal(await p.evaluate(() => window.NS_APP.G.act), 3);
+    // Autopsie vidéo (acte II) : elle reprend le rapport B01 ; reconstitution jouée tirée de la frise.
+    const au = await p.evaluate(() => window.NS_APP.X('autopsy').map((a) => a.id)); assert.equal(au.length, 1, 'une autopsie vidéo');
+    await go(p, '#/autopsy/' + au[0]); await p.click('.au-item >> nth=0'); await p.waitForSelector('#aures');
+    await go(p, '#/reco'); assert.ok(await p.locator('[data-rp]').count() >= 4, 'reconstitution jouée'); assert.ok(await p.locator('[data-rc]').count() >= 2, 'qui joue qui');
     for (const h of ['#/news/2', '#/news/3', '#/frise']) { await go(p, h); assert.ok((await p.textContent('#main')).trim().length > 40, h); }
     const ids = await p.evaluate(() => window.NS_APP.X('confront').map((c) => c.id));
     assert.ok(ids.length >= 1, 'confrontation');
@@ -42,6 +46,7 @@ for (const [num, sub] of [['1', ''], ['2', 'la-servante/']]) {
     const RIGHT = Object.fromEntries(C.accusation.questions.map((q) => [q.id, q.answer]));
     await accuse(BASE, p, RIGHT);
     await p.waitForFunction(() => !!window.NS_APP.G.final);
+    await go(p, '#/trial'); await p.waitForSelector('[data-pl]'); assert.match(await p.textContent('#main'), /Procès éclair/);
     await go(p, '#/film'); await p.waitForSelector('.film-frame, .film', { timeout: 5000 });
     assert.ok((await p.textContent('#main')).trim().length > 40, 'film');
     assert.deepEqual(errors, []);

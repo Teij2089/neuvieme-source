@@ -9,7 +9,7 @@ export const voices = {
   tanguy: { name: 'Tanguy Riou', pitch: 1.15, rate: 1.15 }, ines: { name: 'Inès Varenne', pitch: 1.3, rate: 1 },
   procureure: { name: 'Solenn Le Goff', pitch: 1.1, rate: 1 }, cecile: { name: 'Cécile Bourhis', pitch: 1.2, rate: 0.95 },
   delestre: { name: 'Romain Delestre (Ennor TV)', pitch: 0.9, rate: 1.12 }, capitainerie: { name: 'Capitainerie', pitch: 0.85, rate: 1 },
-  pierrick: { name: 'Pierrick Le Gall', pitch: 0.8, rate: 1 }, labo: { name: 'Labo de l’IML', pitch: 1, rate: 1.05 }, ropars: { name: 'Dr Anne Ropars', pitch: 1.15, rate: 1 },
+  pierrick: { name: 'Pierrick Le Gall', pitch: 0.8, rate: 1 }, labo: { name: 'Labo de l’IML', pitch: 1, rate: 1.05 }, ropars: { name: 'Dr Anne Ropars', pitch: 1.15, rate: 1 }, avocat: { name: 'Me Yann Kerhervé', pitch: 0.75, rate: 1 },
   narr: { name: 'Narration', pitch: 0.9, rate: 0.95 }
 };
 
@@ -42,10 +42,10 @@ export const chrono = {
 
 // ---------- Mémoire entre épisodes ----------
 export const memory = {
-  intro: 'Vos enquêtes précédentes comptent : un personnage que vous avez accusé à tort, ou innocenté, s’en souvient. Si vous les avez jouées sur ce téléphone, c’est rempli tout seul ; sinon, indiquez-le ici.',
+  intro: 'Vos enquêtes précédentes comptent : un personnage que vous avez innocenté s’en souvient, et une enquête sans faute vous fait gagner du temps. Si vous les avez jouées sur ce téléphone, c’est rempli tout seul ; sinon, indiquez-le ici.',
   eps: [
     { ep: 1, title: 'Épisode 1 — La Neuvième Source' },
-    { ep: 2, title: 'Épisode 2 — La Servante', suspects: [['arbogast', 'Gilles Arbogast'], ['duroc', 'Raphaël Duroc'], ['claire', 'Claire Lescure'], ['ines', 'Inès Varenne'], ['malo', 'Malo Guérin'], ['kerboul', 'Stéphane Kerboul'], ['corvin', 'Jean-Baptiste Corvin'], ['sorel', 'Mathilde Sorel']] }
+    { ep: 2, title: 'Épisode 2 — La Servante' }
   ],
   bonus: [{ if: 'ep2:clean', min: 10 }]
 };
@@ -204,6 +204,8 @@ export const contacts = [
 
 // ---------- Téléphone : messages reçus pendant la partie ----------
 export const msgs = [
+  { id: 'au_call', act: 2, trig: { after: 2 }, to: 'scientifique', kind: 'video', autopsy: 'au_quere', from: 'ropars', fromName: 'Dr Anne Ropars (appel vidéo)', num: '02 61 91 40 20',
+    lines: [L('ropars', 'Docteur Ropars, IML. Je peux vous montrer le corps en vidéo et répondre à vos questions.')] },
   { id: 'tanguy_sms', act: 1, trig: { after: 2 }, to: 'interrogatoire', kind: 'sms', from: 'tanguy', fromName: 'Tanguy Riou', num: '06 39 98 61 14',
     text: 'Bonjour, c’est Tanguy Riou, matelot sur l’Ar Vran. Nadine Le Du m’a donné votre numéro, elle dit que vous êtes d’ici. Vendredi soir j’étais de quart sur le pont, j’ai vu des choses sur le quai. **On appareille à 16 h 20**, après plus de réseau. Appelez-moi vite au **06 39 98 61 14**, ou passez au quai.' },
   { id: 'proc_call', act: 1, trig: { after: 4 }, kind: 'call', from: 'procureure', fromName: 'Solenn Le Goff, procureure', num: '02 61 91 30 00',
@@ -213,7 +215,6 @@ export const msgs = [
     ] },
   { id: 'ines_voice', act: 1, trig: { after: 9 }, kind: 'voice', from: 'ines', fromName: 'Inès Varenne', num: '06 39 98 74 20',
     variants: [
-      { if: 'ep2:wrong:ines', lines: [L('ines', 'Bonjour. C’est Inès Varenne. Vous vous souvenez de moi : à Valmaure, en novembre, votre équipe m’a accusée d’un meurtre que je n’avais pas commis. Je ne vous en veux plus. Pas tout à fait.'), L('ines', 'Je joue cette semaine à Port-Ennor. Vendredi soir, je dînais à L’Écume, à la table voisine de la directrice de la criée. Vers 20 h 40, elle a dit à l’homme en face d’elle : « Lundi, j’envoie tout aux Affaires maritimes. » Il est parti à 20 h 50 en renversant sa chaise. **Veste de quart orange.** Cette fois, croyez-moi. 06 39 98 74 20.')] },
       { if: 'ep2:solved', lines: [L('ines', 'Bonjour, c’est Inès Varenne. À Valmaure, vous avez trouvé qui avait tué Bertrand Lescure, et vous m’avez rendu justice. Je vous dois bien ça.'), L('ines', 'Je joue cette semaine à Port-Ennor. Vendredi soir, je dînais à L’Écume, à la table voisine de la directrice de la criée. Vers 20 h 40, elle a dit à l’homme en face d’elle : « Lundi, j’envoie tout aux Affaires maritimes. » Il est parti à 20 h 50 en renversant sa chaise. **Veste de quart orange.** Rappelez-moi si besoin : 06 39 98 74 20.')] },
       { lines: [L('ines', 'Bonjour. Je m’appelle Inès Varenne, je suis comédienne, je joue cette semaine à Port-Ennor. On m’a donné votre numéro à la gendarmerie.'), L('ines', 'Vendredi soir, je dînais à L’Écume, à la table voisine de la directrice de la criée. Vers 20 h 40, elle a dit à l’homme en face d’elle : « Lundi, j’envoie tout aux Affaires maritimes. » Il est parti à 20 h 50 en renversant sa chaise. **Veste de quart orange.** Mon numéro : 06 39 98 74 20.')] }
     ] },
@@ -386,3 +387,55 @@ export const replay = {
     { t: 'Samedi, 19 h 08', ill: 'df_frame', params: { k: 'terminal' }, tags: ['chrono', 'acc:qui'], narr: 'Sur la passerelle du Roscanvel, deux gendarmes demandent ses papiers à un homme en veste orange neuve. Il lâche sa valise.' }
   ]
 };
+
+// ---------- Autopsie en direct (acte II) : le Dr Ropars reprend, à la demande, le rapport B01. Rien de neuf. ----------
+export const autopsy = [
+  { id: 'au_quere', act: 2, title: 'Autopsie en direct : Armelle Quéré', docName: 'Dr Anne Ropars, IML de Kerval', from: 'la salle d’autopsie de l’IML', power: 'morgue', limit: 4, extraCost: 10, extraPts: 3,
+    ill: 'am_body', params: { v: 1 }, w: 1000, h: 640,
+    intro: [L('ropars', 'Docteur Ropars. Mon rapport écrit est dans votre dossier (B01). J’ai le temps de vous montrer quatre choses avant la réunion du parquet : choisissez.')],
+    zones: [
+      { id: 'tempe', x: 190, y: 300, label: 'La tempe droite', key: true, lines: [L('ropars', 'Une plaie en angle droit, deux centimètres sur deux, aux bords nets : un angle vif à 90 degrés, métallique. Il y a des éclats de peinture gris foncé incrustés : je les ai mis sous scellé, à faire analyser.')] },
+      { id: 'crane', x: 260, y: 330, label: 'Sous la boîte crânienne', key: true, lines: [L('ropars', 'Fracture de l’os temporal, hématome sous la boîte crânienne : décès en quelques minutes. C’est le choc d’une chute violente provoquée par une poussée, la tête heurtant quelque chose à hauteur de hanche.')] },
+      { id: 'peau', x: 440, y: 300, label: 'La peau et l’estomac (signes du froid)', key: true, lines: [L('ropars', 'Aucun signe d’hypothermie, pas de taches de Wischnewski. Elle n’est pas morte de froid : elle était déjà morte quand on l’a placée dans la chambre froide.')] },
+      { id: 'heure', x: 520, y: 360, label: 'L’heure de la mort', key: true, lines: [L('ropars', 'Avec la température de 6 h 00, notre méthode donne un décès vers 22 h 15, à trente minutes près. Le repas de fruits de mer a été pris une à deux heures avant.')] },
+      { id: 'mains', x: 560, y: 450, label: 'Les mains', lines: [L('ropars', 'Aucune lésion de défense. Elle n’a pas eu le temps de se protéger.')] },
+      { id: 'sang', x: 360, y: 300, label: 'Toxicologie', lines: [L('ropars', 'Alcoolémie à 0,31 gramme : un verre de vin au dîner, pas plus.')] }
+    ] }
+];
+
+// ---------- Procès éclair : chaque bonne réponse reprend la chaîne de preuves de la solution. ----------
+export const trial = {
+  title: 'Procès éclair', lawyer: 'Me Yann Kerhervé, avocat de la défense', bonus: 3,
+  intro: 'Le juge des libertés vous accorde dix minutes. Me Yann Kerhervé, avocat de Loïc Bourhis, conteste chaque point. Présentez la bonne preuve, une à la fois : réfuter du premier coup rapporte des points.',
+  outro: 'Le juge referme le dossier : « Les preuves sont concordantes. La détention provisoire est ordonnée. »',
+  rounds: [
+    { objection: '« Un accident, monsieur le juge. Elle s’est enfermée dans la chambre froide 2 ; l’alarme a sonné à 23 h 09. »',
+      opts: [
+        { t: 'La chambre froide n’a pas de fenêtre.', reply: [L('avocat', 'Et alors ? Cela n’explique rien.')] },
+        { t: 'La poignée intérieure a été dévissée de l’extérieur (A03) ; aucun signe d’hypothermie, elle était morte avant d’y entrer (B01) ; la mort date de 22 h 15, bien avant l’ouverture de 23 h 06 (A05, A14, B01).', ok: true, reply: [L('avocat', 'Admettons que ce ne soit pas un accident. Rien ne désigne mon client.')] },
+        { t: 'Elle avait bu.', reply: [L('avocat', 'Un verre de vin, dit votre légiste.')] }
+      ] },
+    { objection: '« Le peseur avait la Kangoo et un double des clés. C’est lui votre coupable, pas mon client. »',
+      opts: [
+        { t: 'Erwan Le Du est chez lui à Kerhuel à 22 h 21 : c’est mon client qui l’appelle alors depuis le relais de la criée, après avoir quitté la belote à 22 h 03, pour ne revenir payer qu’à 22 h 34 (B07, B08, C10).', ok: true, reply: [L('avocat', 'Hm. Le peseur est venu ensuite, je vous l’accorde.')] },
+        { t: 'Le peseur a une meilleure réputation.', reply: [L('avocat', 'La réputation n’est pas une preuve.')] },
+        { t: 'La Kangoo était au portail à 23 h 02.', reply: [L('avocat', 'Avec le peseur au volant, précisément.')] }
+      ] },
+    { objection: '« Rien ne place mon client dans ce bureau. »',
+      opts: [
+        { t: 'Il connaissait la criée par cœur.', reply: [L('avocat', 'Comme tout le port.')] },
+        { t: 'Il a acheté un billet pour Cork.', reply: [L('avocat', 'Voyager n’est pas tuer.')] },
+        { t: 'Le verre du bureau et le gobelet « LOÏC » portent le même ADN (labo) ; sa veste orange brûlée correspond aux fibres retrouvées (C04, labo) ; la pendule du bureau s’est arrêtée à 22 h 14.', ok: true, reply: [L('avocat', 'Il est passé dans ce bureau, soit.')] }
+      ] },
+    { objection: '« Et pourquoi un mareyeur respecté s’en prendrait-il à la directrice de la criée ? »',
+      opts: [
+        { t: 'Elle allait dénoncer lundi aux Affaires maritimes la fraude au pesage dont il profitait : −12 % sur ses lots (B02, B03, carnet « Le D. 12 % »).', ok: true, reply: [L('avocat', '… Je réserve ma réponse sur ce point.')] },
+        { t: 'Elle lui refusait un emplacement.', reply: [L('avocat', 'Rien dans le dossier.')] },
+        { t: 'Ils s’étaient disputés à L’Écume.', reply: [L('avocat', 'Une dispute n’est pas un mobile suffisant.')] }
+      ] }
+  ]
+};
+
+// Fiche du témoin pour la solution imprimée.
+export const printWitness = { title: 'Le témoin du quai', place: 'quai',
+  text: 'Tanguy Riou appareille 50 minutes après le début (chrono). Avant : appel au 06 39 98 61 14 ou rencontre au quai. Après : seulement par VHF depuis la capitainerie, au prix de 15 minutes de chrono. Sans chrono, il reste joignable.' };

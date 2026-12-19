@@ -1015,7 +1015,8 @@
     const top = $('#chronoTop'); if (top && G.chrono) top.innerHTML = chronoTop();
     $$('[data-until]').forEach(tickUntil);
     // Fin d'une fenêtre de perquisition, arrivée d'un message, résultat : rafraîchir l'écran courant.
-    const closing = Object.values(G.windows).some((W) => W.some(([, b]) => b <= now && b > now - 1500));
+    const closing = Object.values(G.windows).some((W) => W.some(([, b]) => b <= now && b > now - 1500))
+      || [...document.querySelectorAll('[data-until]')].some((el) => +el.dataset.until <= now && +el.dataset.until > now - 1500); // fin d'un déchiffrement, d'une analyse…
     if (fresh || closing) { updateChrome(); refreshSoft(); }
     else if (G.chrono && now - lastChronoRefresh > 30000 && /^#\/(hub|map|place)/.test(location.hash)) { lastChronoRefresh = now; refreshSoft(); }
   }
@@ -1296,9 +1297,11 @@
     if (!L.epi || !L.epi.replay) return go('#/epilogue');
     const R = L.epi.replay; const fr = friseData(); const errs = teamErrors(fr);
     const i = Math.max(0, Math.min(R.frames.length - 1, views.film.i || 0)); views.film.i = i;
-    const f = R.frames[i]; const notes = (f.tags || []).flatMap((t) => errs[t] || []);
+    const f = R.frames[i]; const last = i === R.frames.length - 1;
+    // Les remarques qu'aucune image ne porte (procès, autopsie, carnet…) s'affichent sur la dernière.
+    const placed = new Set(R.frames.flatMap((x) => x.tags || []));
+    const notes = (f.tags || []).flatMap((t) => errs[t] || []).concat(last ? Object.keys(errs).filter((t) => !placed.has(t)).flatMap((t) => errs[t]) : []);
     const right = G.final ? rightTheories(L.epi.answers.qui) : [];
-    const last = i === R.frames.length - 1;
     setView(`<h1 class="sr">${esc(R.title)}</h1><div class="film voicebox" aria-live="polite">
       <div class="film-screen"><div class="film-img kb${i % 4}">${f.svg}</div><div class="film-time">${esc(f.t)}</div><div class="film-sub" data-ln>${f.narr}</div></div>
       ${notes.length ? `<div class="film-notes">${notes.map((n) => `<p class="fn-${n.kind}">${n.kind === 'bad' ? '✗ Erreur de l’équipe' : n.kind === 'ok' ? '✓ Vu juste' : 'ℹ'} — ${esc(n.txt)}</p>`).join('')}</div>` : ''}
@@ -2407,7 +2410,7 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(false); });
   window.addEventListener('online', () => checkUpdate(false));
 
-  window.NS_APP = { get G() { return G; }, get GAME() { return GAME; }, Net, Link, DEV, get L() { return L; }, X, hasFlag: (f, t) => hasFlag(G, f, t), storyMin: (t = Date.now()) => storyMin(G, t), chrono, messages, friseReport: () => friseReport(friseData()), recoReport: () => recoReport(recoData()), recoData, extScore, memDetect, emit };
+  window.NS_APP = { get G() { return G; }, get GAME() { return GAME; }, Net, Link, DEV, get L() { return L; }, X, hasFlag: (f, t) => hasFlag(G, f, t), storyMin: (t = Date.now()) => storyMin(G, t), chrono, messages, myMessages: () => messages().filter(forMe), friseReport: () => friseReport(friseData()), recoReport: () => recoReport(recoData()), recoData, extScore, memDetect, emit };
 
   (async () => {
     applySettings();

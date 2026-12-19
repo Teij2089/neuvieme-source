@@ -522,3 +522,7 @@ export const replay = {
     { t: 'Dimanche, 17 h 52', ill: 'am_frame', params: { k: 'gare' }, tags: ['chrono', 'acc:qui'], narr: 'Quai n° 1, gare de Sainte-Aurèle. Deux gendarmes demandent ses papiers à un homme en manteau gris, une valise de cuir à la main. Il demande s’il peut garder sa loupe.' }
   ]
 };
+
+// Fiche du témoin pour la solution imprimée.
+export const printWitness = { title: 'La bénévole du vestiaire', lines: LISON,
+  text: 'Lison Ferrer prend son car 60 minutes après le début (chrono). Avant : appel au 06 39 98 81 27. Après : seulement par la compagnie de cars, depuis la gare, au prix de 15 minutes de chrono. Sans chrono, elle reste joignable.' };

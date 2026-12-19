@@ -8,7 +8,7 @@ const L = (sp, t, contra) => ({ sp, t, ...(contra ? { contra: true } : {}) });
 const tl = (t) => { const x = C.timeline.find((e) => e.t === t); if (!x) throw new Error('Chronologie : ' + t); return x.what; };
 
 export default {
-  voices: { vernhes: { name: 'C. Vernhes, procureure', pitch: 1.1, rate: 1 }, journaliste: { name: 'Thomas Ribière (Céraud TV)', pitch: 0.9, rate: 1.1 }, sys: {} },
+  voices: { ouaret: { name: 'Dr Samia Ouaret', pitch: 1.15, rate: 1 }, avocat: { name: 'Me Hugues Delmas', pitch: 0.75, rate: 1 }, vernhes: { name: 'C. Vernhes, procureure', pitch: 1.1, rate: 1 }, journaliste: { name: 'Thomas Ribière (Céraud TV)', pitch: 0.9, rate: 1.1 }, sys: {} },
   roles: {
     map: { 2: { A: ['terrain', 'interrogatoire'], B: ['scientifique', 'archives'] }, 3: { terrain: ['terrain', 'archives'], scientifique: ['scientifique'], interrogatoire: ['interrogatoire'] } },
     list: [
@@ -47,6 +47,8 @@ export default {
       { lines: [L('vernhes', 'Je n’ai jamais cru au malaise. Elle devait tenir une conférence de presse lundi à 11 h, sans dire pourquoi. Commencez par l’heure de la mort et la tablette.')] }] }
   ],
   msgs: [
+    { id: 'au_call', act: 2, trig: { after: 2 }, to: 'scientifique', kind: 'video', autopsy: 'au_marsac', from: 'ouaret', fromName: 'Dr Samia Ouaret (appel vidéo)', num: '04 65 71 40 10',
+      lines: [L('ouaret', 'Docteur Ouaret, IML. Je peux vous montrer le corps en vidéo et répondre à vos questions.')] },
     { id: 'proc1', act: 1, trig: { after: 1 }, kind: 'voice', from: 'vernhes', fromName: 'C. Vernhes, procureure', num: '04 65 71 30 00',
       lines: [L('vernhes', 'Ici C. Vernhes, parquet de Rivedieu. La brigade parle de malaise. Moi, je veux savoir pourquoi la directrice des Thermes convoquait la presse lundi à 11 h.'), L('vernhes', 'Je vous ai laissé mon numéro dans le téléphone de service : 04 65 71 30 00. Rappelez-moi quand vous en saurez plus.')] },
     { id: 'sci2', act: 2, trig: { after: 3 }, to: 'scientifique', kind: 'sms', from: 'vernhes', fromName: 'Laboratoire de Rivedieu', num: '04 65 71 30 40',
@@ -106,6 +108,51 @@ export default {
           { '23:05': cl('kursaal', 'A12'), '23:14': cl('kursaal', 'A12'), '23:31': cl('kursaal', 'A12'), '00:50': cl('domicile', 'A12') })
       } };
   })(),
+  // Autopsie en direct (acte II) : le Dr Ouaret reprend, à la demande, les constatations du rapport B01. Rien de neuf.
+  autopsy: [
+    { id: 'au_marsac', act: 2, title: 'Autopsie en direct : Hélène Marsac', docName: 'Dr Samia Ouaret, IML du CHU de Rivedieu', from: 'la salle d’autopsie du CHU', limit: 4, extraCost: 10, extraPts: 3,
+      ill: 'am_body', params: { v: 1 }, w: 1000, h: 640,
+      intro: [L('ouaret', 'Docteur Ouaret, je vous ai en vidéo. Mon rapport écrit est dans votre dossier (B01). J’ai le temps de vous montrer quatre choses avant ma prochaine autopsie : dites-moi ce que vous voulez voir.')],
+      zones: [
+        { id: 'epaules', x: 300, y: 285, label: 'Les épaules et la nuque', key: true, lines: [L('ouaret', 'Des ecchymoses récentes sur les deux épaules et sur la nuque, en forme d’appuis de doigts. Quelqu’un se tenait derrière elle et l’a maintenue sous l’eau.')] },
+        { id: 'poumons', x: 420, y: 320, label: 'Les voies respiratoires', key: true, lines: [L('ouaret', 'Mousse dans la trachée et les bronches, poumons distendus, eau dans l’estomac : c’est une noyade, elle respirait encore en entrant dans l’eau. J’ai envoyé le liquide des poumons au laboratoire d’hydrologie : comparez avec leur rapport (B02).')] },
+        { id: 'genoux', x: 760, y: 330, label: 'Les genoux', key: true, lines: [L('ouaret', 'Des écorchures récentes aux deux genoux, souillées d’un dépôt d’oxyde de fer et de calcite, des concrétions minérales. Ce n’est pas du carrelage : rien ne correspond aux bords ni au fond du Grand Bassin.')] },
+        { id: 'mains', x: 560, y: 450, label: 'Les mains', lines: [L('ouaret', 'Trois ongles cassés à la main droite, et la paume droite écorchée avec le même dépôt minéral que les genoux.')] },
+        { id: 'estomac', x: 500, y: 300, label: 'Le contenu de l’estomac', key: true, lines: [L('ouaret', 'Le dernier repas, gratin et salade, a été pris vers 19 h selon son mari. La digestion donne un décès trois à quatre heures après : entre 22 h et 23 h 30 environ. La température du corps ne sert à rien : il est resté des heures dans une eau à 36 °C.')] },
+        { id: 'coeur', x: 360, y: 300, label: 'Le cœur et la toxicologie', lines: [L('ouaret', 'Le cœur est sain : aucun signe de malaise. Alcoolémie nulle, ni médicament ni stupéfiant. Le malaise pendant une ronde, je n’y crois pas.')] }
+      ] }
+  ],
+  // Procès éclair : chaque bonne réponse reprend la chaîne de preuves de la solution.
+  trial: {
+    title: 'Procès éclair', lawyer: 'Me Hugues Delmas, avocat de la défense', bonus: 3,
+    intro: 'Le juge des libertés vous accorde dix minutes. Me Hugues Delmas, avocat d’Antoine Fargeas, conteste chaque point. Présentez la bonne preuve, une à la fois : réfuter du premier coup rapporte des points.',
+    outro: 'Le juge referme le dossier : « Les preuves sont concordantes. La détention provisoire est ordonnée. »',
+    rounds: [
+      { objection: '« Un malaise pendant une ronde, monsieur le juge. Le badge de la victime passe à 1 h 12, l’éclairage du Grand Bassin s’allume : elle y est tombée. »',
+        opts: [
+          { t: 'Le Dr Arnaud n’a pas vu le corps assez longtemps.', reply: [L('avocat', 'Une opinion contre une autre. Montrez-moi des faits.')] },
+          { t: 'Noyade avec maintien par-derrière, entre 22 h et 23 h 30 (B01) ; eau des poumons à 11 °C, sans chlore, lithinée et ferrugineuse : la source n° 9 (B02) ; la montre date la noyade à 23 h 14 et l’entrée dans le Grand Bassin à 1 h 20 (B03).', ok: true, reply: [L('avocat', 'Soit : elle est morte ailleurs, plus tôt. Cela ne désigne pas mon client.')] },
+          { t: 'Un badge peut être utilisé par quelqu’un d’autre.', reply: [L('avocat', 'Peut. Vous avez une preuve qu’il l’a été ?')] }
+        ] },
+      { objection: '« Mon client était au bar de l’Hôtel du Parc toute la soirée. »',
+        opts: [
+          { t: 'Il chausse du 42.', reply: [L('avocat', 'Comme un homme sur trois.')] },
+          { t: 'Il possède une clé de la trappe.', reply: [L('avocat', 'Avoir une clé ne veut pas dire s’en servir.')] },
+          { t: 'Le bar a fermé à 22 h 45 et personne ne l’y a vu (C04) ; il avait répondu « J’y serai » au rendez-vous de 23 h aux Capucins (A14), puis menti (A11).', ok: true, reply: [L('avocat', 'Hm. Admettons qu’il n’était pas au bar.')] }
+        ] },
+      { objection: '« Et il aurait remonté seul un corps par le tunnel ? Votre complice est imaginaire. »',
+        opts: [
+          { t: 'À 23 h 31, son téléphone appelle le 06 39 98 4• 27 depuis les Thermes : Gérald Vasseur, la maire étant en visio sur l’autre numéro (C05, C12, A14) ; Vasseur sort de l’hôtel de 0 h 25 à 2 h 45 (C04), sa voiture reste deux heures sur l’emplacement 14 (B16, C06).', ok: true, reply: [L('avocat', 'Je laisse mon confrère de M. Vasseur répondre de son client.')] },
+          { t: 'La bâche a été retrouvée.', reply: [L('avocat', 'Une bâche ne dit pas qui la portait.')] },
+          { t: 'Vasseur voulait la source.', reply: [L('avocat', 'Vouloir une source n’est pas porter un corps.')] }
+        ] },
+      { objection: '« Pourquoi un directeur technique estimé tuerait-il sa directrice ? »',
+        opts: [
+          { t: 'Ils se disputaient le budget des travaux.', reply: [L('avocat', 'On ne tue pas pour un budget. Rien dans le dossier.')] },
+          { t: 'Il voulait prendre sa place.', reply: [L('avocat', 'Rien dans le dossier ne le dit.')] },
+          { t: 'Elle allait révéler lundi la mort de Marc Ternier en 2011 et le mur qu’ils avaient monté ensemble (C02, C03, C15).', ok: true, reply: [L('avocat', '… Je réserve ma réponse sur ce point.')] }
+        ] }
+    ] },
   confront: [
     { id: 'alibi', act: 3, a: 'antoine', b: 'vasseur', title: 'Fargeas face à Vasseur : l’alibi du bar',
       intro: 'Le directeur technique et l’industriel se fournissent un alibi mutuel. Face à face, chacun guette l’autre.',

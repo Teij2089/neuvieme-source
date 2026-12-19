@@ -8,7 +8,7 @@ const L = (sp, t, contra) => ({ sp, t, ...(contra ? { contra: true } : {}) });
 const tl = (t) => { const x = C.timeline.find((e) => e.t === t); if (!x) throw new Error('Chronologie : ' + t); return x.what; };
 
 export default {
-  voices: { delorme: { name: 'A. Delorme, procureure', pitch: 1.05, rate: 1 }, journaliste: { name: 'Léa Monfort (Orbe TV)', pitch: 1.2, rate: 1.1 } },
+  voices: { aurore: { name: 'Dr Aurore Lemaire', pitch: 1.15, rate: 1 }, avocat: { name: 'Me Clarisse Vautrin', pitch: 1, rate: 1 }, delorme: { name: 'A. Delorme, procureure', pitch: 1.05, rate: 1 }, journaliste: { name: 'Léa Monfort (Orbe TV)', pitch: 1.2, rate: 1.1 } },
   roles: {
     map: { 2: { A: ['terrain', 'interrogatoire'], B: ['scientifique', 'archives'] }, 3: { terrain: ['terrain', 'archives'], scientifique: ['scientifique'], interrogatoire: ['interrogatoire'] } },
     list: [
@@ -46,6 +46,8 @@ export default {
       { lines: [L('delorme', 'Une bougie allumée, une servante débranchée, une trappe ouverte : quelqu’un a mis en scène cette mort. Commencez par l’heure.')] }] }
   ],
   msgs: [
+    { id: 'au_call', act: 2, trig: { after: 2 }, to: 'scientifique', kind: 'video', autopsy: 'au_lescure', from: 'aurore', fromName: 'Dr Aurore Lemaire (appel vidéo)', num: '04 65 72 40 10',
+      lines: [L('aurore', 'Docteur Lemaire, IML. Je peux vous montrer le corps en vidéo et répondre à vos questions.')] },
     { id: 'proc1', act: 1, trig: { after: 1 }, kind: 'voice', from: 'delorme', fromName: 'A. Delorme, procureure', num: '04 65 72 30 00',
       variants: [
         { if: 'ep1:solved', lines: [L('delorme', 'Ici A. Delorme, parquet de Montverne. Ma collègue de Rivedieu m’a parlé de vous : l’affaire des thermes de Vaulnay. J’ai besoin de cette rigueur-là.'), L('delorme', 'Bertrand Lescure est mort sous la trappe 3 de son théâtre. On parle d’accident. Je n’y crois pas. Mon numéro : 04 65 72 30 00.')] },
@@ -106,6 +108,51 @@ export default {
           { '23:05': cl('licorne', 'A10'), '23:50': cl('moderne', 'A10'), '00:41': cl('moderne', 'A10'), '01:50': cl('moderne', 'A10') })
       } };
   })(),
+  // Autopsie en direct (acte II) : le Dr Lemaire reprend, à la demande, les constatations du rapport B01. Rien de neuf.
+  autopsy: [
+    { id: 'au_lescure', act: 2, title: 'Autopsie en direct : Bertrand Lescure', docName: 'Dr Aurore Lemaire, IML du CHU de Montverne', from: 'la salle d’autopsie du CHU', limit: 4, extraCost: 10, extraPts: 3,
+      ill: 'am_body', params: { v: 1 }, w: 1000, h: 640,
+      intro: [L('aurore', 'Docteur Lemaire, je vous ai en vidéo. Mon rapport écrit est dans votre dossier (B01). J’ai le temps de vous montrer quatre choses : dites-moi ce que vous voulez voir.')],
+      zones: [
+        { id: 'crane', x: 170, y: 300, label: 'Le crâne', key: true, lines: [L('aurore', 'Une fracture à l’arrière du crâne : un enfoncement rectangulaire de 12 centimètres sur 7, aux bords nets. Un objet lourd, plus de dix kilos, à face plane et arêtes vives, porté par-derrière, de haut en bas. Mort presque immédiate.')] },
+        { id: 'poignets', x: 560, y: 450, label: 'Les poignets et les avant-bras', key: true, lines: [L('aurore', 'Aucune fracture. Quelqu’un qui tombe de 3,50 mètres tend les bras : poignets et avant-bras cassés. Là, rien.')] },
+        { id: 'genoux', x: 760, y: 330, label: 'Les genoux et le bassin', key: true, lines: [L('aurore', 'Rien non plus, ni aux genoux ni au bassin, ni au visage. La plaie du crâne est la seule blessure : il n’est pas tombé de la galerie.')] },
+        { id: 'torse', x: 400, y: 300, label: 'Le torse et la chemise', key: true, lines: [L('aurore', 'Deux bandes de compression horizontales, de cinq centimètres, sous les aisselles et en travers du torse, sans réaction vitale : posées après la mort. Et des fibres de polyester orange dans les plis de la chemise.')] },
+        { id: 'estomac', x: 500, y: 340, label: 'Le contenu de l’estomac', lines: [L('aurore', 'Champagne et petits fours, pris vers 22 h 55 selon les témoins : le décès se situe entre 23 h et 0 h 30 environ.')] },
+        { id: 'mesures', x: 900, y: 320, label: 'Mensurations et toxicologie', lines: [L('aurore', 'Un mètre quatre-vingt-deux, quatre-vingt-un kilos. Alcoolémie 0,2 gramme. Ni médicament ni stupéfiant.')] }
+      ] }
+  ],
+  // Procès éclair : chaque bonne réponse reprend la chaîne de preuves de la solution.
+  trial: {
+    title: 'Procès éclair', lawyer: 'Me Clarisse Vautrin, avocate de la défense', bonus: 3,
+    intro: 'Le juge des libertés vous accorde dix minutes. Me Clarisse Vautrin, avocate de Gilles Arbogast, conteste chaque point. Présentez la bonne preuve, une à la fois : réfuter du premier coup rapporte des points.',
+    outro: 'Le juge referme le dossier : « Les preuves sont concordantes. La détention provisoire est ordonnée. »',
+    rounds: [
+      { objection: '« Une chute dans le noir, madame la juge. La servante était débranchée, il a manqué la trappe 3. »',
+        opts: [
+          { t: 'Aucune lésion de chute, une seule plaie de 12 × 7 cm portée par-derrière (B01) ; le sang a coulé ailleurs (A01, A02) ; la bougie a été allumée à 1 h 50, sans allumettes sur la victime (A01, A05, A07, A08).', ok: true, reply: [L('avocat', 'Soit, ce n’est pas une chute. Cela ne désigne pas mon client.')] },
+          { t: 'La servante ne doit jamais être éteinte.', reply: [L('avocat', 'Un règlement n’est pas une preuve.')] },
+          { t: 'Il n’avait presque pas bu.', reply: [L('avocat', 'On tombe aussi à jeun.')] }
+        ] },
+      { objection: '« Quelle arme ? Vous n’avez rien trouvé. »',
+        opts: [
+          { t: 'Une barre de fer de la régie.', reply: [L('avocat', 'Laquelle ? Rien dans le dossier.')] },
+          { t: 'Six gueuses ajoutées à la porteuse 14 : 81 kg, le poids de la victime (B01, B03, B04) ; la septième manque, elle a la taille de la plaie : c’est l’arme (C01, C02).', ok: true, reply: [L('avocat', 'Une gueuse, donc. Encore faut-il la mettre dans les mains de mon client.')] },
+          { t: 'Les marques de sangle sur le torse.', reply: [L('avocat', 'Faites après la mort, dit votre légiste. Ce n’est pas l’arme.')] }
+        ] },
+      { objection: '« Mon client était au foyer, puis au Cénacle avec la troupe. »',
+        opts: [
+          { t: 'Il rentre chez lui à 2 h 20.', reply: [L('avocat', 'Après le Cénacle, justement.')] },
+          { t: 'Une allumette du Cénacle près de la bougie.', reply: [L('avocat', 'Toute la troupe était au Cénacle.')] },
+          { t: 'Il quitte le foyer à 23 h 18 (C08), entre au théâtre à 23 h 31 (A06, B08) ; la piste HF 4 date le coup à 23 h 41 (B05, B06) ; il appelle Raphaël Duroc à 23 h 44 depuis le théâtre (C05) ; son manteau a touché l’arme (C02, C07).', ok: true, reply: [L('avocat', 'Hm. Il était au théâtre, je vous l’accorde.')] }
+        ] },
+      { objection: '« Pourquoi l’auteur du « Roi d’hiver » s’en prendrait-il à l’homme qui faisait vivre sa pièce ? »',
+        opts: [
+          { t: 'Parce que la pièce n’est pas de lui : elle est de Simon Vidal (B10, B11, C14), et Bertrand Lescure allait le révéler lundi (C03).', ok: true, reply: [L('avocat', '… Je réserve ma réponse sur ce point.')] },
+          { t: 'Pour la reprise parisienne.', reply: [L('avocat', 'Une reprise qui faisait sa fortune : il avait intérêt à ce que Lescure vive.')] },
+          { t: 'Ils se détestaient depuis longtemps.', reply: [L('avocat', 'Rien dans le dossier.')] }
+        ] }
+    ] },
   confront: [
     { id: 'cenacle', act: 3, a: 'arbogast', b: 'duroc', title: 'Arbogast face à Duroc : la nuit du Cénacle',
       intro: 'L’auteur et le régisseur racontent la même soirée. Trop bien. Faites-les se contredire.',

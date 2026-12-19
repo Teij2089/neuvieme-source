@@ -164,13 +164,13 @@ test('Le témoin du quai part en mer si l’équipe traîne : messagerie, puis V
   assert.deepEqual(errors, []);
 });
 
-test('Mémoire entre épisodes : Inès Varenne se souvient d’avoir été accusée à tort, bonus de temps pour une enquête sans faute', async () => {
+test('Mémoire entre épisodes : Inès Varenne se souvient de l’enquête de Valmaure, pas de bonus de temps après une accusation rejetée', async () => {
   const errors = []; const p = await clockPhone(errors, 'mem', { 'ns-memory-v1': JSON.stringify({ ep1: { played: true, solved: true, wrong: [] }, ep2: { played: true, solved: true, wrong: ['ines'] } }) });
   await p.getByRole('link', { name: 'Créer une partie' }).click(); await p.click('[data-n="1"]'); await p.fill('#nm', 'Ana');
   assert.equal(await p.$eval('#mem2', (s) => s.value), 'wrong');
   await p.getByRole('button', { name: 'Ouvrir le dossier' }).click(); await p.waitForSelector('#rdy'); await signal(BASE, [p]);
   await tick(p, 10 * MIN); await go(p, '#/phone'); await p.waitForSelector('text=Inès Varenne');
-  const t = await p.textContent('#main'); assert.match(t, /m’a accusée d’un meurtre que je n’avais pas commis/); assert.match(t, /thermes de Vaulnay/);
+  const t = await p.textContent('#main'); assert.match(t, /vous m’avez rendu justice/); assert.doesNotMatch(t, /accusée/); assert.match(t, /thermes de Vaulnay/);
   assert.equal(await G(p, () => window.NS_APP.G.chronoBonus), 0, 'pas de bonus : une accusation rejetée');
   assert.deepEqual(errors, []);
 });

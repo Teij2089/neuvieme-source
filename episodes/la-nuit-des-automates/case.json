@@ -6439,6 +6439,24 @@
   "phone": {
    "title": "Téléphone de service"
   },
+  "printWitness": {
+   "title": "La bénévole du vestiaire",
+   "lines": [
+    {
+     "sp": "lison",
+     "t": "J’étais au vestiaire tout le gala, avec Romane. À 22 h 24, je suis allée chercher des cintres au pied de l’escalier : Mme Marchal parlait bas à M. Kessler, celui au **tablier gris**. Elle a dit : **« La tour, à la demie. Seuls. »** Elle avait l’air glacée."
+    },
+    {
+     "sp": "lison",
+     "t": "Ensuite Romane ne m’a pas quittée, je le jure : de 22 h 20 à 23 h, on a rendu les manteaux ensemble. À 22 h 41, on comptait les tickets de vestiaire, elle et moi."
+    },
+    {
+     "sp": "lison",
+     "t": "Je suis rentrée chez moi vers 23 h 40. À **23 h 58**, en sortant le chien, rue de la Cour, j’ai vu une **camionnette bordeaux** garée devant la porte de service du musée. Écrit sur le côté : **« V. Ambert — Antiquités »**. Le moteur tournait."
+    }
+   ],
+   "text": "Lison Ferrer prend son car 60 minutes après le début (chrono). Avant : appel au 06 39 98 81 27. Après : seulement par la compagnie de cars, depuis la gare, au prix de 15 minutes de chrono. Sans chrono, elle reste joignable."
+  },
   "reco": [
    {
     "id": "nuit",
