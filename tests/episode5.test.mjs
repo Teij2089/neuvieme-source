@@ -157,3 +157,28 @@ test('2 joueurs : le test ADN est unique pour l’équipe, chacun incarne son pe
   await A.waitForFunction(() => window.NS_APP.G.walk.pos.castaing.length === 2, null, { timeout: 15000 });
   assert.deepEqual(errors, []);
 });
+
+test('Épisodes précédents : l’appel du parquet, l’aveu en direct et la reconstitution aux téléphones arrivent sans changer l’histoire (épisode 3)', async () => {
+  const errors = []; const B3 = ROOTURL + 'le-dernier-ferry/'; const C3 = caseOf('3'); const a3 = (id) => C3.puzzles.find((z) => z.id === id).answer;
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.addInitScript(() => localStorage.setItem('ns-rdv-off', '1'));
+  const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(e.message));
+  await p.clock.install({ time: new Date('2027-01-16T14:00:00') }); await p.goto(B3);
+  await create(p, 1, 'Noé'); await signal(B3, [p]);
+  const run = async (ids) => { for (const z of ids) { await solve(B3, p, z, a3(z)); await p.waitForSelector('.feedback.ok, #rdy', { timeout: 15000 }); } };
+  await run(['alarme', 'poignee', 'contra']); await solve(B3, p, 'thermo', a3('thermo')); await p.waitForFunction(() => location.hash === '#/signal', null, { timeout: 15000 });
+  await signal(B3, [p]);
+  await p.evaluate(() => { location.hash = '#/hub'; });
+  for (let i = 0; i < 60 && !(await p.evaluate(() => window.NS_APP.myMessages().some((m) => m.id === 'chief_call'))); i++) await tick(p, 15000);
+  await p.evaluate(() => { location.hash = '#/chief/rapport'; }); await p.waitForSelector('[data-rep]');
+  for (let q = 0; q < 3; q++) { await p.click('[data-rep="0"]'); await p.click('#yes'); await p.waitForTimeout(120); }
+  assert.equal(await p.evaluate(() => window.NS_APP.G.chiefGain), 6);
+  await run(['angle', 'pesee', 'cartes']); await solve(B3, p, 'porte', a3('porte')); await p.waitForFunction(() => location.hash === '#/signal', null, { timeout: 15000 });
+  await signal(B3, [p]);
+  await p.evaluate(() => { location.hash = '#/walk'; }); await p.waitForSelector('#wgo');
+  for (let i = 0; i < 60 && !(await p.evaluate(() => window.NS_APP.myMessages().some((m) => m.id === 'crack_call'))); i++) await tick(p, 15000);
+  await p.evaluate(() => { location.hash = '#/crack/bourhis'; }); await p.waitForSelector('#ctalk');
+  for (const proof of ['B07', 'C04', 'B02']) { await p.click('#ctalk'); await tick(p, 6000); await p.click(`[data-cp="${proof}"]`); await p.waitForTimeout(150); }
+  await p.waitForSelector('text=Aveu'); assert.equal(await p.evaluate(() => window.NS_APP.G.crack.bourhis.done), true);
+  assert.deepEqual(errors, []);
+});

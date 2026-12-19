@@ -6302,6 +6302,32 @@
     "fromName": "SNCF — sûreté ferroviaire",
     "num": "03 53 48 66 00",
     "text": "18 h 04 : le TER est parti pour Genève. Portez quand même votre accusation : la procureure peut faire arrêter le voyageur à la frontière (pénalité de 15 points)."
+   },
+   {
+    "id": "chief_call",
+    "act": 2,
+    "trig": {
+     "after": 6
+    },
+    "kind": "call",
+    "chief": "rapport",
+    "from": "procureure",
+    "fromName": "Agnès Delvaux, procureure",
+    "num": "03 53 48 30 00",
+    "text": "Agnès Delvaux, procureure appelle : un point d’étape, tout de suite. Décrochez."
+   },
+   {
+    "id": "crack_call",
+    "act": 3,
+    "trig": {
+     "after": 5
+    },
+    "kind": "video",
+    "crack": "kessler",
+    "from": "procureure",
+    "fromName": "Salle d’audition (vidéo)",
+    "num": "03 53 48 30 00",
+    "text": "La procureure : le suspect est en salle d’audition, caméra allumée. Écoutez sa version, et interrompez-le avec la bonne pièce au bon moment."
    }
   ],
   "news": [
@@ -7691,6 +7717,260 @@
     "pitch": 0.9,
     "rate": 0.95
    }
-  }
+  },
+  "chief": [
+   {
+    "id": "rapport",
+    "act": 2,
+    "title": "Point d’étape avec le parquet",
+    "from": "procureure",
+    "fromName": "Agnès Delvaux, procureure",
+    "num": "03 53 48 30 00",
+    "intro": [
+     {
+      "sp": "procureure",
+      "t": "Delvaux. Le musée veut rouvrir lundi. Trois questions, des réponses nettes."
+     }
+    ],
+    "outro": [
+     {
+      "sp": "procureure",
+      "t": "Bien. Je transmets. Continuez, et rappelez-moi quand vous aurez un nom."
+     }
+    ],
+    "questions": [
+     {
+      "q": "Le médecin de garde a écrit « chute accidentelle dans l’escalier ». Je signe ?",
+      "opts": [
+       {
+        "t": "Non : aucune trace sur les marches, la poussière de la rampe est intacte ; le corps a été déplacé (A01, A03).",
+        "ok": true,
+        "gain": 2,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Déplacé… Le musée reste fermé."
+         }
+        ]
+       },
+       {
+        "t": "Oui : c’est l’avis du médecin.",
+        "min": 10,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Vous êtes sûrs ? Je vais devoir tout reprendre devant le juge. Vous perdez du temps."
+         }
+        ]
+       },
+       {
+        "t": "On ne sait pas encore.",
+        "pts": 3,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Je ne peux pas aller voir un juge avec « on ne sait pas »."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "q": "À quelle heure est-elle morte ?",
+      "opts": [
+       {
+        "t": "Vers 22 h 41 : son mémo vocal s’arrête net à cette minute (A07).",
+        "ok": true,
+        "gain": 2,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Bien. Je retiens 22 h 41."
+         }
+        ]
+       },
+       {
+        "t": "À minuit, à la fermeture.",
+        "min": 10,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Vous êtes sûrs ? Je vais devoir tout reprendre devant le juge. Vous perdez du temps."
+         }
+        ]
+       },
+       {
+        "t": "Impossible à dire.",
+        "pts": 3,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Je ne peux pas aller voir un juge avec « on ne sait pas »."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "q": "Qui connaît le code de service 00 de la tour ?",
+      "opts": [
+       {
+        "t": "Seulement Bastien Kessler, Romane Thiébaut et Yanis Belkacem (A06).",
+        "ok": true,
+        "gain": 2,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Trois noms. C’est déjà ça."
+         }
+        ]
+       },
+       {
+        "t": "Tout le personnel du musée.",
+        "min": 10,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Vous êtes sûrs ? Je vais devoir tout reprendre devant le juge. Vous perdez du temps."
+         }
+        ]
+       },
+       {
+        "t": "Personne ne le sait.",
+        "pts": 3,
+        "reply": [
+         {
+          "sp": "procureure",
+          "t": "Je ne peux pas aller voir un juge avec « on ne sait pas »."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "crack": [
+   {
+    "id": "kessler",
+    "act": 3,
+    "suspect": "kessler",
+    "title": "Interrogatoire filmé : Bastien Kessler",
+    "bonus": 3,
+    "missPts": 1,
+    "missMin": 2,
+    "intro": "Salle d’audition, caméra allumée. Le suspect répète sa version. Il va mentir trois fois : interrompez-le pendant le mensonge, avec la pièce qui le contredit.",
+    "deck": [
+     [
+      "B02",
+      "Journal de la porte de l’atelier"
+     ],
+     [
+      "B03",
+      "Index des photos du gala (données de l’appareil)"
+     ],
+     [
+      "B04",
+      "Audition de Léo Martineau, photographe"
+     ],
+     [
+      "A06",
+      "Liste des codes et téléphones du personnel"
+     ],
+     [
+      "C04",
+      "Relevé du compte de Bastien Kessler"
+     ],
+     [
+      "C05",
+      "Lettre de la Galerie Stalder à Victor Ambert"
+     ],
+     [
+      "C06",
+      "Radiographie de l’automate (en urgence)"
+     ],
+     [
+      "C12",
+      "Cahier de restauration d’Odile Marchal (dernière page)"
+     ]
+    ],
+    "early": [
+     {
+      "sp": "kessler",
+      "t": "Laissez-moi finir, s’il vous plaît."
+     }
+    ],
+    "late": [
+     {
+      "sp": "narr",
+      "t": "Trop tard : il a déjà enchaîné. Faites-le reprendre."
+     }
+    ],
+    "steps": [
+     {
+      "pre": 4,
+      "window": 9,
+      "pre_t": "Ce soir-là, je restaurais l’automate, à l’atelier.",
+      "lie": "Je n’ai pas quitté l’atelier de la soirée.",
+      "proof": [
+       "B02"
+      ],
+      "bad": [
+       {
+        "sp": "kessler",
+        "t": "J’ai pu sortir fumer, et alors ?"
+       }
+      ]
+     },
+     {
+      "pre": 4,
+      "window": 9,
+      "pre_t": "La tour de l’horloge, je n’y monte jamais le soir.",
+      "lie": "L’homme de la photo, ce n’est pas moi.",
+      "proof": [
+       "B03",
+       "Index des photos du gala (données de l’appareil)"
+      ],
+      "bad": [
+       {
+        "sp": "kessler",
+        "t": "Une silhouette, ça peut être n’importe qui."
+       }
+      ]
+     },
+     {
+      "pre": 4,
+      "window": 9,
+      "pre_t": "Madame Marchal m’a fait confiance pendant un an.",
+      "lie": "L’automate exposé est l’original : je l’ai seulement restauré.",
+      "proof": [
+       "C06",
+       "C04",
+       "C05"
+      ],
+      "bad": [
+       {
+        "sp": "kessler",
+        "t": "Vous n’êtes pas restaurateur."
+       }
+      ]
+     }
+    ],
+    "confession": [
+     {
+      "sp": "kessler",
+      "t": "… Elle avait compris, à 21 h 52. Que l’automate exposé était une copie."
+     },
+     {
+      "sp": "kessler",
+      "t": "Je suis monté dans la tour pour lui parler. Elle voulait appeler la police. J’avais la clé de remontage à la main. Je n’ai pas réfléchi."
+     },
+     {
+      "sp": "kessler",
+      "t": "Après, j’ai appelé Victor. On l’a descendue au pied de l’escalier, pour faire croire à une chute."
+     }
+    ]
+   }
+  ]
  }
 }
