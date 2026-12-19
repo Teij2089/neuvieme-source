@@ -374,7 +374,7 @@ td.fr-claim .fr-ico, li.fr-claim { color: var(--mut); }
 
 /* ===== Épisode 5 : ADN, réalité augmentée, plan 3D, appel du chef, reconstitution avec les téléphones, aveu vidéo, lampe torche ===== */
 .dna-res .labres { margin-top: .4rem; }
-.ar-view { position: relative; overflow: hidden; border-radius: var(--r); border: 1px solid var(--line); background: #000; aspect-ratio: 3 / 4; max-height: 70vh; touch-action: none; user-select: none; cursor: grab; }
+.ar-view { position: relative; overflow: hidden; border-radius: var(--r); border: 1px solid var(--line); background: #000; aspect-ratio: 4 / 3; max-height: 70vh; touch-action: none; user-select: none; cursor: grab; }
 .ar-view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ar-pano { position: absolute; left: 0; top: 0; height: auto; will-change: transform; }
 .ar-pano svg { display: block; width: 100%; height: auto; }

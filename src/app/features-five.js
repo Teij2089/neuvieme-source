@@ -96,7 +96,7 @@
         if (s.done || d.st !== s.step) return true;
         const st = K.steps[s.step]; const ms = +d.ms || 0;
         const timing = ms < st.pre * 1000 ? 'early' : ms > (st.pre + st.window) * 1000 ? 'late' : 'ok';
-        const right = d.p === st.proof && proofOk(g, d.p, e.t);
+        const right = [].concat(st.proof).includes(d.p) && proofOk(g, d.p, e.t);
         if (right && timing === 'ok') {
           s.log.push({ st: s.step, ok: true, by: e.a, p: d.p }); s.step++;
           if (s.step >= K.steps.length) { s.done = true; (K.sets || []).forEach((f) => setFlag(g, f, e.t)); feed(e, `${name(e.a)} a fait craquer ${spNameG(K.suspect)} en direct : aveu enregistré.`, 'solve'); }
@@ -156,12 +156,13 @@
       ${seen.length ? `<ul class="list">${seen.map((h) => `<li class="item"><span class="grow"><b>${esc(h.label)}</b><span class="sub">${h.text} · vu par ${esc(pname(S[h.id].a))}</span></span></li>`).join('')}</ul>` : ''}
       <a class="btn ghost" href="#/hub" style="margin-top:1rem">← Enquête</a>`, A.title);
     const box = $('#arv'); const panes = [$('#arnow'), $('#arthen')];
+    const pwOf = () => Math.max(box.clientWidth * (A.w / A.vw), box.clientHeight * A.w / A.h);
     const apply = () => {
-      const W = box.clientWidth; const pw = W * (A.w / A.vw); v.ox = Math.max(0, Math.min(pw - W, v.ox)); const ph = pw * A.h / A.w; v.oy = Math.max(0, Math.min(Math.max(0, ph - box.clientHeight), v.oy));
+      const W = box.clientWidth; const pw = pwOf(); v.ox = Math.max(0, Math.min(pw - W, v.ox)); const ph = pw * A.h / A.w; v.oy = Math.max(0, Math.min(Math.max(0, ph - box.clientHeight), v.oy));
       panes.forEach((p) => { p.style.width = pw + 'px'; p.style.transform = `translate(${-v.ox}px,${-v.oy}px)`; });
     };
     const look = () => {
-      const W = box.clientWidth; const pw = W * (A.w / A.vw); const k = A.w / pw; const cx = (v.ox + W / 2) * k; const cy = (v.oy + box.clientHeight / 2) * k;
+      const W = box.clientWidth; const pw = pwOf(); const k = A.w / pw; const cx = (v.ox + W / 2) * k; const cy = (v.oy + box.clientHeight / 2) * k;
       const h = A.hot.find((q) => Math.hypot(q.x - cx, q.y - cy) <= (q.r || 60)); const tag = $('#artag'); if (!tag) return;
       if (h && v.mix >= 0.5) {
         tag.textContent = (G.arSeen[id] || {})[h.id] ? '✓ ' + h.label : 'Gardez le viseur dessus…'; tag.classList.add('on');
@@ -185,7 +186,7 @@
         v.cam = true; refresh();
       } catch { toast('Caméra indisponible : faites glisser l’image pour regarder autour de vous.'); }
       let a0 = null, b0 = null;
-      AR.ori = (ev) => { if (ev.alpha == null) return; if (a0 == null) { a0 = ev.alpha; b0 = ev.beta; v.ox0 = v.ox; v.oy0 = v.oy; } const W = box.clientWidth; const pw = W * (A.w / A.vw); let da = a0 - ev.alpha; if (da > 180) da -= 360; if (da < -180) da += 360; v.ox = v.ox0 + da / (A.fov || 120) * pw; v.oy = v.oy0 + (b0 - ev.beta) * -6; apply(); };
+      AR.ori = (ev) => { if (ev.alpha == null) return; if (a0 == null) { a0 = ev.alpha; b0 = ev.beta; v.ox0 = v.ox; v.oy0 = v.oy; } const W = box.clientWidth; const pw = pwOf(); let da = a0 - ev.alpha; if (da > 180) da -= 360; if (da < -180) da += 360; v.ox = v.ox0 + da / (A.fov || 120) * pw; v.oy = v.oy0 + (b0 - ev.beta) * -6; apply(); };
       window.addEventListener('deviceorientation', AR.ori);
     };
   };
@@ -198,6 +199,8 @@
       const r = q.shift(); if (r === to) break;
       for (const dr of P.doors) {
         if (!can(dr) || (avoid && dr.cam)) continue;
+        // Porte à sens unique (issue de secours) : seulement de a vers b, sauf pour qui se la fait ouvrir.
+        if (dr.oneway && dr.a !== r && ![].concat(dr.open || []).includes(who)) continue;
         const nx = dr.a === r ? dr.b : dr.b === r ? dr.a : null; if (!nx || nx in prev) continue;
         if (avoid && (P.rooms.find((x) => x.id === nx) || {}).cam) continue;
         prev[nx] = { r, dr }; q.push(nx);
