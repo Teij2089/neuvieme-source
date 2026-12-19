@@ -1,14 +1,48 @@
 # La Neuvième Source
 
-Trois enquêtes indépendantes, avec la même application. On choisit l'enquête sur l'écran d'accueil.
+Quatre enquêtes indépendantes, avec la même application. On choisit l'enquête sur l'écran d'accueil. Elles se jouent entièrement en ligne, sur les téléphones ; les PDF ne sont qu'une option papier.
 
 | N° | Enquête | Adresse | Dossier à imprimer |
 |---|---|---|---|
 | 1 | **La Neuvième Source** — Les Grands Thermes de Vaulnay | https://teij2089.github.io/neuvieme-source/ | `print/` |
 | 2 | **La Servante** — Une enquête au Théâtre de la Licorne | https://teij2089.github.io/neuvieme-source/la-servante/ | `print/la-servante/` |
 | 3 | **Le Dernier Ferry** — Une enquête à la criée de Port-Ennor | https://teij2089.github.io/neuvieme-source/le-dernier-ferry/ | `print/le-dernier-ferry/` |
+| 4 | **La Nuit des Automates** — Une enquête au musée Lacombe | https://teij2089.github.io/neuvieme-source/la-nuit-des-automates/ | `print/la-nuit-des-automates/` |
 
 Chaque dossier `print/…` contient un fichier `A_LIRE_IMPRESSION.md` : réglages de l'imprimante et préparation de la boîte.
+
+## Enquête 4 — La Nuit des Automates
+
+Sainte-Aurèle-sur-Lys, petite ville horlogère fictive du Jura, nuit du 20 au 21 février 2027. Au matin du gala, la conservatrice du musée Lacombe des automates est retrouvée au pied d'un escalier. L'enquête se joue le dimanche, de 14 h au départ du dernier train de 18 h 04. Même format que les enquêtes précédentes : 1 à 4 joueurs, 3 h 30 à 4 h, 3 actes, 40 pièces, 11 énigmes, 7 suspects. La conception complète (attention : elle donne la solution) se trouve dans `episodes/la-nuit-des-automates/conception.md`.
+
+Elle reprend les 14 mécaniques de l'enquête 3 et en ajoute 5 :
+
+15. **l'autopsie en direct** : le médecin légiste appelle en vidéo ; on choisit ce qu'il examine sur le corps, et chaque choix donne un constat différent. Le nombre d'examens est limité ;
+16. **le carnet codé du coupable** : trouvé pendant la perquisition, il se déchiffre une page à la fois. Chaque page prend quelques minutes et coûte du chrono ;
+17. **la reconstitution jouée** : on répartit les personnages entre joueurs, chacun place les siens minute par minute, puis on « joue » la scène sur le plan. Le jeu montre les trajets impossibles et ce que contredit le dossier ;
+18. **le deuxième corps** : en pleine enquête, une deuxième victime. Un tableau de comparaison aide à décider s'il s'agit du même coupable ou d'un copieur ;
+19. **le procès éclair** : après l'accusation, l'avocat de la défense soulève ses objections une par une ; l'équipe choisit la preuve qui répond à chacune.
+
+Les 14 premières y prennent une forme nouvelle : appels entrants qui sonnent, témoin qui part en car au bout d'une heure de chrono (on peut encore le joindre par la compagnie, au prix de 15 minutes), secrets de rôle indispensables, lieux fermés par une clé trouvée à l'autopsie, la procureure qui se souvient des enquêtes précédentes, etc.
+
+### Ce que les enquêtes 1, 2 et 3 reçoivent de ces idées
+
+Leurs histoires, leurs pièces, leurs énigmes et leurs solutions sont inchangées. On ajoute seulement ce qui reprend des faits déjà présents :
+
+- **l'autopsie en direct** (acte II) : le légiste de chaque enquête montre en vidéo ce que dit déjà son rapport d'autopsie (pièce B01) ;
+- **le procès éclair** : les objections de l'avocat se réfutent avec la chaîne de preuves de la solution ;
+- **la reconstitution jouée** : construite automatiquement à partir de la frise de chaque enquête.
+
+Ne sont pas ajoutés, parce qu'ils demanderaient des preuves nouvelles et changeraient l'histoire : le carnet codé et le deuxième corps. L'enquête 3 perd par ailleurs le message d'Inès Varenne « accusée à tort » (idée écartée) : elle se souvient seulement d'avoir été innocentée.
+
+## Mises à jour sur les téléphones
+
+Chaque construction écrit un numéro de version (`version.json`), visible sur l'écran d'accueil, dans le menu et dans **Réglages** (bouton « Vérifier les mises à jour »). L'application vérifie toutes les 3 minutes, au retour sur l'écran et au retour du réseau, si une version plus récente est en ligne. Si oui, un bandeau l'annonce et la page se recharge seule quelques secondes plus tard, sans perdre la partie (elle est gardée dans le téléphone). Le service worker charge toujours la page depuis le réseau en priorité : personne n'a besoin de vider le cache à la main.
+
+## Corrections
+
+- Question du complice : le prénom du coupable choisi s'affiche (« Qui a aidé Bastien ensuite… ») au lieu de « lui ».
+- Gardées des versions précédentes : reconnexion automatique sans perte d'état, légendes du tableau lisibles au premier plan, navigation entre pièces toujours disponible après le transfert d'une pièce.
 
 ## Enquête 3 — Le Dernier Ferry
 
@@ -91,7 +125,7 @@ Les événements passent de proche en proche : il n'est pas nécessaire que chaq
 
 ## Jouer
 
-1. Imprimez les PDF du dossier `print/` (enquête 1), `print/la-servante/` (enquête 2) ou `print/le-dernier-ferry/` (enquête 3) sur du A4, en recto seul, à 100 %.
+1. Imprimez les PDF du dossier `print/` (enquête 1), `print/la-servante/` (enquête 2) ou `print/le-dernier-ferry/` (enquête 3) ou `print/la-nuit-des-automates/` (enquête 4) sur du A4, en recto seul, à 100 %.
 2. Glissez chaque acte dans une enveloppe.
 3. Un joueur scanne le QR code de la note de saisine et crée la partie.
 4. Il relie les autres téléphones depuis **Équipe → Relier un téléphone**.
@@ -100,20 +134,23 @@ Les événements passent de proche en proche : il n'est pas nécessaire que chaq
 
 ```bash
 npm install
-npm run build:all                  # construit les trois enquêtes dans docs/, docs/la-servante/ et docs/le-dernier-ferry/
+npm run build:all                  # construit les quatre enquêtes dans docs/, docs/la-servante/, docs/le-dernier-ferry/ et docs/la-nuit-des-automates/
 npm run validate                   # enquête 1 : ~1 750 contrôles de cohérence (calculs, horaires, alibis, répartition, fuites)
 npm run validate:ep2               # enquête 2 : ~1 720 contrôles (recalcule chaque réponse à partir du texte des pièces)
-npm run validate:ep3               # enquête 3 : ~1 690 contrôles (dont carte, labo, frise, JT, confrontations, film)
-npm test                           # tests de bout en bout : enquêtes 1, 2 et 3, extensions des enquêtes 1 et 2, corrections
+npm run validate:ep3               # enquête 3 : ~1 710 contrôles (dont carte, labo, frise, JT, confrontations, film)
+npm run validate:ep4               # enquête 4 : ~1 850 contrôles (dont autopsies, carnet codé, deuxième corps, reconstitution, procès)
+npm test                           # tests de bout en bout : enquêtes 1 à 4, extensions des enquêtes 1 et 2, corrections, mises à jour
 npm run test:ep3                   # enquête 3 : les 14 mécaniques, horloge simulée
+npm run test:ep4                   # enquête 4 : les 19 idées, horloge simulée
 npm run test:corrections           # coupure / reconnexion, légendes du tableau, précédent / suivant après transmission
 BASE_URL=https://exemple/ npm run print            # PDF de l'enquête 1 dans print/
 BASE_URL=https://exemple/ npm run print:ep2        # PDF de l'enquête 2 dans print/la-servante/
 BASE_URL=https://exemple/ npm run print:ep3        # PDF de l'enquête 3 dans print/le-dernier-ferry/
-BASE_URL=https://exemple/ node src/build/check-print.mjs   # décode et vérifie chaque QR code des PDF (EPISODE=2 ou 3)
+BASE_URL=https://exemple/ npm run print:ep4        # PDF de l'enquête 4 dans print/la-nuit-des-automates/
+BASE_URL=https://exemple/ node src/build/check-print.mjs   # décode et vérifie chaque QR code des PDF (EPISODE=2, 3 ou 4)
 npm run serve                      # aperçu sur http://localhost:8080/
 ```
 
-Toutes les commandes du dossier `src/build/` choisissent l'enquête avec la variable `EPISODE` (`1` par défaut, `2` pour La Servante, `3` pour Le Dernier Ferry). Les enquêtes sont listées dans `episodes.json`.
+Toutes les commandes du dossier `src/build/` choisissent l'enquête avec la variable `EPISODE` (`1` par défaut, `2` pour La Servante, `3` pour Le Dernier Ferry, `4` pour La Nuit des Automates). Les enquêtes sont listées dans `episodes.json`.
 
-`case.json` est la seule source de l'enquête 1. Pour l'enquête 2, les sources sont dans `episodes/la-servante/src/`, et `node episodes/la-servante/make-case.mjs` les assemble dans `episodes/la-servante/case.json`. L'enquête 3 suit le même principe avec `episodes/le-dernier-ferry/make-case.mjs`. Ses mécaniques nouvelles sont décrites dans `episodes/le-dernier-ferry/src/ext.mjs`. Celles des enquêtes 1 et 2 sont dans `episodes/neuvieme-source-ext.mjs` et `episodes/la-servante/ext.mjs` (champ `ext` de `episodes.json`). Le moteur commun est dans `src/app/features.js`. L'application publiée se trouve dans `docs/` (GitHub Pages). Le contenu des actes II et III, de la tablette, de la messagerie et de l'épilogue y est chiffré en AES-GCM : on ne peut pas le lire avant d'avoir trouvé le code correspondant.
+`case.json` est la seule source de l'enquête 1. Pour l'enquête 2, les sources sont dans `episodes/la-servante/src/`, et `node episodes/la-servante/make-case.mjs` les assemble dans `episodes/la-servante/case.json`. Les enquêtes 3 et 4 suivent le même principe avec `episodes/le-dernier-ferry/make-case.mjs` et `episodes/la-nuit-des-automates/make-case.mjs`. Ses mécaniques nouvelles sont décrites dans `episodes/le-dernier-ferry/src/ext.mjs`. Celles des enquêtes 1 et 2 sont dans `episodes/neuvieme-source-ext.mjs` et `episodes/la-servante/ext.mjs` (champ `ext` de `episodes.json`). Le moteur commun est dans `src/app/features.js` et `src/app/features-plus.js` (autopsie, carnet codé, deuxième corps, reconstitution jouée, procès). L'application publiée se trouve dans `docs/` (GitHub Pages). Le contenu des actes II et III, de la tablette, de la messagerie et de l'épilogue y est chiffré en AES-GCM : on ne peut pas le lire avant d'avoir trouvé le code correspondant.
