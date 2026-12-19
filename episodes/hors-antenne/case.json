@@ -7384,7 +7384,7 @@
       "studioB": 5,
       "redaction": 6,
       "hall": 8,
-      "brasserie": 5
+      "brasserie": 4
      },
      "palier": {
       "impasse": 2,
@@ -7394,7 +7394,7 @@
       "studioB": 3,
       "redaction": 4,
       "hall": 6,
-      "brasserie": 7
+      "brasserie": 6
      },
      "archives": {
       "impasse": 3,
@@ -7404,7 +7404,7 @@
       "studioB": 2,
       "redaction": 3,
       "hall": 5,
-      "brasserie": 8
+      "brasserie": 7
      },
      "prog": {
       "impasse": 3,
@@ -7414,7 +7414,7 @@
       "studioB": 3,
       "redaction": 4,
       "hall": 6,
-      "brasserie": 8
+      "brasserie": 7
      },
      "studioB": {
       "impasse": 5,
@@ -7424,7 +7424,7 @@
       "studioB": 0,
       "redaction": 1,
       "hall": 3,
-      "brasserie": 8
+      "brasserie": 7
      },
      "redaction": {
       "impasse": 6,
@@ -7434,7 +7434,7 @@
       "studioB": 1,
       "redaction": 0,
       "hall": 2,
-      "brasserie": 7
+      "brasserie": 6
      },
      "hall": {
       "impasse": 8,
@@ -7444,16 +7444,16 @@
       "studioB": 3,
       "redaction": 2,
       "hall": 0,
-      "brasserie": 5
+      "brasserie": 4
      },
      "brasserie": {
-      "impasse": 5,
-      "palier": 7,
-      "archives": 8,
-      "prog": 8,
-      "studioB": 8,
-      "redaction": 7,
-      "hall": 5,
+      "impasse": 4,
+      "palier": 6,
+      "archives": 7,
+      "prog": 7,
+      "studioB": 7,
+      "redaction": 6,
+      "hall": 4,
       "brasserie": 0
      }
     },

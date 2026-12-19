@@ -493,7 +493,7 @@ export const chief = [
 
 // 5. Reconstitution avec les téléphones : chacun incarne un personnage, les trajets prennent leur vrai temps.
 const WP = [['impasse', 'Impasse du Four'], ['palier', 'Palier de secours (2e)'], ['archives', 'Archives (2e)'], ['prog', 'Bureau de la programmation (2e)'], ['studioB', 'Studio B (1er)'], ['redaction', 'Rédaction (1er)'], ['hall', 'Hall'], ['brasserie', 'Brasserie du Théâtre']];
-const WE = [['impasse', 'palier', 2], ['palier', 'archives', 1], ['palier', 'prog', 1], ['archives', 'prog', 1], ['archives', 'studioB', 2], ['studioB', 'redaction', 1], ['redaction', 'hall', 2], ['hall', 'brasserie', 5], ['impasse', 'brasserie', 5]];
+const WE = [['impasse', 'palier', 2], ['palier', 'archives', 1], ['palier', 'prog', 1], ['archives', 'prog', 1], ['archives', 'studioB', 2], ['studioB', 'redaction', 1], ['redaction', 'hall', 2], ['hall', 'brasserie', 4], ['impasse', 'brasserie', 4]];
 export const walk = [
   { id: 'nuit', act: 3, title: 'Reconstitution avec les téléphones : 22 h 58 – 23 h 30', scale: 3, start: '22:58', end: '23:30',
     intro: 'Le directeur, sa complice et le journaliste. Les trajets prennent le temps du plan (A04).',
