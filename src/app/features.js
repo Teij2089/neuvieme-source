@@ -29,6 +29,7 @@
       tflags: {}, flagT: {}, items: {}, finds: {}, windows: {}, lab: {}, calls: [], shared: new Set(), peeks: [],
       loc: {}, frise: {}, theories: [], conf: {}, news: {}
     });
+    plusInit(g);
   }
   function setFlag(g, f, t) { g.flags.add(f); if (g.flagT[f] == null || g.flagT[f] > t) g.flagT[f] = t; }
   // Indice disponible à l'instant t (les résultats du labo n'existent qu'une fois l'analyse terminée).
@@ -147,7 +148,7 @@
         N.tries++; if (d.ok) { N.ok = true; N.first = N.tries === 1; N.by = e.a; feed(e, `${name(e.a)} a trié le journal télévisé : les fausses informations sont démasquées${N.first ? ' du premier coup' : ''}.`, 'solve'); }
         break;
       }
-      default: break;
+      default: foldPlus(g, e, name, feed); break;
     }
   }
   function foldPress(g, e, name, feed) {
@@ -311,12 +312,13 @@
     const head = `<div class="ph-h"><b>${esc(m.fromName || spName(m.from) || m.from)}</b> <span class="small mut">${esc(m.num || '')} · ${storyTime(m.at)}${m.to && teamSize() > 1 ? ` · ${esc((roleDef(m.to) || {}).name || '')}` : ''}</span></div>`;
     const share = exclusive ? `<button class="btn ghost" data-share="${esc(m.id)}" data-label="${esc((m.fromName || m.from) + ' (' + (m.kind === 'sms' ? 'SMS' : 'message') + ')')}">Montrer à l’équipe</button>` : '';
     if (m.kind === 'sms') return `<div class="phmsg sms">${head}<div class="m in">${m.lines.map((l) => l.t).join('<br>')}</div>${share}</div>`;
+    if (m.kind === 'video') return `<div class="phmsg voicebox">${head}<p class="small mut">📹 Appel vidéo</p><a class="btn primary" href="#/autopsy/${esc(m.autopsy)}">Rejoindre l’appel vidéo</a>${transcript(m.lines)}</div>`;
     const lab = m.kind === 'call' ? '📞 Appel reçu' : '🔊 Message vocal';
     return `<div class="phmsg voicebox">${head}<p class="small mut">${lab}</p>${sayBtn(m.lines)} ${share}${transcript(m.lines)}</div>`;
   }
   function callHtml(c) {
     const shareable = teamSize() > 1 && !G.shared.has(c.id) && c.a === DEV.id;
-    const title = c.kind === 'out' ? `Appel sortant · ${esc(c.num)}` : c.kind === 'vhf' ? 'Radio VHF' : 'Sur place';
+    const title = c.kind === 'out' ? `Appel sortant · ${esc(c.num)}` : c.kind === 'vhf' ? 'Radio VHF' : c.kind === 'call' ? 'Appel téléphonique' : 'Sur place';
     return `<div class="phmsg voicebox"><div class="ph-h"><b>${esc(c.name)}</b> <span class="small mut">${title} · ${storyTime(c.t)} · ${esc(pnameCap(c.a))}</span></div>${c.lines.length > 1 || c.known !== false ? sayBtn(c.lines) : ''} ${shareable ? `<button class="btn ghost" data-share="${esc(c.id)}" data-label="${esc(c.name)}">Montrer à l’équipe</button>` : ''}${transcript(c.lines)}</div>`;
   }
   views.phone = (tab) => {
@@ -350,12 +352,12 @@
   // Appel entrant : le téléphone « sonne » (vibration et écran d'appel), une seule fois par appareil.
   function ring(m) {
     let r = $('#ring'); if (!r) { r = document.createElement('div'); r.id = 'ring'; r.setAttribute('role', 'alertdialog'); document.body.appendChild(r); }
-    r.innerHTML = `<div class="ring-in"><div class="ring-ico" aria-hidden="true">📞</div><p class="small mut">Appel entrant</p><h2>${esc(m.fromName || spName(m.from))}</h2><p class="mut">${esc(m.num || '')}</p>
+    r.innerHTML = `<div class="ring-in"><div class="ring-ico" aria-hidden="true">${m.kind === 'video' ? '📹' : '📞'}</div><p class="small mut">${m.kind === 'video' ? 'Appel vidéo entrant' : 'Appel entrant'}</p><h2>${esc(m.fromName || spName(m.from))}</h2><p class="mut">${esc(m.num || '')}</p>
       <div class="row" style="justify-content:center"><button class="btn primary" id="rgOk">Décrocher</button><button class="btn danger" id="rgNo">Ignorer</button></div></div>`;
     r.hidden = false; buzz([400, 200, 400, 200, 400]);
     clearTimeout(ring.t); ring.t = setTimeout(() => { if (!r.hidden) { r.hidden = true; toast('Appel manqué : retrouvez-le dans le téléphone de service.'); } }, 30000);
     $('#rgOk').focus();
-    $('#rgOk').onclick = () => { clearTimeout(ring.t); r.hidden = true; openDialog(`<div class="voicebox"><h2>📞 ${esc(m.fromName || spName(m.from))}</h2>${sayBtn(m.lines)}${transcript(m.lines)}</div>`); extBind(); const b = $('#dlg [data-say]'); if (b && LOC.autoVoice !== false) b.click(); };
+    $('#rgOk').onclick = () => { clearTimeout(ring.t); r.hidden = true; if (m.kind === 'video') { go('#/autopsy/' + m.autopsy); return; } openDialog(`<div class="voicebox"><h2>📞 ${esc(m.fromName || spName(m.from))}</h2>${sayBtn(m.lines)}${transcript(m.lines)}</div>`); extBind(); const b = $('#dlg [data-say]'); if (b && LOC.autoVoice !== false) b.click(); };
     $('#rgNo').onclick = () => { r.hidden = true; toast('Appel manqué : retrouvez-le dans le téléphone de service.'); };
   }
 
@@ -369,7 +371,7 @@
       if (!forMe(m) || seen[m.id]) continue;
       seen[m.id] = now; dirtyLoc = true; fresh = true;
       if (now - m.at > 10 * 60000) continue; // ancien : pas de sonnerie à la reprise
-      if (m.kind === 'call' && !$('#dlg').open) ring(m);
+      if ((m.kind === 'call' || m.kind === 'video') && !$('#dlg').open) ring(m);
       else { toast(`${m.kind === 'sms' ? '✉ SMS' : '🔊 Message vocal'} — ${strip(m.fromName || spName(m.from))}`); buzz([80, 60, 80]); }
     }
     const labSeen = LOC.labSeen = LOC.labSeen || {};
@@ -635,7 +637,7 @@
     if (G.penaltyPts) parts.push(['Retours négociés en perquisition', -G.penaltyPts]);
     const c = chrono(F ? F.t : Date.now());
     if (c && c.started && c.deadline && F && F.t > c.deadline) parts.push([(XD.chrono.end || {}).label || 'Délai dépassé', -((XD.chrono.end || {}).penalty || 15)]);
-    return parts;
+    return [...parts, ...plusScore()];
   }
 
   // ---------- Film final : la nuit rejouée ----------
@@ -652,7 +654,8 @@
     for (const s of X('scenes').filter((x) => x.timed)) { const miss = s.hot.filter((h) => !(G.finds[s.id] || {})[h.id]); if (miss.length && (G.windows[s.id] || []).length) add('search:' + s.id, 'bad', `Non relevé pendant la perquisition : ${miss.map((h) => h.label).join(', ')}.`); }
     for (const w of ((E.replay || {}).witnesses || [])) { const met = hasFlag(G, w.flag); const late = w.late && hasFlag(G, w.late); if (met && late) add('witness:' + w.id, 'bad', w.lateText); else if (!met) add('witness:' + w.id, 'bad', w.missText); else add('witness:' + w.id, 'ok', w.okText); }
     const c = chrono(G.final ? G.final.t : Date.now()); if (c && c.deadline && G.final && G.final.t > c.deadline) add('chrono', 'bad', (XD.chrono.end || {}).text || 'Le délai était dépassé.');
-    else if (c && G.final) add('chrono', 'ok', `Accusation portée à ${c.clockOf(storyMin(G, G.final.t))}, avant le départ.`);
+    else if (c && G.final) add('chrono', 'ok', `Accusation portée à ${c.clockOf(storyMin(G, G.final.t))}, ${esc((XD.chrono.okText || 'avant le départ'))}.`);
+    plusErrors(add);
     return errs;
   }
   views.film = () => {
@@ -694,7 +697,7 @@
     if (friseData()) out.push(li('#/frise', '⏳', 'Frise de la soirée', 'Placer chacun, minute par minute : qui ment ?'));
     for (const c of X('confront').filter((x) => (x.act || 1) <= G.act)) out.push(li('#/confront/' + c.id, '⚔', esc(c.title), (G.conf[c.id] || {}).done ? 'Terminée' : 'Interrogatoire croisé'));
     if (XD.carnet !== false) out.push(li('#/carnet', '✎', 'Carnet de théories', `${G.theories.length} théorie(s) · votes de l’équipe`));
-    return out.join('');
+    return out.join('') + plusHub();
   }
   function extHubTop() {
     let h = '';
@@ -712,7 +715,7 @@
     if (X('items').length) e.push(['#/items', '🧪', 'Scellés et labo']);
     if (friseData()) e.push(['#/frise', '⏳', 'Frise de la soirée']);
     if (XD.carnet !== false) e.push(['#/carnet', '✎', 'Carnet de théories']);
-    return e;
+    return [...e, ...plusDrawer()];
   }
 
   // ---------- Création de partie : chrono facultatif et mémoire ----------

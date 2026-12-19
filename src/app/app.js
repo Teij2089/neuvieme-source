@@ -1308,8 +1308,9 @@
     setView(`<h1>Affaire résolue</h1><div class="score" aria-label="Score ${score} sur 100">${score}<span style="font-size:1.4rem">/100</span></div>
       <p class="mut" style="text-align:center">${F.pts} pts d’accusation · −${hintPenalty()} pts d’indices · −${G.accusations.length * D.hintCosts.wrongAccusationPenalty} pts d’erreurs · ${Math.floor(dur / 60)} h ${String(dur % 60).padStart(2, '0')}${xs.map(([l, v]) => ` · ${v > 0 ? '+' : '−'}${Math.abs(v)} pts ${esc(l.toLowerCase())}`).join('')}</p>
       <div class="card"><ul>${A.questions.map((q) => `<li>${F.res[q.id] ? '✓' : '✗'} <b>${esc(accFill(q.text, E.answers.qui))}</b> ${esc(accFill(q.choices.find((c) => c[0] === E.answers[q.id])[1], E.answers.qui))}</li>`).join('')}</ul></div>
-      ${E.replay ? '<a class="btn primary block" href="#/film" style="margin-top:1rem">▶ Voir la nuit rejouée (film)</a>' : ''}
-      <a class="btn ${E.replay ? '' : 'primary'} block" href="#/epilogue" style="margin-top:1rem">Lire l’épilogue</a>`, 'Résultat');
+      ${E.trial ? `<a class="btn primary block" href="#/trial" style="margin-top:1rem">⚖ ${G.trial && G.trial.done ? 'Revoir le procès éclair' : 'Procès éclair : défendre vos preuves face à l’avocat'}</a>` : ''}
+      ${E.replay ? `<a class="btn ${E.trial ? '' : 'primary'} block" href="#/film" style="margin-top:1rem">▶ Voir la nuit rejouée (film)</a>` : ''}
+      <a class="btn ${E.replay || E.trial ? '' : 'primary'} block" href="#/epilogue" style="margin-top:1rem">Lire l’épilogue</a>`, 'Résultat');
   };
   views.truth = () => {
     setView('<h1>Révéler la vérité</h1><p>Saisissez le <b>code vérité</b> imprimé en première page du livret de solution.</p><form id="tf" class="card"><label for="tc">Code vérité</label><input id="tc" class="code" type="text" autocomplete="off"><button class="btn primary block" style="margin-top:.8rem">Révéler</button><p class="feedback" id="fb" role="alert"></p></form>', 'Vérité');
@@ -1414,6 +1415,11 @@
       case 'confront': return views.confront(arg);
       case 'film': return views.film();
       case 'role': return views.role();
+      case 'autopsy': return views.autopsy(arg);
+      case 'cipher': return views.cipher(arg);
+      case 'second': return views.second();
+      case 'reco': return views.reco();
+      case 'trial': return views.trial();
       case 'settings': return views.settings();
       default: return views.home();
     }
@@ -1453,7 +1459,7 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(false); });
   window.addEventListener('online', () => checkUpdate(false));
 
-  window.NS_APP = { get G() { return G; }, get GAME() { return GAME; }, Net, Link, DEV, get L() { return L; }, X, hasFlag: (f, t) => hasFlag(G, f, t), storyMin: (t = Date.now()) => storyMin(G, t), chrono, messages, friseReport: () => friseReport(friseData()), extScore, memDetect, emit };
+  window.NS_APP = { get G() { return G; }, get GAME() { return GAME; }, Net, Link, DEV, get L() { return L; }, X, hasFlag: (f, t) => hasFlag(G, f, t), storyMin: (t = Date.now()) => storyMin(G, t), chrono, messages, friseReport: () => friseReport(friseData()), recoReport: () => recoReport(recoData()), recoData, extScore, memDetect, emit };
 
   (async () => {
     applySettings();
