@@ -1801,6 +1801,7 @@
     const P = planData(); if (!P || (P.act || 1) > G.act) return go('#/hub');
     const v = views.plan3d.v || (views.plan3d.v = { rot: -30, tilt: 58, gap: 1, only: '', who: '', from: '', to: '', avoid: true, res: null });
     const rn = (id) => (P.rooms.find((r) => r.id === id) || {}).name || id;
+    const LB = Object.assign({ legend: 'caméra et champ filmé', avoid: 'sans passer devant une caméra', avoidShort: 'sans caméra', unseen: 'sans être filmé' }, P.labels || {});
     const route = v.res; const onRoute = new Set(route ? route.flatMap((x) => [x.dr.id]) : []); const roomsOn = new Set(route ? [v.from, ...route.map((x) => (x.dr.a === x.r ? x.dr.b : x.dr.a))] : []);
     const floors = P.floors.map((f, i) => ({ ...f, i })).filter((f) => !v.only || v.only === f.id);
     const floorSvg = (f) => `<svg viewBox="0 0 ${P.w} ${P.h}" class="p3-svg" aria-hidden="true"><rect x="0" y="0" width="${P.w}" height="${P.h}" class="p3-slab"/>
@@ -1813,12 +1814,12 @@
       </div></div>
       <div class="row p3-bar"><button class="btn" id="p3l" aria-label="Tourner à gauche">⟲</button><button class="btn" id="p3r" aria-label="Tourner à droite">⟳</button><button class="btn" id="p3t">Vue de dessus</button>
         <select id="p3o" aria-label="Étage affiché"><option value="">Tous les étages</option>${P.floors.map((f) => `<option value="${f.id}" ${v.only === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></div>
-      <p class="small mut legend3d"><span class="lg cam">●</span> caméra et champ filmé · <span class="lg blind">▨</span> angle mort · <span class="lg ent">●</span> entrée · <span class="lg sec">●</span> issue de secours</p>
+      <p class="small mut legend3d"><span class="lg cam">●</span> ${esc(LB.legend)} · <span class="lg blind">▨</span> angle mort · <span class="lg ent">●</span> entrée · <span class="lg sec">●</span> issue de secours</p>
       <h2>Qui pouvait passer où ?</h2><div class="card"><div class="grid2">
         <label>Personne<select id="p3who"><option value="">—</option>${P.people.map((p) => `<option value="${p.id}" ${v.who === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
         <label>Départ<select id="p3from"><option value="">—</option>${P.rooms.map((r) => `<option value="${r.id}" ${v.from === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
         <label>Arrivée<select id="p3to"><option value="">—</option>${P.rooms.map((r) => `<option value="${r.id}" ${v.to === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
-        <label class="opt"><input type="checkbox" id="p3av" ${v.avoid ? 'checked' : ''}> sans passer devant une caméra</label></div>
+        <label class="opt"><input type="checkbox" id="p3av" ${v.avoid ? 'checked' : ''}> ${esc(LB.avoid)}</label></div>
         <button class="btn primary" id="p3go">Chercher un passage</button>
         ${v.msg ? `<div class="p3-res" id="p3res">${v.msg}</div>` : ''}</div>
       ${Object.keys(G.planHits).length ? `<h2>Établi sur le plan</h2><ul class="list">${(P.finds || []).filter((f) => G.planHits[f.id]).map((f) => `<li class="item"><span class="grow"><b>${esc(f.label)}</b><span class="sub">${f.text}</span></span></li>`).join('')}</ul>` : ''}
@@ -1837,8 +1838,8 @@
       if (!v.who || !v.from || !v.to) { v.res = null; v.msg = '<p class="small">Choisissez une personne, un départ et une arrivée.</p>'; return refresh(); }
       const r = planRoute(P, v.who, v.from, v.to, v.avoid); v.res = r;
       const pn = (P.people.find((p) => p.id === v.who) || {}).name;
-      if (!r) v.msg = `<p class="fr-bad">✗ Aucun passage possible pour ${esc(pn)} de « ${esc(rn(v.from))} » à « ${esc(rn(v.to))} »${v.avoid ? ' sans être filmé' : ''} (portes, badges et clés compris).</p>`;
-      else v.msg = `<p class="feedback ok">✓ Passage possible pour ${esc(pn)}${v.avoid ? ', sans caméra' : ''} :</p><ol class="small">${r.map((x) => `<li>${esc(x.dr.label)} → ${esc(rn(x.dr.a === x.r ? x.dr.b : x.dr.a))}${x.dr.note ? ` <span class="mut">(${esc(x.dr.note)})</span>` : ''}</li>`).join('')}</ol>`;
+      if (!r) v.msg = `<p class="fr-bad">✗ Aucun passage possible pour ${esc(pn)} de « ${esc(rn(v.from))} » à « ${esc(rn(v.to))} »${v.avoid ? ' ' + esc(LB.unseen) : ''} (portes, badges et clés compris).</p>`;
+      else v.msg = `<p class="feedback ok">✓ Passage possible pour ${esc(pn)}${v.avoid ? ', ' + esc(LB.avoidShort) : ''} :</p><ol class="small">${r.map((x) => `<li>${esc(x.dr.label)} → ${esc(rn(x.dr.a === x.r ? x.dr.b : x.dr.a))}${x.dr.note ? ` <span class="mut">(${esc(x.dr.note)})</span>` : ''}</li>`).join('')}</ol>`;
       const f = (P.finds || []).find((x) => x.who === v.who && x.from === v.from && x.to === v.to && !!x.avoid === v.avoid && !!r === !x.none);
       if (f && !G.planHits[f.id]) emit('plan', { f: f.id });
       refresh();
@@ -1968,7 +1969,7 @@
     const out = []; const li = (h, tag, t, sub, badge) => `<li><a class="item" href="${h}"><span class="tag">${tag}</span><span class="grow"><b>${t}</b><span class="sub">${sub}</span></span>${badge ? `<span class="pill warn">${badge}</span>` : ''}</a></li>`;
     const Dn = dnaData(); if (Dn && (Dn.act || 1) <= G.act) out.push(li('#/dna', '🧬', esc(Dn.title), G.dna ? (G.dna.ready <= Date.now() ? 'Résultat disponible' : 'Analyse en cours') : 'Un seul test : choisissez bien', G.dna ? '' : 'non utilisé'));
     for (const A of X('ar').filter((a) => (a.act || 1) <= G.act)) out.push(li('#/ar/' + A.id, '📱', esc(A.title), `${Object.keys(G.arSeen[A.id] || {}).length}/${A.hot.length} détails de la nuit relevés`));
-    const P = planData(); if (P && (P.act || 1) <= G.act) out.push(li('#/plan3d', '🏢', esc(P.title), 'Tourner le bâtiment, entrées, caméras, angles morts'));
+    const P = planData(); if (P && (P.act || 1) <= G.act) out.push(li('#/plan3d', '🏢', esc(P.title), (P.labels && P.labels.hub) || 'Tourner le bâtiment, entrées, caméras, angles morts'));
     for (const C of X('chief').filter((c) => (c.act || 1) <= G.act && messages().some((m) => m.chief === c.id))) { const n = Object.keys(G.chiefAns[C.id] || {}).length; out.push(li('#/chief/' + C.id, '📞', esc(C.title), `${n}/${C.questions.length} réponses`, n < C.questions.length ? 'attend votre rapport' : '')); }
     const W = walkData(); if (W && (W.act || 1) <= G.act) out.push(li('#/walk', '🚶', esc(W.title), 'Chacun son personnage, chacun son téléphone'));
     for (const K of X('crack').filter((k) => (k.act || 1) <= G.act)) out.push(li('#/crack/' + K.id, '🎥', esc(K.title), (G.crack[K.id] || {}).done ? 'Aveu obtenu' : 'Interrogatoire vidéo en direct'));

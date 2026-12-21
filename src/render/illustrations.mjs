@@ -3,6 +3,7 @@ import { LICORNE } from './illus-licorne.mjs';
 import { ENNOR } from './illus-ennor.mjs';
 import { LACOMBE } from './illus-lacombe.mjs';
 import { VALCROZE } from './illus-valcroze.mjs';
+import { VEDREL } from './illus-vedrel.mjs';
 
 function rng(seed) {
   let s = seed >>> 0;
@@ -245,7 +246,7 @@ export function portrait(p = {}, name = '') {
   </svg>`;
 }
 
-const ILL = { pool, prints, hatch, thermesplan, facade, oldphoto, wall, lifeguard, parking, poster, concert, ...LICORNE, ...ENNOR, ...LACOMBE, ...VALCROZE };
+const ILL = { pool, prints, hatch, thermesplan, facade, oldphoto, wall, lifeguard, parking, poster, concert, ...LICORNE, ...ENNOR, ...LACOMBE, ...VALCROZE, ...VEDREL };
 export const ILLUSTRATIONS = Object.keys(ILL);
 export function illustration(id, params = {}) {
   if (id === 'cctv') return cctv(params);
