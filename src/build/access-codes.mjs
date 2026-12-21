@@ -11,7 +11,7 @@ export const LOCAL = path.join(ROOT, 'access-codes.local.json');
 export const PUBLIC = path.join(ROOT, 'access.json');
 export const ACCESS_SALT = 'ns-acces-v1';
 export const ACCESS_ITER = 150000;
-const WORDS = { 1: 'SOURCE', 2: 'SERVANTE', 3: 'FERRY', 4: 'AUTOMATE', 5: 'ANTENNE' };
+const WORDS = { 1: 'SOURCE', 2: 'SERVANTE', 3: 'FERRY', 4: 'AUTOMATE', 5: 'ANTENNE', 6: 'NEIGE' };
 // Normalisation identique côté téléphone : majuscules, sans accents, sans espaces ni tirets.
 export const normCode = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 export const hashCode = (s) => crypto.pbkdf2Sync(normCode(s), ACCESS_SALT, ACCESS_ITER, 32, 'sha256').toString('hex');

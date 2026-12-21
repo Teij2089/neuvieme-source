@@ -3,5 +3,6 @@
   {"num": "2", "slug": "la-servante", "dir": "episodes/la-servante", "title": "La Servante", "subtitle": "Une enquête au Théâtre de la Licorne", "storage": "ls", "ext": "episodes/la-servante/ext.mjs"},
   {"num": "3", "slug": "le-dernier-ferry", "dir": "episodes/le-dernier-ferry", "title": "Le Dernier Ferry", "subtitle": "Une enquête à la criée de Port-Ennor", "storage": "df"},
   {"num": "4", "slug": "la-nuit-des-automates", "dir": "episodes/la-nuit-des-automates", "title": "La Nuit des Automates", "subtitle": "Une enquête au musée Lacombe de Sainte-Aurèle", "storage": "na"},
-  {"num": "5", "slug": "hors-antenne", "dir": "episodes/hors-antenne", "title": "Hors antenne", "subtitle": "Une enquête à Radio Valcroze", "storage": "ha"}
+  {"num": "5", "slug": "hors-antenne", "dir": "episodes/hors-antenne", "title": "Hors antenne", "subtitle": "Une enquête à Radio Valcroze", "storage": "ha"},
+  {"num": "6", "slug": "neige-noire", "dir": "episodes/neige-noire", "title": "Neige noire", "subtitle": "Une enquête à l’Hôtel du Grand Védrel", "storage": "nn", "codeInRules": false}
 ]

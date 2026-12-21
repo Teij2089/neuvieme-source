@@ -94,7 +94,11 @@ async function briefing() {
 }
 
 // Encadré du code d'accès (livret de règles). Le code en clair vient de access-codes.local.json, jamais versionné.
+// Avec « codeInRules »: false (episodes.json), le livret n'imprime aucun code : il renvoie au guide de l'hôte.
 function accessBox() {
+  if (EP.codeInRules === false) return `<div style="border:3px solid #000;border-radius:8px;padding:8px 14px;margin:8px 0 10px;break-inside:avoid">
+    <div style="font:700 9.5pt sans-serif;text-transform:uppercase;letter-spacing:.06em">Code d’accès à l’application</div>
+    <div style="font-size:9pt;line-height:1.35;margin-top:3px">Au premier lancement, l’application demande un code d’accès : il figure dans le <b>guide de l’hôte</b> fourni avec le kit. <b>Chaque joueur le tape une fois sur son téléphone</b> ; ensuite l’enquête reste débloquée. Majuscules et tiret facultatifs.</div></div>`;
   const A = localCodes(); const code = A && A.episodes && A.episodes[EP.num];
   if (!code) throw new Error('access-codes.local.json absent ou incomplet : le livret de règles doit contenir le code d’accès (node src/build/access-codes.mjs).');
   return `<div style="border:3px solid #000;border-radius:8px;padding:8px 14px;margin:8px 0 10px;display:flex;align-items:center;gap:18px;break-inside:avoid">

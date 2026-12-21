@@ -1,0 +1,2915 @@
+/* La Neuvième Source — application compagnon connectée.
+   Chaque action est un événement d'un journal partagé entre les téléphones de l'équipe (WebRTC).
+   L'état de la partie est recalculé à partir de ce journal, dans le même ordre sur tous les appareils. */
+(() => {
+  'use strict';
+  const D = window.NS_DATA;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const main = $('#main');
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9,]/g, '');
+  const strip = (s) => String(s).replace(/<[^>]+>/g, '');
+  const enc = new TextEncoder();
+  const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const rid = (n = 8) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+  const ROMAN = ['', 'I', 'II', 'III'];
+  const BASE = location.href.split('#')[0];
+  // Textes propres à l'épisode (valeurs par défaut : épisode 1, « La Neuvième Source »)
+  const UI = Object.assign({
+    storage: 'ns', brand: ['Neuvième', 'Source'],
+    device: 'Tablette de la victime', deviceShort: 'Tablette', deviceModel: 'Lynx Tab', battery: '18 %', deviceCode: 'TABLETTE', syncedWith: 'synchronisée avec le',
+    healthCols: ['Heure', 'Pouls', 'Pas'],
+    mail: 'Messagerie de la victime', mailMachine: 'Ordinateur du bureau de direction — Grands Thermes.', mailNotYet: 'L’ordinateur du bureau de direction n’a pas encore été exploité. Disponible à l’acte III.',
+    goal: 'Identifier l’assassin d’Hélène Marsac, son complice, la manière, le lieu, l’heure, le mobile et la mise en scène.',
+    audio: 'Répondeur', video: 'Vidéosurveillance', emblem: ''
+  }, D.ui || {});
+  const ICON_TABLET = '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="17" r=".9" fill="currentColor"/></svg>';
+
+  // ---------- Crypto ----------
+  async function sha256(s) {
+    const h = await crypto.subtle.digest('SHA-256', enc.encode(s));
+    return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  async function decryptBlob(blob, password) {
+    const base = await crypto.subtle.importKey('raw', enc.encode(norm(password)), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode(blob.s), iterations: D.kdfIter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(blob.iv) }, key, b64(blob.ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+  const puzzleHash = (id, answer) => sha256(`${D.salt}|${id}|${norm(answer)}`);
+  const accHash = (qid, c) => sha256(`${D.salt}|acc|${qid}|${c}`);
+
+  // ---------- Stockage ----------
+  const K = { dev: UI.storage + '-dev-v1', game: UI.storage + '-game-v1', loc: UI.storage + '-local-v1' };
+  const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
+  const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage plein */ } };
+  const DEV = read(K.dev, null) || { id: rid(6), name: '' };
+  write(K.dev, DEV);
+  const freshGame = () => ({ gid: null, log: [], seq: 0, lc: 0 });
+  let GAME = read(K.game, freshGame());
+  const freshLocal = () => ({ signalDone: {}, chatRead: 0, fs: '', tts: 1 });
+  let LOC = Object.assign(freshLocal(), read(K.loc, {}));
+  const saveGame = () => write(K.game, GAME);
+  const VLABEL = `${D.release || ''} (${String(D.version).slice(0, 7)})`.trim();
+  const saveLoc = () => write(K.loc, LOC);
+
+  // ---------- Journal d'événements ----------
+  const known = new Set(GAME.log.map((e) => e.id));
+  function emit(k, d = {}) {
+    if (!GAME.gid) return null;
+    GAME.seq += 1; GAME.lc += 1;
+    const ev = { id: `${DEV.id}:${GAME.seq}`, a: DEV.id, s: GAME.seq, t: Date.now(), lc: GAME.lc, k, d };
+    GAME.log.push(ev); known.add(ev.id); saveGame();
+    Net.broadcast([ev], null);
+    rebuild();
+    return ev;
+  }
+  function ingest(evs, from) {
+    const fresh = [];
+    for (const ev of evs) {
+      if (!ev || !ev.id || known.has(ev.id)) continue;
+      known.add(ev.id); GAME.log.push(ev); fresh.push(ev);
+      GAME.lc = Math.max(GAME.lc, ev.lc || 0);
+      if (ev.a === DEV.id) GAME.seq = Math.max(GAME.seq, ev.s);
+    }
+    if (!fresh.length) return;
+    saveGame(); Net.broadcast(fresh, from); rebuild();
+  }
+  const have = () => { const h = {}; for (const e of GAME.log) h[e.a] = Math.max(h[e.a] || 0, e.s); return h; };
+  const missingFor = (h) => GAME.log.filter((e) => e.s > (h[e.a] || 0));
+
+  // ---------- Contenus déchiffrés ----------
+  const L = { acts: { 1: D.act1 }, tablet: null, mail: null, epi: null, tried: {} };
+  async function unlockFrom(codes) {
+    const tryOne = async (key, blob, pass, setter) => {
+      const tag = key + '|' + norm(pass);
+      if (L.tried[tag]) return; L.tried[tag] = true;
+      try { setter(await decryptBlob(blob, pass)); } catch { /* code erroné : ignoré */ }
+    };
+    const jobs = [];
+    for (const n of [2, 3]) if (codes['acte' + n] && !L.acts[n]) jobs.push(tryOne('a' + n, D.locked[n], codes['acte' + n], (v) => { L.acts[n] = v; }));
+    if (codes.tablette && D.locked.tablet && !L.tablet) jobs.push(tryOne('t', D.locked.tablet, codes.tablette, (v) => { L.tablet = v; }));
+    if (codes.mdp && D.locked.mail && !L.mail) jobs.push(tryOne('m', D.locked.mail, codes.mdp, (v) => { L.mail = v; }));
+    if (codes.epi && !L.epi) jobs.push(tryOne('e', D.locked.epi, codes.epi, (v) => { L.epi = v; }));
+    if (codes.truth && !L.epi) jobs.push(tryOne('v', D.locked.epiTruth, codes.truth, (v) => { L.epi = v; }));
+    await Promise.all(jobs);
+  }
+
+  const allPieces = () => Object.values(L.acts).flatMap((a) => a.pieces);
+  const piece = (id) => allPieces().find((p) => p.id === id);
+  const allPuzzles = () => Object.values(L.acts).flatMap((a) => a.puzzles);
+  const puzzle = (id) => allPuzzles().find((z) => z.id === id);
+  const suspect = (id) => D.suspects.find((s) => s.id === id);
+  const profile = (id) => D.profiles.find((p) => p.id === id);
+  function interroData(sid) {
+    const base = D.act1.interro[sid]; const out = { ...base, nodes: [...base.nodes], presents: [...base.presents] };
+    for (const n of [2, 3]) { const x = L.acts[n] && L.acts[n].interro[sid]; if (x) { out.nodes.push(...x.nodes); out.presents.push(...x.presents); } }
+    return out;
+  }
+
+  // ---------- État dérivé (repli déterministe du journal) ----------
+  let G = fold([]);
+  function fold(log) {
+    const g = {
+      n: 0, creator: null, created: null, players: {}, act: 0, solved: {}, codes: {}, hints: {}, seen: new Set(), flags: new Set(), interro: {},
+      marks: {}, board: { pos: {}, links: {}, notes: {}, removed: new Set() }, grants: {}, shown: new Set(), overrides: {}, requests: [],
+      chat: [], feed: [], ready: {}, votes: {}, accusations: [], final: null, truth: false
+    };
+    extInit(g);
+    const name = (a) => (g.players[a] && g.players[a].name) || 'Un enquêteur';
+    const feed = (e, txt, kind = '') => g.feed.push({ t: e.t, a: e.a, txt, kind });
+    const sorted = [...log].sort((x, y) => (x.lc - y.lc) || (x.a < y.a ? -1 : x.a > y.a ? 1 : x.s - y.s));
+    for (const e of sorted) {
+      const d = e.d || {};
+      switch (e.k) {
+        case 'setup': if (!g.creator) { g.creator = e.a; g.created = e.t; g.chrono = !!d.chrono; g.mem = d.mem || null; g.chronoBonus = g.chrono ? memBonus(g.mem) : 0; } g.n = d.n; if (!g.act) g.act = 1; break;
+        case 'join': {
+          const was = g.players[e.a];
+          g.players[e.a] = { name: String(d.name || 'Enquêteur').slice(0, 24), profile: d.profile || (was && was.profile) || null, since: was ? was.since : e.t };
+          if (!was) feed(e, `${name(e.a)} a rejoint l’enquête.`, 'join');
+          else if (d.profile && was.profile !== d.profile) feed(e, `${name(e.a)} prend le profil ${profLabel(d.profile, g.n)}.`, 'join');
+          break;
+        }
+        case 'seen': g.seen.add(d.p); break;
+        case 'solve': {
+          if (g.solved[d.z]) break;
+          const z = puzzle(d.z);
+          g.solved[d.z] = { a: e.a, t: e.t }; g.codes[d.z] = d.ans; setFlag(g, 'z:' + d.z, e.t);
+          if (d.gate) { g.act = Math.max(g.act, d.gate); g.codes['acte' + d.gate] = d.ans; }
+          feed(e, `${name(e.a)} a résolu « ${z ? z.title : d.z} ».`, d.gate ? 'gate' : 'solve');
+          break;
+        }
+        case 'hint': { const c = g.hints[d.z] || 0; if (d.level === c && c < 3) { g.hints[d.z] = c + 1; feed(e, `${name(e.a)} a révélé l’indice ${c + 1} de « ${(puzzle(d.z) || {}).title || d.z} ».`, 'hint'); } break; }
+        case 'ask': case 'present': foldInterro(g, e, name); break;
+        case 'mark': (g.marks[d.s] = g.marks[d.s] || {})[d.c] = d.v; break;
+        case 'pos': g.board.pos[d.id] = [d.x, d.y]; g.board.removed.delete(d.id); break;
+        case 'link': g.board.links[e.id] = [d.from, d.to, String(d.l || '').slice(0, 40), e.a]; break;
+        case 'unlink': delete g.board.links[d.link]; break;
+        case 'relabel': if (g.board.links[d.link]) g.board.links[d.link] = [...g.board.links[d.link].slice(0, 2), String(d.l || '').slice(0, 40), ...g.board.links[d.link].slice(3)]; break;
+        case 'clearlinks': g.board.links = {}; break;
+        case 'note': g.board.notes[d.id] = String(d.txt || '').slice(0, 140); break;
+        case 'remove': delete g.board.pos[d.id]; g.board.removed.add(d.id); for (const [k, l] of Object.entries(g.board.links)) if (l[0] === d.id || l[1] === d.id) delete g.board.links[k]; break;
+        case 'give': (g.grants[d.p] = g.grants[d.p] || new Set()).add(d.to); g.requests.forEach((r) => { if (r.p === d.p && r.a === d.to) r.done = true; });
+          feed(e, `${name(e.a)} a transmis la pièce ${d.p} à ${name(d.to)}.`, 'give'); break;
+        case 'show': g.shown.add(d.p); g.requests.forEach((r) => { if (r.p === d.p) r.done = true; });
+          feed(e, `${name(e.a)} a montré la pièce ${d.p} à toute l’équipe.`, 'show'); g.chat.push({ t: e.t, a: e.a, show: d.p }); break;
+        case 'request': g.requests.push({ id: e.id, a: e.a, p: d.p, t: e.t, done: false }); feed(e, `${name(e.a)} demande la pièce ${d.p}.`, 'request'); break;
+        case 'override': (g.overrides[e.a] = g.overrides[e.a] || new Set()).add(d.p); break;
+        case 'msg': g.chat.push({ t: e.t, a: e.a, txt: String(d.txt || '').slice(0, 600) }); break;
+        case 'ready': (g.ready[d.act] = g.ready[d.act] || {})[e.a] = { t: e.t, force: !!d.force }; break;
+        case 'vote': g.votes[e.a] = { ...(g.votes[e.a] || {}), ...d.ans }; break;
+        case 'accuse': {
+          if (g.final) break;
+          const rec = { a: e.a, t: e.t, ans: d.ans, res: d.res, pts: d.pts };
+          if (d.res && d.res.qui) { g.final = rec; g.codes.epi = d.ans.qui; feed(e, `${name(e.a)} a porté l’accusation finale au nom de l’équipe.`, 'gate'); }
+          else { g.accusations.push(rec); feed(e, `${name(e.a)} a porté une accusation : rejetée par la procureure.`, 'bad'); }
+          break;
+        }
+        case 'truth': g.truth = true; g.codes.truth = d.code; break;
+        default: foldExt(g, e, name, feed); break;
+      }
+    }
+    return g;
+  }
+  function foldInterro(g, e, name) {
+    const d = e.d; const s = suspect(d.sid); if (!s) return;
+    const data = interroData(d.sid);
+    const it = g.interro[d.sid] = g.interro[d.sid] || { mood: data.mood, asked: [], log: [], contra: [], conf: [], lockUntil: 0, presented: [] };
+    if (e.t < it.lockUntil) return;
+    const who = name(e.a);
+    const mood = (delta) => {
+      it.mood = Math.max(0, Math.min(100, it.mood + delta));
+      if (it.mood >= 100) { it.lockUntil = e.t + 90000; it.mood = 70; it.log.push({ sys: `${s.name} se ferme et réclame son avocat.` }); }
+    };
+    const wrap = (a) => (it.mood >= 75 ? `<i>(sèchement)</i> ${a}` : a);
+    if (e.k === 'ask') {
+      const n = data.nodes.find((x) => x.id === d.n);
+      if (!n || it.asked.includes(n.id)) return;
+      it.asked.push(n.id); it.log.push({ me: n.q, by: who }, { them: wrap(n.a) });
+      (n.sets || []).forEach((f) => setFlag(g, f, e.t)); mood(n.mood || 0);
+      return;
+    }
+    const p = piece(d.p) || (String(d.p).startsWith('@') && g.items[d.p.slice(1)] && item(d.p.slice(1))); if (!p) return;
+    it.log.push({ me: p.id ? `Je vous présente la pièce ${d.p} : ${strip(p.title)}.` : `Je vous montre ceci : ${strip(p.name)}.`, by: who });
+    const cands = data.presents.filter((x) => x.piece === d.p && x.act <= g.act);
+    if (!cands.length) { it.log.push({ them: data.def }); mood(3); return; }
+    const ok = cands.find((x) => (x.requiresFlags || []).every((f) => hasFlag(g, f, e.t)) && (!x.requiresAsked || it.asked.includes(x.requiresAsked)));
+    if (!ok) { it.log.push({ them: data.tooEarly, early: true }); mood(12); return; }
+    const key = d.p + ':' + cands.indexOf(ok);
+    if (it.presented.includes(key)) { it.log.push({ them: 'Vous me l’avez déjà montrée. Je vous ai répondu.' }); mood(5); return; }
+    it.presented.push(key);
+    it.log.push({ them: wrap(ok.a), contra: !!ok.contradiction, conf: ok.confession || null });
+    if (ok.contradiction && !it.contra.includes(d.p)) { it.contra.push(d.p); g.feed.push({ t: e.t, a: e.a, txt: `${who} a relevé une contradiction chez ${s.name} (${d.p}).`, kind: 'contra' }); }
+    if (ok.confession) it.conf.push(d.p);
+    (ok.sets || []).forEach((f) => setFlag(g, f, e.t));
+    mood(ok.mood || 0);
+  }
+
+  // Recalcul : déchiffre ce qui doit l'être, replie le journal, prévient l'utilisateur des nouveautés.
+  let rebuilding = null; let again = false;
+  async function rebuild() {
+    if (rebuilding) { again = true; return rebuilding; }
+    rebuilding = (async () => {
+      do {
+        again = false;
+        const prev = G;
+        const pre = fold(GAME.log);
+        await unlockFrom(pre.codes);
+        G = fold(GAME.log);
+        notify(prev, G);
+      } while (again);
+    })();
+    await rebuilding; rebuilding = null;
+    refresh();
+  }
+
+  // ---------- Joueurs et profils ----------
+  const me = () => G.players[DEV.id] || null;
+  const myProfile = () => (me() || {}).profile || null;
+  const teamSize = () => G.n || 1;
+  function profLabel(pid, n = teamSize()) {
+    if (!pid) return '—';
+    if (pid === 'solo') return 'Solo';
+    const d = D.distribution[n]; const p = d && d.players.find((x) => x.id === pid);
+    return p ? p.name.replace(/^Enquêteur /, '') : pid;
+  }
+  function profIcon(pid) { const p = profile(pid); return p ? p.icon : pid === 'A' ? 'Ⓐ' : pid === 'B' ? 'Ⓑ' : '◎'; }
+  function holds(idx, pid, n = teamSize()) {
+    if (n <= 1 || pid === 'solo') return true;
+    if (!pid) return false;
+    if (n === 2) return idx.duo === pid;
+    if (n === 3) return (idx.trio || idx.profile) === pid;
+    return idx.profile === pid;
+  }
+  function holderProfile(idx, n = teamSize()) { if (n <= 1) return 'solo'; if (n === 2) return idx.duo; if (n === 3) return idx.trio || idx.profile; return idx.profile; }
+  const holdersOf = (idx) => Object.entries(G.players).filter(([, p]) => holds(idx, p.profile)).map(([a]) => a);
+  function canRead(id, who = DEV.id) {
+    const idx = D.index.find((i) => i.id === id); if (!idx) return false;
+    const pl = G.players[who];
+    return holds(idx, pl && pl.profile) || (G.grants[id] && G.grants[id].has(who)) || G.shown.has(id) || (G.overrides[who] && G.overrides[who].has(id));
+  }
+  const pname = (a) => (a === DEV.id ? 'vous' : (G.players[a] || {}).name || 'Un enquêteur');
+  const pnameCap = (a) => (a === DEV.id ? 'Vous' : (G.players[a] || {}).name || 'Un enquêteur');
+
+  // ---------- Score ----------
+  function hintCost(level) {
+    const hc = D.hintCosts; const fct = hc.factor[teamSize()] || 1;
+    if (teamSize() === 1 && hc.freeFirstLevelSolo && level === 0) return 0;
+    return Math.round(hc.levels[level] * fct);
+  }
+  function hintPenalty() { let t = 0; for (const lv of Object.values(G.hints)) for (let i = 0; i < lv; i++) t += hintCost(i); return t; }
+
+  // ---------- Notifications ----------
+  function notify(prev, g) {
+    if (!prev.n && !prev.act) return; // premier chargement
+    for (const e of g.feed.slice(prev.feed.length)) {
+      if (e.a === DEV.id) continue;
+      if (e.kind === 'gate') { buzz([60, 60, 160]); const dl = $('#dlg'); if (dl.open) dl.close(); if (document.activeElement) document.activeElement.blur(); }
+      if (['solve', 'gate', 'contra', 'show', 'join', 'bad', 'find', 'lab', 'theory'].includes(e.kind)) toast(e.txt);
+    }
+    for (const [p, set] of Object.entries(g.grants)) if (set.has(DEV.id) && !(prev.grants[p] && prev.grants[p].has(DEV.id))) { toast(`On vous a transmis la pièce ${p}.`); buzz([80]); }
+    for (const r of g.requests.slice(prev.requests.length)) {
+      if (r.a === DEV.id) continue;
+      const idx = D.index.find((i) => i.id === r.p);
+      if (idx && holds(idx, myProfile()) ) { toast(`${pnameCap(r.a)} vous demande la pièce ${r.p}.`); buzz([80, 40, 80]); }
+    }
+    const newMsgs = g.chat.slice(prev.chat.length).filter((m) => m.a !== DEV.id && m.txt);
+    if (newMsgs.length && !location.hash.startsWith('#/team')) { const m = newMsgs[newMsgs.length - 1]; toast(`${pnameCap(m.a)} : ${m.txt.slice(0, 60)}`); }
+    if (g.final && !prev.final && g.final.a !== DEV.id) { setTimeout(() => go('#/result'), 300); }
+    else if (g.accusations.length > prev.accusations.length && g.accusations[g.accusations.length - 1].a !== DEV.id) setTimeout(() => go('#/result/fail'), 300);
+  }
+  function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch { /* sans vibreur */ } }
+
+  // ---------- Réseau (pairs WebRTC) ----------
+  // Chaque téléphone cherche à garder une liaison directe avec chacun de ses coéquipiers.
+  // Une liaison muette depuis 15 s est considérée comme coupée ; la reconnexion est alors automatique :
+  // la négociation passe par un coéquipier encore relié, ou, à défaut, par le point de rendez-vous chiffré.
+  // À chaque (re)liaison, les deux téléphones échangent ce qui manque à l'autre : la partie est resynchronisée.
+  const Net = {
+    peers: new Map(), // clé -> { pc, dc, remote, name, state, lastRx, opened }
+    pending: new Map(), // inviteId -> { pc, dc, key }
+    lastSeen: {}, // id appareil -> horodatage du dernier signe de vie (direct ou relayé)
+    broadcast(evs, fromKey) {
+      if (!evs.length) return;
+      for (const [k, p] of this.peers) if (k !== fromKey) this.sendEvents(p, evs);
+    },
+    sendEvents(p, evs) { for (let i = 0; i < evs.length; i += 150) this.send(p, { t: 'evs', evs: evs.slice(i, i + 150) }); },
+    send(p, msg) { try { if (p.dc && p.dc.readyState === 'open') p.dc.send(JSON.stringify(msg)); } catch { /* canal fermé */ } },
+    attach(key, pc, dc, role) {
+      const p = { pc, dc, remote: null, name: '', state: 'connecting', role, lastRx: Date.now(), opened: 0 };
+      this.peers.set(key, p);
+      dc.onopen = () => { p.state = 'open'; p.opened = Date.now(); p.lastRx = Date.now(); this.send(p, { t: 'hello', gid: GAME.gid, id: DEV.id, name: DEV.name, have: have(), role }); wake(); refresh(); };
+      dc.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } p.lastRx = Date.now(); this.onMessage(key, p, m); };
+      dc.onclose = () => this.drop(key, p);
+      pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) this.drop(key, p); };
+      return p;
+    },
+    // Fin d'une liaison : on ferme proprement et on laisse le gestionnaire de reconnexion agir.
+    drop(key, p) {
+      if (this.peers.get(key) !== p) return;
+      this.peers.delete(key); p.state = 'closed';
+      try { p.dc.close(); } catch { /* */ } try { p.pc.close(); } catch { /* */ }
+      if (p.remote && !this.direct(p.remote)) Link.lost(p.remote, p.name);
+      refresh(); wake();
+    },
+    direct(dev) { for (const p of this.peers.values()) if (p.remote === dev && p.state === 'open') return p; return null; },
+    onMessage(key, p, m) {
+      if (m.t === 'hello') {
+        if (m.gid && GAME.gid && m.gid !== GAME.gid) { this.send(p, { t: 'bye', why: 'Partie différente.' }); toast('Cet appareil appartient à une autre partie.'); this.drop(key, p); return; }
+        p.remote = m.id; p.name = m.name || 'Enquêteur'; this.lastSeen[m.id] = Date.now();
+        // Une seule liaison par coéquipier : la plus récente remplace l'ancienne.
+        for (const [k2, q] of this.peers) if (k2 !== key && q.remote === m.id) { this.peers.delete(k2); try { q.dc.close(); q.pc.close(); } catch { /* */ } }
+        this.sendEvents(p, missingFor(m.have || {}));
+        this.send(p, { t: 'have', have: have() });
+        Link.restored(m.id, p.name);
+        refresh(); return;
+      }
+      if (m.t === 'have') { this.sendEvents(p, missingFor(m.have || {})); return; }
+      if (m.t === 'evs') { ingest(m.evs || [], key); return; }
+      if (m.t === 'ping') {
+        const seenKey = m.id + '@' + m.at; if (this._pings.has(seenKey)) return; this._pings.add(seenKey);
+        if (this._pings.size > 500) this._pings = new Set([...this._pings].slice(-200));
+        this.lastSeen[m.id] = Date.now();
+        for (const [k, q] of this.peers) if (k !== key) this.send(q, m);
+        return;
+      }
+      if (m.t === 'sig') { Link.onSig(m.s, key); return; }
+      if (m.t === 'bye') { toast(m.why || 'Liaison refusée.'); }
+    },
+    _pings: new Set(),
+    online(id) { return id === DEV.id || !!this.direct(id) || (Date.now() - (this.lastSeen[id] || 0) < 16000); },
+    connectedCount() { let n = 0; for (const p of this.peers.values()) if (p.state === 'open') n++; return n; },
+    ping() {
+      if (!this.peers.size) return;
+      const m = { t: 'ping', id: DEV.id, at: Date.now() };
+      this._pings.add(m.id + '@' + m.at);
+      for (const p of this.peers.values()) this.send(p, m);
+    },
+    // Liaisons muettes (téléphone en veille, Wi-Fi coupé) : détectées en 15 s au lieu d'attendre l'échec WebRTC.
+    watchdog() {
+      const now = Date.now();
+      for (const [k, p] of this.peers) {
+        if (p.state === 'open' && now - p.lastRx > 15000) this.drop(k, p);
+        else if (p.state === 'connecting' && p.auto && now - p.created > 20000) this.drop(k, p);
+      }
+    }
+  };
+
+  // ---------- Reconnexion automatique ----------
+  const RDV_URLS = (() => { try { const o = JSON.parse(localStorage.getItem('ns-rdv-urls')); if (Array.isArray(o)) return o; } catch { /* */ } return ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt']; })();
+  const Link = {
+    rdv: null, rdvGid: null, rdvUp: false,
+    seen: new Set(), // signaux déjà traités
+    out: new Map(), // coéquipier -> { sid, pc, at } (négociation que nous avons lancée)
+    lostAt: {}, // coéquipier -> début de la coupure
+    lastHere: 0, attempts: {},
+    holdUntil: 0, // (tests) suspend la reconnexion jusqu'à cette date
+    teammates() { return Object.keys(G.players).filter((a) => a !== DEV.id); },
+    missing() { return this.teammates().filter((a) => !Net.direct(a)); },
+    reconnecting() { return this.missing().filter((a) => this.lostAt[a]); },
+    start() {
+      if (!GAME.gid || teamSize() < 2 || !NSNet.supported) return;
+      if (this.rdv && this.rdvGid === GAME.gid) return;
+      if (this.rdv) this.rdv.close();
+      this.rdvGid = GAME.gid; this.rdvUp = false;
+      if (localStorage.getItem('ns-rdv-off') || !NSNet.rendezvous || !RDV_URLS.length) { this.rdv = null; return; }
+      this.rdv = NSNet.rendezvous(RDV_URLS, GAME.gid, (m) => this.onSig(m, null), (up) => { this.rdvUp = up; if (up) { this.lastHere = 0; this.tick(); } });
+    },
+    stop() { if (this.rdv) this.rdv.close(); this.rdv = null; this.rdvGid = null; this.out.clear(); this.lostAt = {}; },
+    lost(dev, name) {
+      if (!this.lostAt[dev]) this.lostAt[dev] = Date.now();
+      updateNetBar(); this.lastHere = 0; setTimeout(() => this.tick(), 300);
+      if (name) buzz([40]);
+    },
+    restored(dev, name) {
+      const was = this.lostAt[dev]; delete this.lostAt[dev]; this.out.delete(dev); this.attempts[dev] = 0;
+      if (was) toast(`Liaison rétablie avec ${name} — partie synchronisée.`);
+      updateNetBar();
+    },
+    // Diffusion d'un signal : par les coéquipiers encore reliés et par le point de rendez-vous.
+    send(s) {
+      s.mid = s.mid || rid(10); s.gid = GAME.gid; s.from = DEV.id; this.seen.add(s.mid);
+      for (const p of Net.peers.values()) Net.send(p, { t: 'sig', s });
+      if (this.rdv) this.rdv.publish(s);
+    },
+    onSig(s, viaKey) {
+      if (!s || !s.mid || this.seen.has(s.mid) || s.gid !== GAME.gid || s.from === DEV.id) return;
+      this.seen.add(s.mid); if (this.seen.size > 800) this.seen = new Set([...this.seen].slice(-300));
+      this.seenAlive(s.from);
+      // Relais de proche en proche (sauf vers celui qui nous l'a transmis)
+      for (const [k, p] of Net.peers) if (k !== viaKey) Net.send(p, { t: 'sig', s });
+      if (s.to && s.to !== DEV.id) return;
+      if (Date.now() < this.holdUntil) return;
+      if (s.k === 'here') { if (!Net.direct(s.from)) this.reach(s.from, true); return; }
+      if (s.k === 'offer') return this.onOffer(s);
+      if (s.k === 'answer') return this.onAnswer(s);
+    },
+    seenAlive(dev) { Net.lastSeen[dev] = Math.max(Net.lastSeen[dev] || 0, Date.now() - 6000); },
+    // Le plus petit identifiant lance la négociation ; l'autre l'y invite.
+    reach(dev, fromHere) {
+      if (!G.players[dev] || Net.direct(dev)) return;
+      if (DEV.id < dev) this.initiate(dev);
+      else if (fromHere) this.send({ k: 'here', to: dev });
+    },
+    async initiate(dev) {
+      const cur = this.out.get(dev); if (cur && Date.now() - cur.at < 12000) return;
+      if (cur) { try { cur.pc.close(); } catch { /* */ } }
+      const sid = rid(8); const slot = { sid, pc: null, at: Date.now() }; this.out.set(dev, slot);
+      let r; try { r = await NSNet.invite(GAME.gid, sid, { n: DEV.name, id: DEV.id }); } catch { this.out.delete(dev); return; }
+      if (this.out.get(dev) !== slot || Net.direct(dev)) { try { r.pc.close(); } catch { /* */ } return; }
+      slot.pc = r.pc;
+      const p = Net.attach('r-' + dev + '-' + sid, r.pc, r.dc, 'host'); p.auto = true; p.created = Date.now();
+      this.attempts[dev] = (this.attempts[dev] || 0) + 1;
+      this.send({ k: 'offer', to: dev, sid, code: r.code });
+    },
+    async onOffer(s) {
+      let inv; try { inv = await NSNet.readInvite(s.code); } catch { return; }
+      if (inv.g !== GAME.gid) return;
+      let r; try { r = await NSNet.answer(inv, { n: DEV.name, id: DEV.id }); } catch { return; }
+      const p = Net.attach('a-' + s.from + '-' + s.sid, r.pc, r.dc, 'guest'); p.auto = true; p.created = Date.now();
+      this.send({ k: 'answer', to: s.from, sid: s.sid, code: r.code });
+    },
+    async onAnswer(s) {
+      const slot = this.out.get(s.from); if (!slot || slot.sid !== s.sid || !slot.pc || slot.done) return;
+      slot.done = true;
+      try { await NSNet.complete(slot.pc, await NSNet.readAnswer(s.code)); } catch { /* nouvelle tentative au prochain tour */ }
+    },
+    tick() {
+      if (!GAME.gid || teamSize() < 2) return;
+      this.start();
+      if (Date.now() < this.holdUntil) return;
+      const miss = this.missing(); if (!miss.length) return;
+      const now = Date.now();
+      // Annonce de présence : régulière tant qu'un coéquipier manque (plus fréquente juste après une coupure)
+      const gap = this.reconnecting().length ? 4000 : 12000;
+      if (now - this.lastHere > gap) { this.lastHere = now; this.send({ k: 'here' }); }
+      // Coéquipier visible par un relais (pings relayés) mais sans liaison directe : on négocie directement.
+      for (const dev of miss) if (Net.lastSeen[dev] && now - Net.lastSeen[dev] < 16000) this.reach(dev, false);
+      updateNetBar();
+    }
+  };
+  setInterval(() => Net.ping(), 5000);
+  setInterval(() => { Net.watchdog(); Link.tick(); }, 2000);
+  setInterval(() => { if (location.hash.startsWith('#/team')) refreshSoft(); }, 6000);
+  window.addEventListener('online', () => { Link.lastHere = 0; Link.tick(); });
+  // Retour au premier plan (écran rallumé, application rouverte) : vérification immédiate des liaisons.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    Net.ping(); Net.watchdog(); Link.lastHere = 0; Link.tick();
+  });
+
+  // Bandeau d'état des liaisons, visible sur tous les écrans pendant une coupure.
+  function updateNetBar() {
+    const bar = $('#netbar'); if (!bar) return;
+    const rec = GAME.gid && teamSize() > 1 ? Link.reconnecting() : [];
+    if (!rec.length) { bar.hidden = true; bar.innerHTML = ''; return; }
+    const names = rec.map((a) => (G.players[a] || {}).name || 'un coéquipier');
+    const long = rec.some((a) => Date.now() - Link.lostAt[a] > 45000);
+    const how = Net.connectedCount() ? 'via un coéquipier encore relié' : (Link.rdvUp ? 'via le point de rendez-vous' : (navigator.onLine === false ? 'dès le retour du réseau' : 'recherche en cours'));
+    bar.hidden = false; bar.style.top = (($('.topbar') || {}).offsetHeight || 0) + 'px';
+    bar.innerHTML = `<span class="spin" aria-hidden="true"></span><span class="grow"><b>Reconnexion à ${esc(names.join(', '))}…</b><br><span class="small">Automatique (${how}). Votre partie est sauvegardée sur ce téléphone ; rien n’est perdu.${long ? ' Gardez les deux applications ouvertes, écran allumé.' : ''}</span></span>${long ? '<a class="btn" href="#/team">Relier à la main</a>' : ''}`;
+  }
+
+  let wakeLock = null;
+  async function wake() {
+    try {
+      if (Net.connectedCount() && 'wakeLock' in navigator && !wakeLock && document.visibilityState === 'visible') { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+      if (!Net.connectedCount() && wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } catch { /* non pris en charge */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+
+  // ---------- Interface : utilitaires ----------
+  function toast(msg) { const t = $('#toast'); t.textContent = strip(msg); t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3200); }
+  function setView(html, title) {
+    const keepScroll = setView.same; setView.same = false;
+    const y = window.scrollY;
+    main.innerHTML = html; document.title = (title ? title + ' — ' : '') + D.meta.title;
+    if (keepScroll) window.scrollTo(0, y);
+    else { const h = $('h1', main); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } window.scrollTo(0, 0); }
+    bindCommon(); extBind();
+  }
+  function openDialog(html, onClose) {
+    const d = $('#dlg'); d.innerHTML = `<div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close aria-label="Fermer">✕ Fermer</button></div>${html}`;
+    d.onclose = () => { if (onClose) onClose(); refresh(); };
+    d.showModal(); $('[data-close]', d).onclick = () => d.close(); $('[data-close]', d).focus();
+  }
+  async function confirmDlg(text, okLabel = 'Confirmer', detail = '') {
+    return new Promise((res) => {
+      const d = $('#dlg'); d.onclose = null;
+      d.innerHTML = `<h2>${esc(text)}</h2>${detail}<div class="row"><button class="btn danger" id="yes">${esc(okLabel)}</button><button class="btn" id="no">Annuler</button></div>`;
+      d.showModal(); $('#no', d).focus();
+      $('#yes', d).onclick = () => { d.close(); res(true); }; $('#no', d).onclick = () => { d.close(); res(false); };
+    });
+  }
+  function bindCommon() {
+    $$('.zoomable', main).forEach((z) => { z.tabIndex = 0; z.setAttribute('role', 'button'); z.setAttribute('aria-label', 'Agrandir l’image');
+      const open = () => openDialog(`<div class="ill">${z.innerHTML}</div>`); z.onclick = open; z.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }; });
+    $$('[data-audio]', main).forEach(mountAudio);
+  }
+  // Re-rendu après une nouveauté, sans perturber une saisie en cours.
+  let dirty = false;
+  function refresh() {
+    updateChrome();
+    const a = document.activeElement;
+    const typing = a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'radio' && a.type !== 'checkbox') || a.tagName === 'SELECT');
+    if ($('#dlg').open || typing || refresh.lock) { dirty = true; return; }
+    dirty = false; setView.same = true; route(true);
+  }
+  function refreshSoft() { if (!$('#dlg').open) refresh(); }
+  document.addEventListener('focusout', () => setTimeout(() => { if (dirty) refresh(); }, 50));
+
+  function updateChrome() {
+    const pl = me();
+    const conn = Net.connectedCount();
+    $('#actbadge').innerHTML = G.act ? `Acte ${ROMAN[G.act]} · ${esc(pl ? profLabel(pl.profile) : '—')}${conn ? ` · <span class="live" title="Appareils reliés">● ${conn}</span>` : ''}<span id="chronoTop">${chronoTop()}</span>` : '';
+    const tb = $('#tabbar'); tb.hidden = !G.act;
+    const r = location.hash || '#/';
+    const unread = Math.max(0, G.chat.filter((m) => m.a !== DEV.id).length - LOC.chatRead);
+    const reqs = myRequests().length;
+    const tabs = [['#/hub', '◎', 'Enquête', G.act ? unreadPhone() : 0], ['#/pieces', '▤', 'Dossier'], ['#/suspects', '☗', 'Suspects'], ['#/puzzles', '⌘', 'Énigmes'], ['#/board', '✣', 'Tableau'], ['#/team', '☍', 'Équipe', unread + reqs]];
+    tb.innerHTML = tabs.map(([h, i, l, badge]) => `<a href="${h}" ${r.startsWith(h) ? 'aria-current="page"' : ''}><span class="ti" aria-hidden="true">${i}</span>${l}${badge ? `<span class="badge" aria-label="${badge} nouveauté${badge > 1 ? 's' : ''}">${badge}</span>` : ''}</a>`).join('');
+    $('#drawer').innerHTML = [
+      ...(G.act ? extDrawer() : []),
+      ['#/scan', '⌖', 'Scanner un QR code'], ['#/tablet', ICON_TABLET, D.locked.tablet ? UI.device : ''], ['#/mail', '✉', D.locked.mail ? UI.mail : ''], ['#/video', '◧', UI.video], ['#/audio', '◉', UI.audio],
+      ['#/code', '⌨', 'Saisir un code de secours'], ['#/accuse', '⚖', 'Accusation finale'], ['#/rules', '?', 'Règles du jeu'], ['#/settings', '⚙', 'Partie et paramètres']
+    ].filter(([, , l]) => l).map(([h, i, l]) => `<a href="${h}"><span aria-hidden="true">${i}</span>${esc(l)}</a>`).join('') + `<p class="small mut vers">Version ${esc(VLABEL)}</p>`;
+  }
+  $('#menuBtn').onclick = () => { const d = $('#drawer'); d.hidden = !d.hidden; $('#menuBtn').setAttribute('aria-expanded', String(!d.hidden)); if (!d.hidden) $('a', d).focus(); };
+  $('#scanBtn').onclick = () => go('#/scan');
+  document.addEventListener('click', (e) => { if (!e.target.closest('#drawer') && !e.target.closest('#menuBtn')) { $('#drawer').hidden = true; $('#menuBtn').setAttribute('aria-expanded', 'false'); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('#drawer').hidden = true; $('#menuBtn').setAttribute('aria-expanded', 'false'); } });
+
+  // ---------- Synthèse vocale ----------
+  let speaking = null;
+  function voicesFr() { return (speechSynthesis.getVoices() || []).filter((v) => /^fr/i.test(v.lang)); }
+  function stopSpeech() { if ('speechSynthesis' in window) speechSynthesis.cancel(); if (speaking) { speaking.btn.textContent = '▶ Écouter'; $$('.speaking').forEach((x) => x.classList.remove('speaking')); } speaking = null; }
+  function mountAudio(el) {
+    const p = piece(el.dataset.audio); if (!p || !p.audio) return;
+    if (!('speechSynthesis' in window)) { el.innerHTML = '<p class="small">Lecture vocale indisponible sur ce navigateur : lisez la transcription.</p>'; return; }
+    el.innerHTML = '<button class="btn" type="button">▶ Écouter</button> <span class="small">Lecture vocale du navigateur</span>';
+    const btn = $('button', el);
+    btn.onclick = () => {
+      if (speaking && speaking.id === p.id) { stopSpeech(); return; }
+      stopSpeech(); speaking = { id: p.id, btn }; btn.textContent = '■ Arrêter';
+      const lines = $$('.transcript p', el.closest('.sheet'));
+      const vs = voicesFr();
+      p.audio.lines.forEach((ln, i) => {
+        const u = new SpeechSynthesisUtterance(strip(ln.t)); u.lang = 'fr-FR';
+        const v = p.audio.voices[ln.sp] || {}; u.pitch = v.pitch || 1; u.rate = v.rate || 1;
+        if (vs.length) u.voice = vs[0];
+        u.onstart = () => { lines.forEach((x) => x.classList.remove('speaking')); if (lines[i]) lines[i].classList.add('speaking'); };
+        if (i === p.audio.lines.length - 1) u.onend = () => stopSpeech();
+        speechSynthesis.speak(u);
+      });
+    };
+  }
+
+  // ---------- Lecteur de QR (caméra) ----------
+  const Scanner = {
+    stream: null, raf: 0,
+    async start(video, onCode) {
+      this.stop();
+      this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      video.srcObject = this.stream; video.setAttribute('playsinline', ''); await video.play();
+      const det = ('BarcodeDetector' in window) ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+      const cv = document.createElement('canvas'); const cx = cv.getContext('2d', { willReadFrequently: true });
+      let busy = false;
+      const tick = async () => {
+        if (!this.stream) return;
+        if (!busy && video.readyState >= 2) {
+          busy = true;
+          try {
+            let txt = null;
+            if (det) { const r = await det.detect(video); if (r && r[0]) txt = r[0].rawValue; }
+            else {
+              const w = Math.min(720, video.videoWidth); const h = Math.round(video.videoHeight * (w / video.videoWidth));
+              cv.width = w; cv.height = h; cx.drawImage(video, 0, 0, w, h);
+              const img = cx.getImageData(0, 0, w, h); const r = window.NSV.jsQR(img.data, w, h, { inversionAttempts: 'attemptBoth' });
+              if (r) txt = r.data;
+            }
+            if (txt) { this.stop(); onCode(txt); return; }
+          } catch { /* image suivante */ }
+          busy = false;
+        }
+        this.raf = requestAnimationFrame(tick);
+      };
+      tick();
+    },
+    async fromFile(file) {
+      const bmp = await createImageBitmap(file);
+      const cv = document.createElement('canvas'); const s = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+      cv.width = Math.round(bmp.width * s); cv.height = Math.round(bmp.height * s);
+      const cx = cv.getContext('2d'); cx.drawImage(bmp, 0, 0, cv.width, cv.height);
+      const img = cx.getImageData(0, 0, cv.width, cv.height);
+      const r = window.NSV.jsQR(img.data, cv.width, cv.height, { inversionAttempts: 'attemptBoth' });
+      return r ? r.data : null;
+    },
+    stop() { cancelAnimationFrame(this.raf); if (this.stream) { this.stream.getTracks().forEach((t) => t.stop()); this.stream = null; } }
+  };
+  // Panneau de scan réutilisable : caméra, import d'image, ou saisie collée.
+  function scanPanel(id, label) {
+    return `<div class="scanbox" id="${id}"><video muted playsinline aria-label="Aperçu de la caméra"></video>
+      <div class="row" style="margin-top:.5rem"><button class="btn primary" type="button" data-cam>📷 Activer la caméra</button>
+      <label class="btn" style="margin:0">🖼 Importer une photo<input type="file" accept="image/*" data-file hidden></label></div>
+      <label for="${id}-txt">${esc(label)}</label><textarea id="${id}-txt" data-txt rows="2" spellcheck="false" autocapitalize="off" placeholder="… ou collez ici le code reçu"></textarea>
+      <button class="btn" type="button" data-use>Valider le code collé</button><p class="feedback" data-fb role="alert"></p></div>`;
+  }
+  function bindScan(id, onCode) {
+    const box = $('#' + id); if (!box) return;
+    const fb = $('[data-fb]', box);
+    const handle = async (txt) => { fb.textContent = ''; try { await onCode(String(txt).trim()); } catch (e) { fb.textContent = e.message || 'Code illisible.'; fb.className = 'feedback bad'; } };
+    $('[data-cam]', box).onclick = async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { fb.textContent = 'Caméra indisponible : importez une photo ou collez le code.'; fb.className = 'feedback bad'; return; }
+      try { box.classList.add('live'); await Scanner.start($('video', box), handle); } catch { box.classList.remove('live'); fb.textContent = 'Accès à la caméra refusé. Importez une photo du QR code ou collez le code.'; fb.className = 'feedback bad'; }
+    };
+    $('[data-file]', box).onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const t = await Scanner.fromFile(f); if (t) handle(t); else { fb.textContent = 'Aucun QR code lisible sur cette image.'; fb.className = 'feedback bad'; } };
+    $('[data-use]', box).onclick = () => { const v = $('[data-txt]', box).value; if (v.trim()) handle(v); };
+  }
+  async function qr(text) { try { return await window.NSV.qrSvg(text); } catch { return ''; } }
+
+  // ---------- Vues ----------
+  const views = {};
+  const tooFew = () => !G.act;
+    /* ======================================================================
+     Extensions de jeu (insérées dans app.js à la construction, même portée).
+     Voix, chrono, rôles, mémoire entre épisodes, téléphone de service, carte des lieux,
+     scènes à zoomer, perquisition minutée, labo, journal télévisé, frise, carnet de théories,
+     confrontations, film final. Tout est piloté par les données « ext » de l'épisode :
+     une donnée absente désactive simplement la fonction.
+     ====================================================================== */
+  const XD = D.ext || {};
+  const EXT_LISTS = ['scenes', 'items', 'lab', 'msgs', 'contacts', 'news', 'confront'];
+  // Liste fusionnée : données publiques (acte I) + données déchiffrées des actes ouverts.
+  function X(key) {
+    const out = [...(XD[key] || [])];
+    for (const n of [2, 3]) { const a = L.acts[n]; if (a && a.ext && a.ext[key]) out.push(...a.ext[key]); }
+    return out;
+  }
+  const scene = (id) => X('scenes').find((s) => s.id === id);
+  const item = (id) => X('items').find((s) => s.id === id);
+  const labFor = (id) => X('lab').find((s) => s.item === id);
+  const place = (id) => ((XD.map || {}).places || []).find((p) => p.id === id);
+  const confrontation = (id) => X('confront').find((c) => c.id === id);
+  const friseData = () => { for (const n of [3, 2, 1]) { const a = n === 1 ? { ext: XD } : L.acts[n]; if (a && a.ext && a.ext.frise) return a.ext.frise; } return null; };
+  const digits = (s) => String(s || '').replace(/\D/g, '');
+  const hm = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+  // ---------- Repli du journal : état étendu ----------
+  function extInit(g) {
+    Object.assign(g, {
+      go: {}, pauses: [], pausedAt: 0, chrono: false, costs: [], chronoBonus: 0, penaltyPts: 0, mem: null,
+      tflags: {}, flagT: {}, items: {}, finds: {}, windows: {}, lab: {}, calls: [], shared: new Set(), peeks: [],
+      loc: {}, frise: {}, theories: [], conf: {}, news: {}
+    });
+    plusInit(g);
+  }
+  function setFlag(g, f, t) { g.flags.add(f); if (g.flagT[f] == null || g.flagT[f] > t) g.flagT[f] = t; }
+  // Indice disponible à l'instant t (les résultats du labo n'existent qu'une fois l'analyse terminée).
+  function hasFlag(g, f, t = Date.now()) { return g.flags.has(f) || (g.tflags[f] != null && g.tflags[f] <= t); }
+  function flagAt(g, f, t) { return (g.flagT[f] != null && g.flagT[f] <= t) || (g.tflags[f] != null && g.tflags[f] <= t); }
+  // Minutes réelles écoulées depuis le début de l'acte I, hors pauses.
+  function elapsed(g, t) {
+    const st = g.go[1]; if (!st || t < st) return 0;
+    let paused = 0;
+    for (const [a, b] of g.pauses) { if (a >= t) continue; paused += Math.min(b == null ? t : b, t) - a; }
+    return (t - st - paused) / 60000;
+  }
+  // Minutes « d'histoire » : temps écoulé + minutes consommées (VHF, retour négocié…).
+  function storyMin(g, t) { let c = 0; for (const x of g.costs) if (x.t <= t) c += x.min; return elapsed(g, t) + c; }
+  function chronoTotal(g) { return ((XD.chrono || {}).minutes || 0) + (g.chronoBonus || 0); }
+  // Instant réel où la minute d'histoire `sm` est atteinte (recherche dichotomique ; null si pas de chrono).
+  function timeAtSm(g, sm) {
+    if (!g.chrono || !g.go[1]) return null;
+    let lo = g.go[1], hi = g.go[1] + (sm + 24 * 60) * 60000;
+    if (storyMin(g, hi) < sm) return null;
+    for (let i = 0; i < 48; i++) { const mid = (lo + hi) / 2; if (storyMin(g, mid) >= sm) hi = mid; else lo = mid; }
+    return hi;
+  }
+  // Conditions des données : { flag, notFlag, smLt, smGte, act, item, notItem, solved, chrono, noChrono }
+  function cond(w, g, t) {
+    if (!w) return true;
+    const all = (v) => [].concat(v || []);
+    if (all(w.flag).some((f) => !flagAt(g, f, t))) return false;
+    if (all(w.notFlag).some((f) => flagAt(g, f, t))) return false;
+    if (all(w.item).some((i) => !(g.items[i] && g.items[i].t <= t))) return false;
+    if (all(w.notItem).some((i) => g.items[i] && g.items[i].t <= t)) return false;
+    if (all(w.solved).some((z) => !g.solved[z])) return false;
+    if (w.act && g.act < w.act) return false;
+    if (w.chrono && !g.chrono) return false;
+    if (w.noChrono && g.chrono) return false;
+    // Sans chrono, le temps ne presse pas : ce qui « disparaît » au bout de N minutes reste disponible.
+    if (w.smLt != null && g.chrono && storyMin(g, t) >= w.smLt) return false;
+    if (w.smGte != null && (!g.chrono || storyMin(g, t) < w.smGte)) return false;
+    if (w.mem && !memIs(g.mem, w.mem)) return false;
+    return true;
+  }
+  function addItem(g, id, e) { if (!g.items[id]) g.items[id] = { a: e.a, t: e.t }; }
+  function inWindow(g, sc, t) { return (g.windows[sc] || []).some(([a, b]) => t >= a && t <= b + 2000); }
+  function dial(g, num, t) {
+    const n = digits(num);
+    const c = X('contacts').find((x) => digits(x.num) === n && (!x.act || g.act >= x.act));
+    if (!c) return { known: false, name: num, lines: [{ sp: 'sys', t: 'Le numéro que vous avez composé n’est pas attribué. Vérifiez-le dans le dossier.' }] };
+    const s = (c.scripts || []).find((x) => cond(x.when, g, t)) || { lines: [{ sp: 'sys', t: 'Pas de réponse.' }] };
+    return { known: true, cid: c.id, name: c.name, lines: pickLines(s, g), sets: s.sets || [], cost: s.cost || 0, item: s.item || null };
+  }
+  function foldExt(g, e, name, feed) {
+    const d = e.d || {};
+    switch (e.k) {
+      case 'go': if (!g.go[d.act]) g.go[d.act] = e.t; break;
+      case 'pause': if (g.chrono && !g.pausedAt && g.go[1]) { g.pausedAt = e.t; g.pauses.push([e.t, null]); feed(e, `${name(e.a)} a mis l’enquête en pause : le chrono est arrêté pour tous.`, 'info'); } break;
+      case 'resume': if (g.pausedAt) { g.pauses[g.pauses.length - 1][1] = e.t; g.pausedAt = 0; feed(e, `${name(e.a)} a relancé le chrono.`, 'info'); } break;
+      case 'move': if (place(d.place)) g.loc[e.a] = d.place; break;
+      case 'find': {
+        const sc = scene(d.sc); const h = sc && sc.hot.find((x) => x.id === d.h); if (!h) break;
+        if (sc.timed && !inWindow(g, d.sc, e.t)) break;
+        const F = g.finds[d.sc] = g.finds[d.sc] || {}; if (F[d.h]) break;
+        F[d.h] = { a: e.a, t: e.t };
+        if (h.item) addItem(g, h.item, e);
+        (h.sets || []).forEach((f) => setFlag(g, f, e.t));
+        feed(e, `${name(e.a)} a relevé : ${h.label} (${sc.title}).`, 'find');
+        break;
+      }
+      case 'search': {
+        const sc = scene(d.sc); if (!sc || !sc.timed) break;
+        const W = g.windows[d.sc] = g.windows[d.sc] || []; const last = W[W.length - 1];
+        if (last && e.t < last[1]) break;
+        const first = !W.length; const dur = (first ? sc.timed : (sc.retimed || sc.timed)) * 1000;
+        W.push([e.t, e.t + dur, e.a]);
+        if (!first) {
+          const ng = XD.search || {};
+          if (g.chrono) g.costs.push({ t: e.t, min: ng.min || 15, why: `retour négocié (${sc.title})` }); else g.penaltyPts += ng.pts || 5;
+          feed(e, `${name(e.a)} a négocié un retour sur place (${sc.title}) : ${Math.round(dur / 60000)} min de plus${g.chrono ? `, −${ng.min || 15} min au chrono` : `, −${ng.pts || 5} pts`}.`, 'gate');
+        } else feed(e, `${name(e.a)} a lancé la perquisition : ${sc.title}. ${Math.round(dur / 60000)} minutes, pas une de plus.`, 'gate');
+        break;
+      }
+      case 'sample': { if (!item(d.item) || g.items[d.item]) break; addItem(g, d.item, e); feed(e, `${name(e.a)} a effectué un prélèvement : ${item(d.item).name}.`, 'find'); break; }
+      case 'lab': {
+        const lb = labFor(d.item); if (!lb || !g.items[d.item] || g.lab[d.item]) break;
+        const ready = e.t + lb.delay * 60000; g.lab[d.item] = { a: e.a, t: e.t, ready };
+        (lb.sets || []).forEach((f) => { if (g.tflags[f] == null || g.tflags[f] > ready) g.tflags[f] = ready; });
+        feed(e, `${name(e.a)} a envoyé « ${item(d.item).name} » au labo : résultat dans ${lb.delay} min.`, 'lab');
+        break;
+      }
+      case 'call': {
+        const r = dial(g, d.num, e.t);
+        g.calls.push({ id: e.id, a: e.a, t: e.t, kind: 'out', num: d.num, ...r });
+        (r.sets || []).forEach((f) => setFlag(g, f, e.t));
+        if (r.cost) g.costs.push({ t: e.t, min: r.cost, why: r.name });
+        if (r.item) addItem(g, r.item, e);
+        if (r.known) feed(e, `${name(e.a)} a appelé ${r.name}.`, 'call');
+        break;
+      }
+      case 'action': {
+        const pl = place(d.place); const ac = pl && (pl.actions || []).find((x) => x.id === d.id);
+        if (!ac || !cond(ac.when, g, e.t) || (ac.once !== false && g.calls.some((c) => c.action === ac.id))) break;
+        g.calls.push({ id: e.id, a: e.a, t: e.t, kind: ac.kind || 'meet', action: ac.id, name: ac.name, lines: pickLines(ac, g), num: null });
+        (ac.sets || []).forEach((f) => setFlag(g, f, e.t));
+        if (ac.cost) g.costs.push({ t: e.t, min: ac.cost, why: ac.label });
+        if (ac.item) addItem(g, ac.item, e);
+        feed(e, `${name(e.a)} — ${ac.feed || ac.label}.`, ac.cost ? 'gate' : 'call');
+        break;
+      }
+      case 'share': if (!g.shared.has(d.id)) { g.shared.add(d.id); feed(e, `${name(e.a)} a partagé avec l’équipe : ${String(d.label || 'un message').slice(0, 80)}.`, 'show'); } break;
+      case 'peek': g.peeks.push({ a: e.a, t: e.t, role: d.role }); feed(e, `${name(e.a)} a consulté l’information secrète du rôle ${(roleDef(d.role) || {}).name || d.role} (joueur absent).`, 'info'); break;
+      case 'fset': (g.frise[d.p] = g.frise[d.p] || {})[d.s] = String(d.v || '').slice(0, 20); break;
+      case 'theory': g.theories.push({ id: e.id, a: e.a, t: e.t, act: g.act || 1, txt: String(d.txt || '').slice(0, 400), sus: String(d.sus || ''), votes: {} }); feed(e, `${name(e.a)} a ajouté une théorie au carnet.`, 'theory'); break;
+      case 'tvote': { const th = g.theories.find((x) => x.id === d.th); if (th) th.votes[e.a] = Math.max(-1, Math.min(1, +d.v || 0)); break; }
+      case 'press': foldPress(g, e, name, feed); break;
+      case 'newstry': {
+        const N = g.news[d.act] = g.news[d.act] || { tries: 0, ok: false }; if (N.ok) break;
+        N.tries++; if (d.ok) { N.ok = true; N.first = N.tries === 1; N.by = e.a; feed(e, `${name(e.a)} a trié le journal télévisé : les fausses informations sont démasquées${N.first ? ' du premier coup' : ''}.`, 'solve'); }
+        break;
+      }
+      default: foldPlus(g, e, name, feed); break;
+    }
+  }
+  function foldPress(g, e, name, feed) {
+    const d = e.d || {}; const c = confrontation(d.c); if (!c || (c.act || 1) > g.act) return;
+    const s = g.conf[d.c] = g.conf[d.c] || { r: 0, log: [], used: {}, miss: 0, done: false };
+    if (s.done || d.r !== s.r) return;
+    const rd = c.rounds[s.r]; const o = rd && rd.opts[d.o]; if (!o) return;
+    const key = s.r + ':' + d.o; if (s.used[key]) return;
+    s.log.push({ press: o.t, by: name(e.a) });
+    if (o.requires && !o.requires.every((f) => hasFlag(g, f, e.t))) { s.log.push({ sys: c.tooEarly || 'Vous n’avez encore rien pour étayer ce point. Revenez avec une preuve.' }); return; }
+    s.used[key] = true;
+    (o.reply || []).forEach((r) => s.log.push({ ...r }));
+    if (o.ok) {
+      (o.sets || []).forEach((f) => setFlag(g, f, e.t));
+      s.r++; if (s.r >= c.rounds.length) { s.done = true; feed(e, `${name(e.a)} a fait céder la confrontation « ${c.title} ».`, 'contra'); }
+      else feed(e, `${name(e.a)} a relevé une contradiction pendant la confrontation « ${c.title} ».`, 'contra');
+    } else s.miss++;
+  }
+
+  // ---------- Rôles ----------
+  const ROLES = (XD.roles && XD.roles.list) || [];
+  const roleDef = (id) => ROLES.find((r) => r.id === id);
+  function rolesOf(pid, n = teamSize()) {
+    if (!ROLES.length) return [];
+    if (n <= 1 || pid === 'solo') return ROLES.map((r) => r.id);
+    const m = XD.roles.map && XD.roles.map[n] && XD.roles.map[n][pid];
+    return m || (roleDef(pid) ? [pid] : []);
+  }
+  const myRoles = () => rolesOf(myProfile());
+  const holdersOfRole = (rid) => Object.entries(G.players).filter(([, p]) => rolesOf(p.profile).includes(rid)).map(([a]) => a);
+  const hasPower = (pw) => !ROLES.length || teamSize() <= 1 || myRoles().some((r) => (roleDef(r).power || []).includes(pw));
+  const powerRole = (pw) => ROLES.find((r) => (r.power || []).includes(pw));
+  // Action réservée à un rôle : les autres peuvent agir à sa place si le joueur est absent (jamais de blocage).
+  async function needPower(pw) {
+    if (hasPower(pw)) return true;
+    const r = powerRole(pw); if (!r) return true;
+    const who = holdersOfRole(r.id).map((a) => G.players[a].name);
+    return confirmDlg(`Cette action revient au rôle ${r.name}${who.length ? ` (${who.join(', ')})` : ''}.`, 'Agir à sa place', `<p class="small mut">Demandez-le-lui de vive voix. Si ce joueur est absent, vous pouvez agir à sa place.</p>`);
+  }
+
+  // ---------- Mémoire entre épisodes ----------
+  const MEMK = 'ns-memory-v1';
+  function memStore() { try { return JSON.parse(localStorage.getItem(MEMK)) || {}; } catch { return {}; } }
+  // Ce que ce téléphone sait des enquêtes précédentes : mémoire enregistrée, sinon relecture des parties sauvegardées.
+  function memDetect() {
+    const m = memStore(); const out = {};
+    for (const e of D.episodes || []) {
+      if (e.current) continue; const k = 'ep' + e.num;
+      if (m[k]) { out[k] = m[k]; continue; }
+      if (!e.storage) continue;
+      try {
+        const gm = JSON.parse(localStorage.getItem(e.storage + '-game-v1')); if (!gm || !gm.log || !gm.log.length) continue;
+        const acc = gm.log.filter((x) => x.k === 'accuse').sort((a, b) => a.t - b.t);
+        const wrong = [...new Set(acc.filter((x) => x.d && x.d.res && !x.d.res.qui).map((x) => x.d.ans.qui))];
+        out[k] = { played: true, solved: acc.some((x) => x.d && x.d.res && x.d.res.qui), wrong, src: 'partie' };
+      } catch { /* partie illisible */ }
+    }
+    return out;
+  }
+  function memSave(rec) { const m = memStore(); m['ep' + (D.episodes || []).find((e) => e.current)?.num] = rec; try { localStorage.setItem(MEMK, JSON.stringify(m)); } catch { /* */ } }
+  // Prédicats : « ep2:solved », « ep2:clean » (résolue sans accusation rejetée), « ep2:wrong:ines », « ep2:none ».
+  function memIs(mem, pred) {
+    const [ep, what, arg] = String(pred).split(':'); const r = (mem || {})[ep];
+    if (what === 'none') return !r || !r.played;
+    if (!r || !r.played) return false;
+    if (what === 'played') return true;
+    if (what === 'solved') return !!r.solved;
+    if (what === 'clean') return !!r.solved && !(r.wrong || []).length;
+    if (what === 'wrong') return (r.wrong || []).includes(arg);
+    return false;
+  }
+  function memBonus(mem) { let b = 0; for (const x of ((XD.memory || {}).bonus || [])) if (memIs(mem, x.if)) b += x.min; return b; }
+  // Variantes de texte selon la mémoire : [{ if: 'ep2:wrong:ines', lines | text }, …, { lines | text } (par défaut)]
+  function pickLines(obj, g) {
+    if (obj.variants) { const v = obj.variants.find((x) => !x.if || memIs(g.mem, x.if)) || obj.variants[obj.variants.length - 1]; return v.lines || [{ sp: obj.from || 'sys', t: v.text }]; }
+    return obj.lines || (obj.text ? [{ sp: obj.from || 'sys', t: obj.text }] : []);
+  }
+
+  // ---------- Voix (synthèse vocale) ----------
+  const SAY = new Map(); let sayN = 0;
+  const Voice = {
+    cur: null,
+    ok: () => 'speechSynthesis' in window,
+    params(sp) {
+      const v = (XD.voices || {})[sp]; let h = 0; for (const c of String(sp)) h = (h * 31 + c.charCodeAt(0)) % 997;
+      return Object.assign({ pitch: 0.8 + (h % 40) / 100, rate: 0.95 + (h % 12) / 100, v: h }, v || {});
+    },
+    play(lines, btn, box) {
+      if (!this.ok()) { toast('Lecture vocale indisponible sur ce navigateur : lisez la transcription.'); return; }
+      if (this.cur && this.cur.btn === btn) { this.stop(); return; }
+      this.stop(); stopSpeech(); this.cur = { btn };
+      if (btn) btn.textContent = '■ Arrêter';
+      const vs = voicesFr(); const rows = box ? $$('[data-ln]', box) : [];
+      lines.forEach((ln, i) => {
+        const u = new SpeechSynthesisUtterance(strip(ln.t).replace(/\[[^\]]*\]/g, '')); u.lang = 'fr-FR';
+        const p = this.params(ln.sp); u.pitch = p.pitch; u.rate = p.rate; if (vs.length) u.voice = vs[p.v % vs.length];
+        u.onstart = () => { rows.forEach((x) => x.classList.remove('speaking')); if (rows[i]) rows[i].classList.add('speaking'); };
+        if (i === lines.length - 1) u.onend = () => { if (this.cur && this.cur.btn === btn) this.stop(); };
+        speechSynthesis.speak(u);
+      });
+    },
+    stop() { if (this.ok()) speechSynthesis.cancel(); if (this.cur && this.cur.btn) this.cur.btn.textContent = '▶ Écouter'; this.cur = null; $$('.speaking').forEach((x) => x.classList.remove('speaking')); }
+  };
+  function sayBtn(lines, label = '▶ Écouter') { const k = 's' + (++sayN); SAY.set(k, lines); return `<button class="btn say" type="button" data-say="${k}">${label}</button>`; }
+  const spName = (sp) => { if (sp === 'sys') return ''; const s = suspect(sp); if (s) return s.name; const v = (XD.voices || {})[sp]; return (v && v.name) || sp; };
+  function transcript(lines) { return `<div class="transcript">${lines.map((l) => `<p data-ln>${spName(l.sp) ? `<b>${esc(spName(l.sp))} :</b> ` : ''}${l.t}</p>`).join('')}</div>`; }
+  function extBind() {
+    $$('[data-say]', document).forEach((b) => { if (b._b) return; b._b = 1; b.onclick = () => Voice.play(SAY.get(b.dataset.say) || [], b, b.closest('.voicebox')); });
+    $$('[data-until]', document).forEach(tickUntil);
+  }
+  function tickUntil(el) { const end = +el.dataset.until; const r = Math.max(0, Math.ceil((end - Date.now()) / 1000)); el.textContent = `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; }
+
+  // ---------- Chrono ----------
+  function chrono(now = Date.now()) {
+    if (!G.chrono) return null;
+    const C = XD.chrono; const total = chronoTotal(G);
+    if (!G.go[1]) return { started: false, total };
+    const sm = storyMin(G, now); const left = total - sm;
+    const [h0, m0] = (C.start || '00:00').split(':').map(Number);
+    const clock = (m) => { const t = h0 * 60 + m0 + Math.floor(m); return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+    return { started: true, sm, left, total, clock: clock(sm), clockOf: clock, paused: !!G.pausedAt, over: left <= 0, deadline: timeAtSm(G, total) };
+  }
+  function chronoTop() {
+    const c = chrono(); if (!c || !c.started) return '';
+    return ` · <span class="ctop ${c.over ? 'over' : c.left < 30 ? 'hot' : ''}" title="Heure de l’enquête">${c.paused ? '⏸' : '⏱'} ${c.over ? 'parti' : c.clock}</span>`;
+  }
+  function chronoPill() {
+    const c = chrono(); if (!c) return '';
+    if (!c.started) return `<span class="chrono">⏱ ${esc((XD.chrono || {}).label || 'Chrono')} : ${Math.floor(c.total / 60)} h ${String(c.total % 60).padStart(2, '0')}</span>`;
+    if (c.over) return `<span class="chrono over">⏱ ${esc((XD.chrono.end || {}).short || 'Délai dépassé')}</span>`;
+    const l = Math.max(0, Math.ceil(c.left)); return `<span class="chrono ${c.left < 30 ? 'hot' : ''}">${c.paused ? '⏸' : '⏱'} ${c.clock} · ${Math.floor(l / 60)} h ${String(l % 60).padStart(2, '0')}</span>`;
+  }
+
+  // ---------- Téléphone de service ----------
+  function deliverAt(m, now) {
+    const tr = m.trig || {};
+    if (m.act && G.act < m.act) return null;
+    let base = null;
+    if (tr.sm != null) base = timeAtSm(G, tr.sm);
+    else if (tr.flag) base = G.flagT[tr.flag] ?? G.tflags[tr.flag] ?? null;
+    else if (tr.solved) base = G.solved[tr.solved] ? G.solved[tr.solved].t : null;
+    else if (tr.item) base = G.items[tr.item] ? G.items[tr.item].t : null;
+    else if (tr.lab) base = G.lab[tr.lab] ? G.lab[tr.lab].ready : null;
+    else base = G.go[m.act || 1] ?? null;
+    if (base == null) return null;
+    const at = base + (tr.after || 0) * 60000;
+    if (m.when && !cond(m.when, G, at)) return null;
+    return at;
+  }
+  function messages(now = Date.now()) {
+    const out = [];
+    for (const m of X('msgs')) { const at = deliverAt(m, now); if (at != null && at <= now) out.push({ ...m, at, lines: pickLines(m, G) }); }
+    return out.sort((a, b) => a.at - b.at);
+  }
+  const forMe = (m) => !m.to || G.shared.has(m.id) || myRoles().includes(m.to) || teamSize() <= 1 || !ROLES.length;
+  const myCalls = () => G.calls.filter((c) => c.a === DEV.id || G.shared.has(c.id));
+  function unreadPhone() { return messages().filter((m) => forMe(m) && !(LOC.msgRead || {})[m.id]).length; }
+  function storyTime(t) { const c = chrono(t); return c && c.started ? c.clockOf(storyMin(G, t)) : hm(t); }
+  function msgHtml(m) {
+    const exclusive = m.to && teamSize() > 1 && ROLES.length && !G.shared.has(m.id);
+    const head = `<div class="ph-h"><b>${esc(m.fromName || spName(m.from) || m.from)}</b> <span class="small mut">${esc(m.num || '')} · ${storyTime(m.at)}${m.to && teamSize() > 1 ? ` · ${esc((roleDef(m.to) || {}).name || '')}` : ''}</span></div>`;
+    const share = exclusive ? `<button class="btn ghost" data-share="${esc(m.id)}" data-label="${esc((m.fromName || m.from) + ' (' + (m.kind === 'sms' ? 'SMS' : 'message') + ')')}">Montrer à l’équipe</button>` : '';
+    if (m.kind === 'sms') return `<div class="phmsg sms">${head}<div class="m in">${m.lines.map((l) => l.t).join('<br>')}</div>${share}</div>`;
+    if (m.kind === 'video') return `<div class="phmsg voicebox">${head}<p class="small mut">📹 Appel vidéo</p><a class="btn primary" href="#/autopsy/${esc(m.autopsy)}">Rejoindre l’appel vidéo</a>${transcript(m.lines)}</div>`;
+    const lab = m.kind === 'call' ? '📞 Appel reçu' : '🔊 Message vocal';
+    return `<div class="phmsg voicebox">${head}<p class="small mut">${lab}</p>${sayBtn(m.lines)} ${share}${transcript(m.lines)}</div>`;
+  }
+  function callHtml(c) {
+    const shareable = teamSize() > 1 && !G.shared.has(c.id) && c.a === DEV.id;
+    const title = c.kind === 'out' ? `Appel sortant · ${esc(c.num)}` : c.kind === 'vhf' ? 'Radio VHF' : c.kind === 'call' ? 'Appel téléphonique' : 'Sur place';
+    return `<div class="phmsg voicebox"><div class="ph-h"><b>${esc(c.name)}</b> <span class="small mut">${title} · ${storyTime(c.t)} · ${esc(pnameCap(c.a))}</span></div>${c.lines.length > 1 || c.known !== false ? sayBtn(c.lines) : ''} ${shareable ? `<button class="btn ghost" data-share="${esc(c.id)}" data-label="${esc(c.name)}">Montrer à l’équipe</button>` : ''}${transcript(c.lines)}</div>`;
+  }
+  views.phone = (tab) => {
+    tab = tab || 'msg';
+    const ms = messages().filter(forMe);
+    const read = LOC.msgRead = LOC.msgRead || {}; let ch = false; if (tab === 'msg') for (const m of ms) if (!read[m.id]) { read[m.id] = 1; ch = true; } if (ch) { saveLoc(); setTimeout(updateChrome, 0); }
+    let body = '';
+    if (tab === 'msg') body = ms.length ? [...ms].reverse().map(msgHtml).join('') : '<p class="mut">Aucun message pour l’instant. Les SMS, appels et messages vocaux arrivent ici pendant la partie.</p>';
+    if (tab === 'calls') { const cs = myCalls(); body = cs.length ? [...cs].reverse().map(callHtml).join('') : '<p class="mut">Aucun appel passé.</p>'; }
+    if (tab === 'dial') body = `<form id="dialf" class="card"><label for="num">Numéro (relevé dans une pièce, un SMS…)</label><input id="num" class="code" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="06 39 98 …">
+      <div class="keypad dial">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '📞'].map((k) => `<button type="button" data-dk="${k}" aria-label="${k === '⌫' ? 'Effacer' : k === '📞' ? 'Appeler' : k}">${k}</button>`).join('')}</div>
+      <button class="btn primary block">Appeler</button><p class="small mut">Chaque appel est entendu par vous seul : racontez-le à l’équipe, ou montrez la transcription.</p></form>`;
+    setView(`<h1>${esc((XD.phone || {}).title || 'Téléphone de service')}</h1>${chronoPill() ? `<p>${chronoPill()}</p>` : ''}
+      <div class="ptabs three" role="tablist">${[['msg', 'Messages'], ['calls', 'Appels'], ['dial', 'Clavier']].map(([k, l]) => `<button role="tab" aria-selected="${k === tab}" data-pt="${k}">${l}</button>`).join('')}</div>
+      <div role="tabpanel">${body}</div>`, 'Téléphone');
+    $$('[data-pt]').forEach((b) => b.onclick = () => go('#/phone/' + b.dataset.pt));
+    bindShare();
+    const f = $('#dialf'); if (!f) return;
+    $$('[data-dk]').forEach((b) => b.onclick = () => { const k = b.dataset.dk; const i = $('#num'); if (k === '⌫') i.value = i.value.slice(0, -1); else if (k === '📞') f.requestSubmit(); else if (i.value.length < 20) i.value += k; });
+    f.onsubmit = (e) => {
+      e.preventDefault(); const v = $('#num').value.trim(); if (digits(v).length < 4) return toast('Numéro incomplet.');
+      $('#num').blur(); const ev = emit('call', { num: v });
+      setTimeout(() => { const c = G.calls.find((x) => ev && x.id === ev.id); if (c) openCall(c); }, 60);
+    };
+  };
+  function openCall(c) {
+    openDialog(`<div class="voicebox"><h2>📞 ${esc(c.name)}</h2>${sayBtn(c.lines)}${transcript(c.lines)}</div>`);
+    extBind(); const b = $('#dlg [data-say]'); if (b && LOC.autoVoice !== false) b.click();
+  }
+  function bindShare() { $$('[data-share]').forEach((b) => b.onclick = async () => { if (await confirmDlg('Montrer ce message à toute l’équipe ?', 'Montrer')) emit('share', { id: b.dataset.share, label: b.dataset.label }); }); }
+  // Appel entrant : le téléphone « sonne » (vibration et écran d'appel), une seule fois par appareil.
+  function ring(m) {
+    let r = $('#ring'); if (!r) { r = document.createElement('div'); r.id = 'ring'; r.setAttribute('role', 'alertdialog'); document.body.appendChild(r); }
+    r.innerHTML = `<div class="ring-in"><div class="ring-ico" aria-hidden="true">${m.kind === 'video' ? '📹' : '📞'}</div><p class="small mut">${m.kind === 'video' ? 'Appel vidéo entrant' : 'Appel entrant'}</p><h2>${esc(m.fromName || spName(m.from))}</h2><p class="mut">${esc(m.num || '')}</p>
+      <div class="row" style="justify-content:center"><button class="btn primary" id="rgOk">Décrocher</button><button class="btn danger" id="rgNo">Ignorer</button></div></div>`;
+    r.hidden = false; buzz([400, 200, 400, 200, 400]);
+    clearTimeout(ring.t); ring.t = setTimeout(() => { if (!r.hidden) { r.hidden = true; toast('Appel manqué : retrouvez-le dans le téléphone de service.'); } }, 30000);
+    $('#rgOk').focus();
+    $('#rgOk').onclick = () => { clearTimeout(ring.t); r.hidden = true; if (m.kind === 'video') { go(m.crack ? '#/crack/' + m.crack : '#/autopsy/' + m.autopsy); return; } if (m.chief) { go('#/chief/' + m.chief); return; } openDialog(`<div class="voicebox"><h2>📞 ${esc(m.fromName || spName(m.from))}</h2>${sayBtn(m.lines)}${transcript(m.lines)}</div>`); extBind(); const b = $('#dlg [data-say]'); if (b && LOC.autoVoice !== false) b.click(); };
+    $('#rgNo').onclick = () => { r.hidden = true; toast('Appel manqué : retrouvez-le dans le téléphone de service.'); };
+  }
+
+  // ---------- Notifications liées au temps (messages, labo, perquisition, chrono) ----------
+  let lastChronoRefresh = 0;
+  function extTick() {
+    if (!G.act || !GAME.gid) return;
+    const now = Date.now();
+    const seen = LOC.msgSeen = LOC.msgSeen || {}; let dirtyLoc = false; let fresh = false;
+    for (const m of messages(now)) {
+      if (!forMe(m) || seen[m.id]) continue;
+      seen[m.id] = now; dirtyLoc = true; fresh = true;
+      if (now - m.at > 10 * 60000) continue; // ancien : pas de sonnerie à la reprise
+      if ((m.kind === 'call' || m.kind === 'video') && !$('#dlg').open) ring(m);
+      else { toast(`${m.kind === 'sms' ? '✉ SMS' : '🔊 Message vocal'} — ${strip(m.fromName || spName(m.from))}`); buzz([80, 60, 80]); }
+    }
+    const labSeen = LOC.labSeen = LOC.labSeen || {};
+    for (const [it, r] of Object.entries(G.lab)) if (r.ready <= now && !labSeen[it]) { labSeen[it] = 1; dirtyLoc = true; fresh = true; if (now - r.ready < 10 * 60000) { toast(`🧪 Résultat du labo : ${strip((item(it) || {}).name || it)}`); buzz([60, 40, 60]); } }
+    if (dirtyLoc) saveLoc();
+    const pill = $('#chronoPill'); if (pill) pill.innerHTML = chronoPill();
+    const top = $('#chronoTop'); if (top && G.chrono) top.innerHTML = chronoTop();
+    $$('[data-until]').forEach(tickUntil);
+    // Fin d'une fenêtre de perquisition, arrivée d'un message, résultat : rafraîchir l'écran courant.
+    const closing = Object.values(G.windows).some((W) => W.some(([, b]) => b <= now && b > now - 1500))
+      || [...document.querySelectorAll('[data-until]')].some((el) => +el.dataset.until <= now && +el.dataset.until > now - 1500); // fin d'un déchiffrement, d'une analyse…
+    if (fresh || closing) { updateChrome(); refreshSoft(); }
+    else if (G.chrono && now - lastChronoRefresh > 30000 && /^#\/(hub|map|place)/.test(location.hash)) { lastChronoRefresh = now; refreshSoft(); }
+  }
+  setInterval(extTick, 1000);
+
+  // ---------- Carte des lieux ----------
+  function placeLock(p, now = Date.now()) {
+    if (p.act && G.act < p.act) return { locked: true, why: `Accessible à l’acte ${ROMAN[p.act]}.`, hard: true };
+    const lk = p.lock; if (!lk) return { locked: false };
+    if (lk.flag && !hasFlag(G, lk.flag, now)) return { locked: true, why: lk.text, hard: true };
+    if (lk.item && !G.items[lk.item]) return { locked: true, why: lk.text, hard: true };
+    if (lk.role && !hasPower(lk.role) && !(LOC.over && LOC.over[p.id])) return { locked: true, why: lk.text, role: lk.role };
+    return { locked: false };
+  }
+  views.map = () => {
+    const M = XD.map; if (!M) return go('#/hub');
+    const who = {}; for (const [a, l] of Object.entries(G.loc)) (who[l] = who[l] || []).push(a);
+    const pls = M.places.filter((p) => !p.hidden);
+    setView(`<h1>${esc(M.title || 'Carte des lieux')}</h1>${chronoPill() ? `<p>${chronoPill()}</p>` : ''}<p class="small mut">Touchez un lieu pour vous y rendre : examiner, fouiller, rencontrer. Les lieux 🔒 s’ouvrent avec une clé, un mandat ou un rôle.</p>
+      <div class="mapbox"><div class="mapsvg">${M.svg}</div>${pls.map((p) => { const lk = placeLock(p); const here = who[p.id] || []; return `<a class="mpin ${lk.locked ? 'lk' : ''} ${here.includes(DEV.id) ? 'me' : ''}" href="#/place/${p.id}" style="left:${(p.x / M.w * 100).toFixed(2)}%;top:${(p.y / M.h * 100).toFixed(2)}%" aria-label="${esc(p.name)}${lk.locked ? ' (fermé)' : ''}"><span class="mdot">${lk.locked ? '🔒' : esc(p.icon || '●')}</span><span class="mlab">${esc(p.short || p.name)}</span>${here.length ? `<span class="mwho">${here.map((a) => esc((G.players[a] || {}).name || '?').slice(0, 1).toUpperCase()).join('')}</span>` : ''}</a>`; }).join('')}</div>
+      <h2>Lieux</h2><ul class="list">${pls.map((p) => { const lk = placeLock(p); const here = (who[p.id] || []).map((a) => pname(a)); return `<li><a class="item ${lk.locked ? 'locked' : ''}" href="#/place/${p.id}"><span class="tag">${lk.locked ? '🔒' : esc(p.icon || '●')}</span><span class="grow"><b>${esc(p.name)}</b><span class="sub">${lk.locked ? esc(lk.why || 'Fermé') : esc(p.sub || '')}${here.length ? ` · ici : ${esc(here.join(', '))}` : ''}</span></span></a></li>`; }).join('')}</ul>`, 'Carte');
+  };
+  views.place = (id) => {
+    const p = place(id); if (!p) return go('#/map');
+    const lk = placeLock(p); const now = Date.now();
+    const here = G.loc[DEV.id] === id;
+    const acts = (p.actions || []).filter((a) => cond(a.when, G, now) && !(a.once !== false && G.calls.some((c) => c.action === a.id)));
+    const done = (p.actions || []).filter((a) => G.calls.some((c) => c.action === a.id));
+    const scs = X('scenes').filter((s) => s.place === id && (s.act || 1) <= G.act);
+    const samples = X('items').filter((i) => i.sample === id && (i.act || 1) <= G.act);
+    const pcs = (p.pieces || []).filter((pid) => D.index.some((i) => i.id === pid && i.act <= G.act));
+    setView(`<a class="btn ghost" href="#/map">← Carte</a><h1>${esc(p.name)}</h1>${chronoPill() ? `<p>${chronoPill()}</p>` : ''}<div class="card"><p>${p.desc}</p></div>
+      ${lk.locked ? `<div class="notmine"><p>🔒 ${esc(lk.why || 'Lieu fermé.')}</p>${lk.role ? '<button class="btn" id="lkOvr">Joueur absent ? Entrer quand même</button>' : ''}</div>` : `
+      <div class="row" style="margin:.8rem 0">${here ? '<span class="pill ok">Vous êtes ici</span>' : '<button class="btn primary" id="moveBtn">Je me rends ici</button>'}</div>
+      ${scs.length ? `<h2>Examiner</h2><ul class="list">${scs.map((s) => { const n = Object.keys(G.finds[s.id] || {}).length; return `<li><a class="item" href="#/scene/${s.id}"><span class="tag">${s.timed ? '⏱' : '🔍'}</span><span class="grow"><b>${esc(s.title)}</b><span class="sub">${s.timed ? `Perquisition minutée : ${Math.round(s.timed / 60)} min` : 'Photo à zoomer'} · ${n} constatation${n > 1 ? 's' : ''}</span></span></a></li>`; }).join('')}</ul>` : ''}
+      ${samples.length ? `<h2>Prélèvements</h2><ul class="list">${samples.map((i) => `<li class="item"><span class="grow"><b>${esc(i.name)}</b><span class="sub">${G.items[i.id] ? 'Prélevé' : esc(i.where || '')}</span></span>${G.items[i.id] ? '<a class="btn ghost" href="#/items">Voir</a>' : `<button class="btn primary" data-sample="${i.id}">Prélever</button>`}</li>`).join('')}</ul>` : ''}
+      ${acts.length ? `<h2>Sur place</h2><div class="stack">${acts.map((a) => `<button class="btn block ${a.cost ? '' : 'primary'}" data-act="${a.id}">${esc(a.label)}${a.cost ? ` (−${a.cost} min)` : ''}</button>`).join('')}</div>` : ''}
+      ${done.length ? `<p class="small mut" style="margin-top:.6rem">Déjà fait ici : ${done.map((a) => esc(a.label)).join(' · ')} (voir le téléphone de service, onglet Appels).</p>` : ''}`}
+      ${pcs.length ? `<h2>Pièces liées</h2><ul class="list">${pcs.map((pid) => `<li><a class="item" href="#/p/${pid}"><span class="tag">${pid}</span><span class="grow">${(piece(pid) || {}).title || ''}</span></a></li>`).join('')}</ul>` : ''}`, p.name);
+    const mb = $('#moveBtn'); if (mb) mb.onclick = () => emit('move', { place: id });
+    const ov = $('#lkOvr'); if (ov) ov.onclick = async () => { if (await needPower(p.lock.role)) { LOC.over = LOC.over || {}; LOC.over[id] = 1; saveLoc(); emit('move', { place: id }); } };
+    $$('[data-sample]').forEach((b) => b.onclick = async () => { if (await needPower('morgue')) emit('sample', { item: b.dataset.sample }); });
+    $$('[data-act]').forEach((b) => b.onclick = async () => {
+      const a = (p.actions || []).find((x) => x.id === b.dataset.act);
+      if (a.power && !(await needPower(a.power))) return;
+      if (a.cost && !(await confirmDlg(`${a.label} : cela coûte ${a.cost} minutes au chrono.`, 'Confirmer'))) return;
+      const ev = emit('action', { place: id, id: a.id });
+      setTimeout(() => { const c = G.calls.find((x) => ev && x.id === ev.id); if (c) openCall(c); }, 60);
+    });
+  };
+
+  // ---------- Scènes à zoomer et perquisition minutée ----------
+  views.scene = (id) => {
+    const s = scene(id); if (!s || (s.act || 1) > G.act) return setView('<h1>Lieu inaccessible</h1><a class="btn" href="#/map">← Carte</a>');
+    const p = place(s.place); const lk = p ? placeLock(p) : { locked: false };
+    if (lk.locked) return go('#/place/' + s.place);
+    const now = Date.now(); const W = G.windows[id] || []; const last = W[W.length - 1];
+    const open = !s.timed || (last && now <= last[1]);
+    const F = G.finds[id] || {};
+    const found = s.hot.filter((h) => F[h.id]);
+    let head = '';
+    if (s.timed) {
+      if (!W.length) head = `<div class="notmine"><p><b>Perquisition minutée.</b> ${esc(s.intro || '')} Dès que vous entrez, vous avez <b>${Math.round(s.timed / 60)} minutes</b> réelles, pour toute l’équipe. Ensuite la porte se referme : ce qui n’a pas été vu ne pourra être revu qu’en négociant un retour.</p><button class="btn primary" id="srch">Entrer et lancer le chrono (${Math.round(s.timed / 60)} min)</button></div>`;
+      else if (open) head = `<div class="searchbar" role="timer"><b>Perquisition en cours</b> — temps restant <span data-until="${last[1]}"></span></div>`;
+      else { const ng = XD.search || {}; head = `<div class="notmine"><p><b>La porte s’est refermée.</b> ${found.length}/${s.hot.length} constatation${s.hot.length > 1 ? 's' : ''}. ${esc(s.closed || '')}</p><button class="btn" id="nego">Négocier un retour (${Math.round((s.retimed || s.timed) / 60)} min, ${G.chrono ? `−${ng.min || 15} min au chrono` : `−${ng.pts || 5} pts`})</button></div>`; }
+    }
+    setView(`<a class="btn ghost" href="#/place/${s.place}">← ${esc((p || {}).name || 'Lieu')}</a><h1>${esc(s.title)}</h1>${head}
+      ${open && s.dark ? torchStage(s) : ''}
+      ${open && !s.dark ? `<p class="small mut">Pincez ou utilisez + / − pour zoomer, faites glisser pour vous déplacer. Touchez un détail pour le relever : certains ne se voient que de très près.</p>
+      <div class="stage" id="stage" tabindex="0" aria-label="Photo à explorer : ${esc(s.title)}"><div class="canvas" id="cvs">${s.svg}<svg class="hotlayer" viewBox="0 0 ${s.w} ${s.h}" aria-hidden="true">${found.map((h) => `<circle cx="${h.x}" cy="${h.y}" r="${Math.max(h.r, 10)}"/>`).join('')}</svg></div></div>
+      <div class="row zoombar"><button class="btn" id="zin" aria-label="Zoomer">＋</button><button class="btn" id="zout" aria-label="Dézoomer">－</button><button class="btn ghost" id="zreset">Vue d’ensemble</button><span class="small mut" id="zl">×1</span></div>` : ''}
+      <h2>Constatations (${found.length}${s.timed ? '/' + s.hot.length : ''})</h2>
+      ${found.length ? `<ul class="list">${found.map((h) => `<li class="item"><span class="grow"><b>${esc(h.label)}</b><span class="sub">${h.text}${h.item ? ` · scellé : <a href="#/items">${esc((item(h.item) || {}).name || h.item)}</a>` : ''} · relevé par ${esc(pname(F[h.id].a))}</span></span></li>`).join('')}</ul>` : '<p class="mut small">Rien de relevé pour l’instant.</p>'}`, s.title);
+    const sb = $('#srch'); if (sb) sb.onclick = async () => { if (await needPower('chef')) emit('search', { sc: id }); };
+    const nb = $('#nego'); if (nb) nb.onclick = async () => { if (await confirmDlg('Négocier un retour sur place avec l’avocat ?', 'Négocier')) emit('search', { sc: id }); };
+    if (open) { if (s.dark) bindTorch(s); else bindStage(s); }
+  };
+  function bindStage(s) {
+    const st = $('#stage'); const cv = $('#cvs'); if (!st) return;
+    const v = views.scene.v && views.scene.v.id === s.id ? views.scene.v : (views.scene.v = { id: s.id, k: 1, x: 0, y: 0 });
+    const maxK = s.maxZoom || 6;
+    const apply = () => { v.k = Math.max(1, Math.min(maxK, v.k)); const W = st.clientWidth, H = st.clientHeight; const cw = W * v.k, ch = (W * s.h / s.w) * v.k; v.x = Math.min(0, Math.max(W - cw, v.x)); v.y = Math.min(0, Math.max(Math.min(0, H - ch), v.y)); cv.style.width = cw + 'px'; cv.style.transform = `translate(${v.x}px,${v.y}px)`; $('#zl').textContent = '×' + v.k.toFixed(1); };
+    const zoomAt = (f, cx, cy) => { const k0 = v.k; v.k = Math.max(1, Math.min(maxK, v.k * f)); const r = v.k / k0; v.x = cx - (cx - v.x) * r; v.y = cy - (cy - v.y) * r; apply(); };
+    apply();
+    $('#zin').onclick = () => zoomAt(1.6, st.clientWidth / 2, st.clientHeight / 2);
+    $('#zout').onclick = () => zoomAt(1 / 1.6, st.clientWidth / 2, st.clientHeight / 2);
+    $('#zreset').onclick = () => { v.k = 1; v.x = 0; v.y = 0; apply(); };
+    st.onwheel = (e) => { e.preventDefault(); const r = st.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, e.clientX - r.left, e.clientY - r.top); };
+    const pts = new Map(); let moved = 0; let pinch = null;
+    st.onpointerdown = (e) => { st.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; refresh.lock = true; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) }; } };
+    st.onpointermove = (e) => {
+      if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const r = st.getBoundingClientRect(); zoomAt(d / pinch.d, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); pinch.d = d; moved += 10; return; }
+      const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; moved += Math.abs(dx) + Math.abs(dy); v.x += dx; v.y += dy; apply();
+    };
+    const up = (e) => {
+      if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+      if (!pts.size) { refresh.lock = false; if (moved < 8) tapAt(s, e.clientX, e.clientY, v.k); if (dirty) setTimeout(refresh, 50); }
+    };
+    st.onpointerup = up; st.onpointercancel = (e) => { pts.delete(e.pointerId); refresh.lock = false; };
+    st.onkeydown = (e) => { const k = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key]; if (k) { e.preventDefault(); v.x += k[0]; v.y += k[1]; apply(); } if (e.key === '+') zoomAt(1.4, st.clientWidth / 2, st.clientHeight / 2); if (e.key === '-') zoomAt(1 / 1.4, st.clientWidth / 2, st.clientHeight / 2); };
+  }
+  function tapAt(s, cx, cy, k) {
+    const svgEl = $('#cvs > svg'); if (!svgEl) return;
+    const r = svgEl.getBoundingClientRect(); const x = (cx - r.left) / r.width * s.w; const y = (cy - r.top) / r.height * s.h;
+    const F = G.finds[s.id] || {};
+    const h = s.hot.map((q) => ({ q, d: Math.hypot(q.x - x, q.y - y) })).filter((o) => o.d <= o.q.r + 6 / k * (s.w / r.width) * k).sort((a, b) => a.d - b.d)[0];
+    if (!h) return;
+    if (F[h.q.id]) { toast(`Déjà relevé : ${h.q.label}`); return; }
+    if (k < (h.q.zoom || 1)) { toast('Quelque chose attire votre œil… Approchez-vous (zoomez) pour l’examiner.'); return; }
+    emit('find', { sc: s.id, h: h.q.id }); toast(`Relevé : ${h.q.label}`); buzz([40]);
+  }
+
+  // ---------- Scellés, prélèvements et labo ----------
+  views.items = () => {
+    const ids = Object.keys(G.items).filter((i) => item(i)).sort((a, b) => G.items[a].t - G.items[b].t);
+    const now = Date.now();
+    setView(`<h1>Scellés et labo</h1><p class="small mut">Objets relevés sur les lieux, prélèvements de l’IML, documents saisis. Envoyez une pièce au labo : le résultat arrive après un vrai délai (${[...new Set(X('lab').map((l) => l.delay))].sort((a, b) => a - b).join(', ')} min). Pendant ce temps, enquêtez !</p>
+      ${ids.length ? `<ul class="list">${ids.map((i) => { const it = item(i); const lb = labFor(i); const r = G.lab[i]; return `<li class="card itemcard"><h3>${esc(it.name)}</h3>${it.svg ? `<div class="zoomable ill">${it.svg}</div>` : ''}<p>${it.desc}</p><p class="small mut">Relevé par ${esc(pname(G.items[i].a))} · ${storyTime(G.items[i].t)}</p>
+        ${lb ? (r ? (r.ready <= now ? `<div class="labres"><b>🧪 Résultat du labo — ${esc(lb.title)}</b><p>${lb.result}</p></div>` : `<p class="pill warn">🧪 Au labo — résultat dans <span data-until="${r.ready}"></span></p>`) : `<button class="btn primary" data-lab="${i}">Envoyer au labo (${lb.delay} min)</button>`) : ''}</li>`; }).join('')}</ul>` : '<p class="mut">Aucun scellé pour l’instant. Examinez les lieux depuis la carte.</p>'}`, 'Scellés et labo');
+    $$('[data-lab]').forEach((b) => b.onclick = () => { emit('lab', { item: b.dataset.lab }); toast('Envoyé au labo.'); });
+  };
+
+  // ---------- Journal télévisé ----------
+  const newsOf = (act) => X('news').find((n) => n.act === +act);
+  views.news = (act) => {
+    act = +act || G.act; const N = newsOf(act); if (!N) return go('#/hub');
+    const st = G.news[act] || { tries: 0, ok: false };
+    setView(`<div class="tv voicebox"><div class="tv-top"><span class="tv-logo">${esc(N.channel)}</span><span class="tv-live">● ÉDITION SPÉCIALE</span></div>
+      <div class="tv-screen">${N.svg || ''}<div class="tv-lower"><b>${esc(N.anchor)}</b> · ${esc(N.title)}</div></div>
+      <div class="tv-ticker"><span>${N.ticker.map(esc).join('  ◆  ')}</span></div>
+      <div class="row" style="margin:.6rem 0">${sayBtn(N.lines, '▶ Regarder l’édition')}</div>${transcript(N.lines)}</div>
+      <h2>Démêler le vrai du faux</h2><p class="small mut">Le journaliste mélange des faits établis et des rumeurs. Cochez les affirmations <b>fausses</b> d’après vos pièces. Juste du premier coup : +${(XD.bonus || {}).news || 3} pts.</p>
+      ${st.ok ? `<div class="card"><p class="feedback ok">✓ Tri validé${st.first ? ' du premier coup' : ''} par ${esc(pname(st.by))}.</p><ul>${N.claims.map((c) => `<li>${c.false ? '<b class="bad">Faux</b>' : '<b class="ok">Vrai</b>'} — ${c.t} <span class="small mut">${c.why}</span></li>`).join('')}</ul></div>` : `
+      <form id="nf" class="card"><fieldset class="opts"><legend class="sr">Affirmations</legend>${N.claims.map((c, i) => `<label class="opt"><input type="checkbox" name="cl" value="${i + 1}"> <span>${c.t}</span></label>`).join('')}</fieldset>
+      <button class="btn primary block" style="margin-top:.8rem">Valider le tri pour l’équipe</button><p class="feedback" id="fb" role="alert"></p><p class="small mut">Essais : ${st.tries}</p></form>`}
+      <a class="btn ghost" href="${LOC.signalDone[G.act] ? '#/hub' : '#/signal'}" style="margin-top:1rem">← Retour</a>`, N.title);
+    const f = $('#nf'); if (!f) return;
+    f.onsubmit = async (e) => {
+      e.preventDefault(); const ans = $$('input[name=cl]:checked', f).map((x) => x.value).sort((a, b) => a - b).join(',');
+      const ok = (await puzzleHash('news' + act, ans || '0')) === N.hash;
+      emit('newstry', { act, ok });
+      if (!ok) { $('#fb').textContent = 'Le tri n’est pas juste. Vérifiez chaque affirmation pièce en main.'; $('#fb').className = 'feedback bad'; }
+    };
+  };
+
+  // ---------- Frise : reconstitution minute par minute ----------
+  function friseReport(fr, now = Date.now()) {
+    const out = {}; const issues = [];
+    const placeName = (v) => (fr.places.find((p) => p.id === v) || {}).name || v;
+    const avail = (pr) => pr && (pr.act || 1) <= G.act && (!pr.flags || pr.flags.some((f) => hasFlag(G, f, now))) && (!pr.items || pr.items.some((i) => G.items[i]));
+    for (const pe of fr.people) {
+      const row = G.frise[pe.id] || {}; let prev = null;
+      fr.slots.forEach((sl, si) => {
+        const v = row[sl]; const cell = (fr.cells[pe.id] || {})[sl] || {}; let res = null;
+        if (v) {
+          const pr = [].concat(cell.proof || []).find(avail);
+          const cl = cell.claim && (cell.claim.act || 1) <= G.act ? cell.claim : null;
+          if (pr) {
+            if (v === pr.place) res = { s: 'ok', t: `Tient : ${pr.text}` };
+            else if (cl && v === cl.place) { res = { s: 'lie', t: `${pe.name} ment : sa déclaration (${cl.src}) le place ici, mais ${pr.text}` }; issues.push(res.t); }
+            else { res = { s: 'bad', t: `Ne tient pas : ${pr.text}` }; issues.push(`${pe.name} à ${sl} — ${res.t}`); }
+          } else if (cl && v === cl.place) res = { s: 'claim', t: `Selon sa propre déclaration (${cl.src}), non vérifiée.` };
+          else res = { s: 'open', t: 'Rien ne le prouve ni ne l’exclut pour l’instant.' };
+          if (prev && prev.v && prev.v !== v && fr.travel) {
+            const need = (fr.travel[prev.v] || {})[v] ?? (fr.travel[v] || {})[prev.v];
+            const gap = (toMin(sl) - toMin(fr.slots[prev.si]));
+            if (need != null && need > gap) { const t = `Trajet impossible : ${placeName(prev.v)} → ${placeName(v)} demande ${need} min, il n’y en a que ${gap}.`; res = { s: 'bad', t }; issues.push(`${pe.name} — ${t}`); }
+          }
+          prev = { v, si };
+        }
+        (out[pe.id] = out[pe.id] || {})[sl] = res;
+      });
+    }
+    const goal = fr.goal.every((pid) => fr.slots.every((sl) => (G.frise[pid] || {})[sl] === ((fr.cells[pid] || {})[sl] || {}).truth));
+    return { out, issues, goal };
+  }
+  const toMin = (s) => { const [h, m] = s.split(':').map(Number); return (h < 12 ? h + 24 : h) * 60 + m; };
+  views.frise = () => {
+    const fr = friseData(); if (!fr) return setView('<h1>Frise de la soirée</h1><p class="mut">La reconstitution sera disponible plus tard dans l’enquête.</p>');
+    const rep = friseReport(fr); const show = views.frise.check;
+    const ico = { ok: '✓', lie: '⚠', bad: '✗', claim: '≈', open: '?' };
+    setView(`<h1>Frise de la soirée</h1><p class="small mut">${fr.intro} Placez chaque personne, créneau par créneau (commun à toute l’équipe), puis touchez « Vérifier ». Le jeu dit ce qui tient, ce qui est impossible, et qui ment.${(XD.bonus || {}).frise ? ` Quand ${fr.goal.map((g) => esc(fr.people.find((p) => p.id === g).name)).join(', ')} sont entièrement juste${fr.goal.length > 1 ? 's' : ''} : +${XD.bonus.frise} pts.` : ''}</p>
+      <div class="scrollx"><table class="frise"><thead><tr><th scope="col">Personne</th>${fr.slots.map((s) => `<th scope="col">${esc(s.replace(':', ' h '))}</th>`).join('')}</tr></thead><tbody>
+      ${fr.people.map((pe) => `<tr><th scope="row">${esc(pe.name)}</th>${fr.slots.map((sl) => { const v = (G.frise[pe.id] || {})[sl] || ''; const r = show && rep.out[pe.id][sl]; return `<td class="${r ? 'fr-' + r.s : ''}"><select data-fp="${pe.id}" data-fs="${sl}" aria-label="${esc(pe.name)} à ${sl}"><option value="">—</option>${fr.places.map((p) => `<option value="${p.id}" ${v === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>${r ? `<span class="fr-ico" title="${esc(strip(r.t))}">${ico[r.s]}</span>` : ''}</td>`; }).join('')}</tr>`).join('')}
+      </tbody></table></div>
+      <div class="row" style="margin:.8rem 0"><button class="btn primary" id="frck">Vérifier la frise</button>${rep.goal ? '<span class="pill ok">La frise tient !</span>' : ''}</div>
+      ${show ? `<div class="card"><h3>Ce que dit le dossier</h3>${fr.people.map((pe) => { const items = fr.slots.map((sl) => ({ sl, r: rep.out[pe.id][sl] })).filter((x) => x.r && x.r.s !== 'open'); return items.length ? `<p><b>${esc(pe.name)}</b></p><ul>${items.map((x) => `<li class="fr-${x.r.s}">${x.sl} — ${ico[x.r.s]} ${x.r.t}</li>`).join('')}</ul>` : ''; }).join('') || '<p class="mut">Remplissez des cases pour obtenir un verdict.</p>'}</div>` : ''}`, 'Frise');
+    $$('[data-fp]').forEach((s) => s.onchange = () => { refresh.lock = true; emit('fset', { p: s.dataset.fp, s: s.dataset.fs, v: s.value }); refresh.lock = false; s.blur(); });
+    $('#frck').onclick = () => { views.frise.check = true; refresh(); };
+  };
+
+  // ---------- Carnet de théories ----------
+  views.carnet = () => {
+    const ths = [...G.theories].sort((a, b) => b.t - a.t);
+    const score = (th) => Object.values(th.votes).reduce((a, b) => a + b, 0);
+    setView(`<h1>Carnet d’enquête</h1><p class="small mut">Écrivez vos théories : qui, comment, pourquoi. Chacun peut voter pour ou contre. À la fin, le jeu montre qui avait vu juste, et depuis quand.</p>
+      <form id="thf" class="card"><label for="tht">Ma théorie</label><textarea id="tht" maxlength="400" rows="3" placeholder="Je pense que… parce que… (citez les pièces : A05, B07)"></textarea>
+      <label for="ths">Suspect principal de cette théorie</label><select id="ths"><option value="">— Aucun en particulier —</option>${D.suspects.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>
+      <button class="btn primary block" style="margin-top:.6rem">Ajouter au carnet</button></form>
+      <h2>Théories (${ths.length})</h2>${ths.length ? `<ul class="list">${ths.map((th) => { const my = th.votes[DEV.id] || 0; return `<li class="card"><p class="small mut">${esc(pnameCap(th.a))} · acte ${ROMAN[th.act]} · ${hm(th.t)}${th.sus ? ` · vise <b>${esc((suspect(th.sus) || {}).name || th.sus)}</b>` : ''}</p><p>${linkify(th.txt)}</p>
+        <div class="row"><button class="btn ${my === 1 ? 'primary' : ''}" data-tv="${th.id}" data-v="${my === 1 ? 0 : 1}" aria-pressed="${my === 1}">👍</button><button class="btn ${my === -1 ? 'danger' : ''}" data-tv="${th.id}" data-v="${my === -1 ? 0 : -1}" aria-pressed="${my === -1}">👎</button><span class="pill">${score(th) > 0 ? '+' : ''}${score(th)}</span>
+        <span class="small mut">${Object.entries(th.votes).filter(([, v]) => v).map(([a, v]) => `${esc(pname(a))} ${v > 0 ? '👍' : '👎'}`).join(' · ')}</span></div></li>`; }).join('')}</ul>` : '<p class="mut">Le carnet est vide.</p>'}`, 'Carnet');
+    $('#thf').onsubmit = (e) => { e.preventDefault(); const t = $('#tht').value.trim(); if (t.length < 5) return toast('Écrivez votre théorie.'); emit('theory', { txt: t, sus: $('#ths').value }); $('#tht').value = ''; $('#tht').blur(); };
+    $$('[data-tv]').forEach((b) => b.onclick = () => emit('tvote', { th: b.dataset.tv, v: +b.dataset.v }));
+  };
+  function rightTheories(culprit) {
+    const firstBy = {};
+    for (const th of [...G.theories].sort((a, b) => a.t - b.t)) if (th.sus === culprit && !firstBy[th.a]) firstBy[th.a] = th;
+    return Object.values(firstBy);
+  }
+
+  // ---------- Confrontations ----------
+  views.confront = (id) => {
+    const c = confrontation(id); if (!c || (c.act || 1) > G.act) return go('#/suspects');
+    const s = G.conf[id] || { r: 0, log: [], used: {}, done: false };
+    const A = suspect(c.a), B = suspect(c.b);
+    const rd = c.rounds[s.r];
+    const lines = (r) => [{ sp: c.a, t: r.a }, { sp: c.b, t: r.b }];
+    setView(`<h1>Confrontation</h1><p class="mut">${esc(c.title)}</p>
+      <div class="vs"><div class="ph">${A.portrait}<b>${esc(A.name)}</b></div><div class="vs-x">face à</div><div class="ph">${B.portrait}<b>${esc(B.name)}</b></div></div>
+      <div class="card"><p>${c.intro}</p></div>
+      <div class="chat voicebox" id="chat">${c.rounds.slice(0, s.r + (s.done ? 0 : 1)).map((r, i) => `<div class="bubble them"><span class="by">${esc(A.name)}</span>${r.a}</div><div class="bubble them alt"><span class="by">${esc(B.name)}</span>${r.b}</div>${s.log.filter((x) => x.r === i).map(confBubble).join('')}`).join('')}${s.log.filter((x) => x.r == null).map(confBubble).join('')}</div>
+      ${s.done ? `<div class="card"><p class="feedback ok">✓ ${c.outro}</p></div>` : `<div class="row">${sayBtn(lines(rd), '▶ Écouter l’échange')}</div><h2>Sur quoi appuyer ?</h2><div class="qlist">${rd.opts.map((o, i) => `<button class="qbtn" data-press="${i}" ${s.used[s.r + ':' + i] ? 'disabled' : ''}>${o.t}</button>`).join('')}</div>`}
+      <a class="btn ghost" href="#/suspects" style="margin-top:1rem">← Suspects</a>`, 'Confrontation');
+    $$('[data-press]').forEach((b) => b.onclick = () => { emit('press', { c: id, r: s.r, o: +b.dataset.press }); setTimeout(scrollChat, 40); });
+  };
+  function confBubble(x) {
+    if (x.press) return `<div class="bubble me">${x.by ? `<span class="by">${esc(x.by)}</span>` : ''}${x.press}</div>`;
+    if (x.sys) return `<div class="bubble sys">${esc(x.sys)}</div>`;
+    const s = suspect(x.sp); return `<div class="bubble them ${x.sp && suspect(x.sp) ? '' : 'alt'}">${s ? `<span class="by">${esc(s.name)}</span>` : ''}${x.contra ? '<span class="flag contra">Contradiction</span><br>' : ''}${x.t}</div>`;
+  }
+
+  // ---------- Rôle et information secrète ----------
+  views.role = () => {
+    if (!ROLES.length) return go('#/hub');
+    const mine = myRoles(); const rev = views.role.rev || {};
+    setView(`<h1>${mine.length > 1 ? 'Vos rôles' : 'Votre rôle'}</h1><p class="small mut">Chaque rôle détient une information que personne d’autre n’a. Elle ne se transmet pas par l’application : <b>dites-la à voix haute</b> au bon moment.</p>
+      ${mine.map((r) => { const R = roleDef(r); return `<div class="card rolecard"><h3>${esc(R.icon)} ${esc(R.name)}</h3><p>${R.brief}</p>${(R.power || []).length ? `<p class="small mut">Pouvoirs : ${R.powerText || ''}</p>` : ''}
+        ${rev[r] ? `<div class="secret"><b>🔒 Information secrète</b><p>${R.secret}</p></div>` : `<button class="btn primary" data-rev="${r}">Afficher mon information secrète</button>`}</div>`; }).join('')}
+      ${teamSize() > 1 ? `<h2>Les autres rôles</h2><ul class="list">${ROLES.filter((r) => !mine.includes(r.id)).map((r) => { const who = holdersOfRole(r.id).map((a) => G.players[a].name); return `<li class="item"><span class="tag">${esc(r.icon)}</span><span class="grow"><b>${esc(r.name)}</b><span class="sub">${who.length ? esc(who.join(', ')) : 'pas encore pris'}</span></span><button class="btn ghost" data-peek="${r.id}">Joueur absent ?</button></li>`; }).join('')}</ul>` : ''}`, 'Rôle');
+    $$('[data-rev]').forEach((b) => b.onclick = () => { (views.role.rev = rev)[b.dataset.rev] = 1; refresh(); });
+    $$('[data-peek]').forEach((b) => b.onclick = async () => {
+      if (!(await confirmDlg('Consulter l’information secrète d’un autre rôle ?', 'Consulter', '<p class="small mut">À réserver au cas où ce joueur est absent : sinon, demandez-lui de vous la dire. L’équipe en sera informée.</p>'))) return;
+      emit('peek', { role: b.dataset.peek }); const R = roleDef(b.dataset.peek); openDialog(`<h2>${esc(R.icon)} ${esc(R.name)}</h2><div class="secret"><b>🔒 Information secrète</b><p>${R.secret}</p></div>`);
+    });
+  };
+
+  // ---------- Score : primes et pénalités des extensions ----------
+  function extScore(F) {
+    const B = XD.bonus || {}; const parts = [];
+    const nb = Object.values(G.news).filter((n) => n.ok && n.first).length * (B.news || 3); if (nb) parts.push([`Journal télévisé trié du premier coup`, nb]);
+    const fr = friseData(); if (fr && B.frise && friseReport(fr).goal) parts.push(['Frise de la soirée juste', B.frise]);
+    if (G.penaltyPts) parts.push(['Retours négociés en perquisition', -G.penaltyPts]);
+    const c = chrono(F ? F.t : Date.now());
+    if (c && c.started && c.deadline && F && F.t > c.deadline) parts.push([(XD.chrono.end || {}).label || 'Délai dépassé', -((XD.chrono.end || {}).penalty || 15)]);
+    return [...parts, ...plusScore()];
+  }
+
+  // ---------- Film final : la nuit rejouée ----------
+  function teamErrors(fr) {
+    const E = L.epi; const errs = {}; const add = (tag, kind, txt) => (errs[tag] = errs[tag] || []).push({ kind, txt });
+    const A = D.accusation; const all = [...G.accusations, ...(G.final ? [G.final] : [])];
+    for (const q of A.questions) {
+      const wrongs = [...new Set(all.filter((x) => x.ans && x.ans[q.id] && x.ans[q.id] !== E.answers[q.id]).map((x) => x.ans[q.id]))];
+      for (const w of wrongs) { const by = all.find((x) => x.ans && x.ans[q.id] === w); add('acc:' + q.id, 'bad', `Votre équipe avait répondu : « ${accFill((q.choices.find((c) => c[0] === w) || [, w])[1], by && by.ans.qui)} ».`); }
+      if (!wrongs.length && G.final) add('acc:' + q.id, 'ok', 'Votre équipe avait vu juste.');
+    }
+    if (fr) for (const pe of fr.people) for (const sl of fr.slots) { const v = (G.frise[pe.id] || {})[sl]; const tr = ((fr.cells[pe.id] || {})[sl] || {}).truth; if (v && tr && v !== tr) add(`frise:${pe.id}:${sl}`, 'bad', `Votre frise plaçait ${pe.name} à « ${(fr.places.find((p) => p.id === v) || {}).name || v} » à ${sl}.`); }
+    for (const [z, n] of Object.entries(G.hints)) if (n) add('hint:' + z, 'info', `${n} indice${n > 1 ? 's' : ''} utilisé${n > 1 ? 's' : ''} sur « ${(puzzle(z) || {}).title || z} ».`);
+    for (const s of X('scenes').filter((x) => x.timed)) { const miss = s.hot.filter((h) => !(G.finds[s.id] || {})[h.id]); if (miss.length && (G.windows[s.id] || []).length) add('search:' + s.id, 'bad', `Non relevé pendant la perquisition : ${miss.map((h) => h.label).join(', ')}.`); }
+    for (const w of ((E.replay || {}).witnesses || [])) { const met = hasFlag(G, w.flag); const late = w.late && hasFlag(G, w.late); if (met && late) add('witness:' + w.id, 'bad', w.lateText); else if (!met) add('witness:' + w.id, 'bad', w.missText); else add('witness:' + w.id, 'ok', w.okText); }
+    const c = chrono(G.final ? G.final.t : Date.now()); if (c && c.deadline && G.final && G.final.t > c.deadline) add('chrono', 'bad', (XD.chrono.end || {}).text || 'Le délai était dépassé.');
+    else if (c && G.final) add('chrono', 'ok', `Accusation portée à ${c.clockOf(storyMin(G, G.final.t))}, ${esc((XD.chrono.okText || 'avant le départ'))}.`);
+    plusErrors(add);
+    return errs;
+  }
+  views.film = () => {
+    if (!L.epi || !L.epi.replay) return go('#/epilogue');
+    const R = L.epi.replay; const fr = friseData(); const errs = teamErrors(fr);
+    const i = Math.max(0, Math.min(R.frames.length - 1, views.film.i || 0)); views.film.i = i;
+    const f = R.frames[i]; const last = i === R.frames.length - 1;
+    // Les remarques qu'aucune image ne porte (procès, autopsie, carnet…) s'affichent sur la dernière.
+    const placed = new Set(R.frames.flatMap((x) => x.tags || []));
+    const notes = (f.tags || []).flatMap((t) => errs[t] || []).concat(last ? Object.keys(errs).filter((t) => !placed.has(t)).flatMap((t) => errs[t]) : []);
+    const right = G.final ? rightTheories(L.epi.answers.qui) : [];
+    setView(`<h1 class="sr">${esc(R.title)}</h1><div class="film voicebox" aria-live="polite">
+      <div class="film-screen"><div class="film-img kb${i % 4}">${f.svg}</div><div class="film-time">${esc(f.t)}</div><div class="film-sub" data-ln>${f.narr}</div></div>
+      ${notes.length ? `<div class="film-notes">${notes.map((n) => `<p class="fn-${n.kind}">${n.kind === 'bad' ? '✗ Erreur de l’équipe' : n.kind === 'ok' ? '✓ Vu juste' : 'ℹ'} — ${esc(n.txt)}</p>`).join('')}</div>` : ''}
+      <div class="row film-ctl"><button class="btn" id="fprev" ${i ? '' : 'disabled'} aria-label="Plan précédent">◀</button><button class="btn primary" id="fplay">${views.film.auto ? '⏸ Pause' : '▶ Lecture'}</button><button class="btn" id="fnext" ${last ? 'disabled' : ''} aria-label="Plan suivant">▶</button><span class="small mut">Plan ${i + 1}/${R.frames.length}</span></div></div>
+      ${last ? `<div class="card"><h3>Générique</h3><p>${R.credits || ''}</p>${right.length ? `<p><b>Avaient vu juste dans le carnet :</b> ${right.map((th) => `${esc(pnameCap(th.a))} (acte ${ROMAN[th.act]})`).join(', ')}.</p>` : '<p class="small mut">Aucune théorie du carnet ne désignait le coupable.</p>'}</div>` : ''}
+      <div class="row" style="margin-top:1rem"><a class="btn" href="#/epilogue">Épilogue écrit</a><a class="btn ghost" href="#/result">Résultat</a></div>`, R.title);
+    const step = (d) => { Voice.stop(); clearTimeout(views.film.t); views.film.i = Math.max(0, Math.min(R.frames.length - 1, i + d)); refresh(); };
+    $('#fprev').onclick = () => { views.film.auto = false; step(-1); };
+    $('#fnext').onclick = () => { views.film.auto = false; step(1); };
+    $('#fplay').onclick = () => { views.film.auto = !views.film.auto; if (!views.film.auto) { Voice.stop(); clearTimeout(views.film.t); refresh(); } else play(); };
+    const play = () => {
+      refresh.lock = false; clearTimeout(views.film.t);
+      const next = () => { if (!views.film.auto || !location.hash.startsWith('#/film')) return; if (last) { views.film.auto = false; refresh(); return; } views.film.i = i + 1; refresh(); };
+      const dur = Math.max(5000, strip(f.narr).length * 65 + notes.length * 2500);
+      if (Voice.ok() && voicesFr().length && LOC.autoVoice !== false) { const u = new SpeechSynthesisUtterance(strip(f.narr)); u.lang = 'fr-FR'; u.rate = 1; u.onend = () => { views.film.t = setTimeout(next, 900 + notes.length * 1800); }; speechSynthesis.cancel(); speechSynthesis.speak(u); views.film.t = setTimeout(next, dur + 8000); }
+      else views.film.t = setTimeout(next, dur);
+      $('#fplay').textContent = '⏸ Pause';
+    };
+    if (views.film.auto) play();
+  };
+
+  // ---------- Tableau de bord : entrées des extensions ----------
+  function extHub() {
+    const out = []; const now = Date.now();
+    const li = (h, tag, t, sub, badge) => `<li><a class="item" href="${h}"><span class="tag">${tag}</span><span class="grow"><b>${t}</b><span class="sub">${sub}</span></span>${badge ? `<span class="pill warn">${badge}</span>` : ''}</a></li>`;
+    if (XD.phone) { const u = unreadPhone(); out.push(li('#/phone', '☏', esc(XD.phone.title || 'Téléphone de service'), 'SMS, appels et messages vocaux reçus pendant la partie · clavier', u ? `${u} nouveau${u > 1 ? 'x' : ''}` : '')); }
+    if (XD.map) out.push(li('#/map', '⌂', esc(XD.map.title || 'Carte des lieux'), `Se déplacer, examiner, fouiller${G.loc[DEV.id] ? ` · vous êtes : ${esc((place(G.loc[DEV.id]) || {}).name || '')}` : ''}`));
+    if (X('items').length) { const pend = Object.values(G.lab).filter((r) => r.ready > now).length; out.push(li('#/items', '🧪', 'Scellés et labo', `${Object.keys(G.items).length} scellé(s) · ${Object.keys(G.lab).length} analyse(s)`, pend ? `${pend} en cours` : '')); }
+    const N = newsOf(G.act); if (N) out.push(li('#/news/' + G.act, '📺', esc(N.title), (G.news[G.act] || {}).ok ? 'Tri validé' : 'Édition spéciale : vrai ou faux ?'));
+    if (friseData()) out.push(li('#/frise', '⏳', 'Frise de la soirée', 'Placer chacun, minute par minute : qui ment ?'));
+    for (const c of X('confront').filter((x) => (x.act || 1) <= G.act)) out.push(li('#/confront/' + c.id, '⚔', esc(c.title), (G.conf[c.id] || {}).done ? 'Terminée' : 'Interrogatoire croisé'));
+    if (XD.carnet !== false) out.push(li('#/carnet', '✎', 'Carnet de théories', `${G.theories.length} théorie(s) · votes de l’équipe`));
+    return out.join('') + plusHub();
+  }
+  function extHubTop() {
+    let h = '';
+    if (ROLES.length) { const rs = myRoles().map(roleDef); h += `<a class="card rolelink" href="#/role"><b>${rs.map((r) => esc(r.icon + ' ' + r.name)).join(' · ')}</b><span class="small mut"> — votre rôle et votre information secrète</span></a>`; }
+    const c = chrono();
+    if (c) h += `<div class="card chronocard"><div class="row"><span id="chronoPill">${chronoPill()}</span><span class="grow"></span>${c.started && !c.over ? `<button class="btn ghost" id="pauseBtn">${c.paused ? '▶ Reprendre' : '⏸ Pause'}</button>` : ''}</div><p class="small mut">${XD.chrono.text}${G.chronoBonus ? ` <b>+${G.chronoBonus} min</b> grâce à vos enquêtes précédentes.` : ''}${G.costs.length ? ` Minutes consommées : ${G.costs.map((x) => `${esc(x.why)} (−${x.min})`).join(', ')}.` : ''}</p></div>`;
+    return h;
+  }
+  function bindExtHub() { const pb = $('#pauseBtn'); if (pb) pb.onclick = () => emit(G.pausedAt ? 'resume' : 'pause'); }
+  function extDrawer() {
+    const e = [];
+    if (ROLES.length) e.push(['#/role', '★', 'Mon rôle']);
+    if (XD.phone) e.push(['#/phone', '☏', (XD.phone.title || 'Téléphone de service') + (unreadPhone() ? ` (${unreadPhone()})` : '')]);
+    if (XD.map) e.push(['#/map', '⌂', XD.map.title || 'Carte des lieux']);
+    if (X('items').length) e.push(['#/items', '🧪', 'Scellés et labo']);
+    if (friseData()) e.push(['#/frise', '⏳', 'Frise de la soirée']);
+    if (XD.carnet !== false) e.push(['#/carnet', '✎', 'Carnet de théories']);
+    return [...e, ...plusDrawer()];
+  }
+
+  // ---------- Création de partie : chrono facultatif et mémoire ----------
+  function setupExtHtml() {
+    let h = '';
+    if (XD.chrono && XD.chrono.optional) h += `<label class="opt" style="margin-top:.8rem"><input type="checkbox" id="chronoOpt" ${XD.chrono.defaultOn ? 'checked' : ''}> <span><b>⏱ Chrono de pression</b><br><span class="small mut">${esc(XD.chrono.optionalText || 'Temps limité, avec une pénalité si le délai est dépassé.')}</span></span></label>`;
+    const M = XD.memory; if (M && M.eps) {
+      const det = memDetect();
+      h += `<fieldset class="card" style="margin-top:.8rem"><legend><b>Mémoire des enquêtes précédentes</b></legend><p class="small mut">${esc(M.intro || 'Vos décisions passées reviennent dans cette enquête.')}</p>${M.eps.map((e) => { const r = det['ep' + e.ep]; const val = !r || !r.played ? 'none' : r.solved ? ((r.wrong || []).length ? 'wrong' : 'clean') : 'played'; return `<label for="mem${e.ep}">${esc(e.title)}${r ? ` <span class="pill ok">détecté sur ce téléphone</span>` : ''}</label><select id="mem${e.ep}" data-mem="${e.ep}">${[['none', 'Pas joué / je ne sais pas'], ['clean', 'Résolue, sans accusation rejetée'], ['wrong', 'Résolue après une ou plusieurs accusations rejetées'], ['played', 'Commencée ou abandonnée']].map(([v, l]) => `<option value="${v}" ${v === val ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        ${e.suspects ? `<fieldset class="opts mwrong" data-mw="${e.ep}"><legend class="small">Suspects accusés à tort dans cette enquête</legend>${e.suspects.map(([id, nm]) => `<label class="opt"><input type="checkbox" value="${id}" ${(r && (r.wrong || []).includes(id)) ? 'checked' : ''}> <span>${esc(nm)}</span></label>`).join('')}</fieldset>` : ''}`; }).join('')}</fieldset>`;
+    }
+    return h;
+  }
+  function setupExtRead() {
+    const out = {};
+    const ch = $('#chronoOpt'); if (ch) out.chrono = ch.checked;
+    const M = XD.memory; if (M && M.eps) {
+      const mem = {};
+      for (const e of M.eps) { const v = ($(`#mem${e.ep}`) || {}).value || 'none'; if (v === 'none') continue; const wrong = $$(`[data-mw="${e.ep}"] input:checked`).map((x) => x.value); mem['ep' + e.ep] = { played: true, solved: v === 'clean' || v === 'wrong', wrong: v === 'wrong' ? (wrong.length ? wrong : ['?']) : wrong }; }
+      out.mem = mem;
+    }
+    return out;
+  }
+
+  /* ======================================================================
+     Extensions de l'épisode 4 (utilisables par tous les épisodes, pilotées par les données) :
+     autopsie en appel vidéo, carnet codé du coupable, reconstitution jouée,
+     deuxième corps, procès éclair. Une donnée absente désactive la fonction.
+     ====================================================================== */
+  const autopsyOf = (id) => X('autopsy').find((a) => a.id === id);
+  const cipherOf = (id) => X('cipher').find((c) => c.id === id);
+  const secondData = () => X('second')[0] || null;
+  // Reconstitution jouée : données propres à l'épisode, sinon construite à partir de la frise de la soirée.
+  function recoData() {
+    const r = X('reco')[0]; if (r) return r;
+    const fr = friseData(); if (!fr) return null;
+    const n = fr.places.length; const places = fr.places.map((p, i) => ({ ...p, x: 500 + Math.round(380 * Math.cos((i / n) * 2 * Math.PI - Math.PI / 2)), y: 320 + Math.round(250 * Math.sin((i / n) * 2 * Math.PI - Math.PI / 2)) }));
+    return { id: 'frise', act: fr.act, title: 'Reconstitution de la soirée', intro: fr.intro, cast: fr.people, slots: fr.slots, places, travel: fr.travel, cells: fr.cells, fromFrise: true, w: 1000, h: 640 };
+  }
+  function plusInit(g) { Object.assign(g, { exams: {}, decode: {}, rcast: {}, reco: {}, trial: null }); fiveInit(g); }
+  function foldPlus(g, e, name, feed) {
+    const d = e.d || {};
+    switch (e.k) {
+      case 'exam': {
+        const A = autopsyOf(d.au); const z = A && A.zones.find((x) => x.id === d.z); if (!z || (A.act || 1) > g.act) break;
+        const E = g.exams[d.au] = g.exams[d.au] || {}; if (E[d.z]) break;
+        const n = Object.keys(E).length;
+        if (A.limit && n >= A.limit) { if (g.chrono) g.costs.push({ t: e.t, min: A.extraCost || 10, why: `examen supplémentaire (${A.title})` }); else g.penaltyPts += A.extraPts || 3; }
+        E[d.z] = { a: e.a, t: e.t };
+        (z.sets || []).forEach((f) => setFlag(g, f, e.t)); if (z.item) addItem(g, z.item, e);
+        feed(e, `${name(e.a)} a demandé au médecin légiste d’examiner : ${z.label}.`, 'find');
+        break;
+      }
+      case 'decode': {
+        const C = cipherOf(d.c); const pg = C && C.pages.find((x) => x.id === d.p); if (!pg || (C.act || 1) > g.act) break;
+        if (C.item && !g.items[C.item]) break;
+        if (C.key && !hasFlag(g, C.key, e.t)) break;
+        const Dd = g.decode[d.c] = g.decode[d.c] || {}; if (Dd[d.p]) break;
+        const busy = Object.values(Dd).some((x) => x.ready > e.t); if (busy) break; // une page à la fois
+        const ready = e.t + (pg.delay ?? C.delay ?? 2) * 60000; Dd[d.p] = { a: e.a, t: e.t, ready };
+        (pg.sets || []).forEach((f) => { if (g.tflags[f] == null || g.tflags[f] > ready) g.tflags[f] = ready; });
+        const cost = pg.cost ?? C.cost ?? 0; if (cost && g.chrono) g.costs.push({ t: e.t, min: cost, why: `déchiffrement (${C.title})` });
+        feed(e, `${name(e.a)} déchiffre la page « ${pg.title} » du ${C.title.toLowerCase()}${cost && g.chrono ? ` (−${cost} min au chrono)` : ''}.`, 'lab');
+        break;
+      }
+      case 'rcast': { const R = recoData(); if (!R || !R.cast.some((c) => c.id === d.c)) break; if (d.p) g.rcast[d.c] = String(d.p); else delete g.rcast[d.c]; break; }
+      case 'rset': { const R = recoData(); if (!R || !R.cast.some((c) => c.id === d.c) || !R.slots.includes(d.s)) break; (g.reco[d.c] = g.reco[d.c] || {})[d.s] = String(d.v || '').slice(0, 20); break; }
+      case 'rplay': feed(e, `${name(e.a)} a lancé la reconstitution jouée.`, 'info'); break;
+      case 'plead': {
+        const T = L.epi && L.epi.trial; if (!T || !g.final) break;
+        const s = g.trial = g.trial || { r: 0, log: [], miss: 0, first: 0, done: false, tries: {} };
+        if (s.done || d.r !== s.r) break;
+        const rd = T.rounds[s.r]; const o = rd && rd.opts[d.o]; if (!o) break;
+        const key = s.r + ':' + d.o; if (s.tries[key]) break; s.tries[key] = 1;
+        s.log.push({ r: s.r, press: o.t, by: name(e.a) });
+        (o.reply || []).forEach((x) => s.log.push({ r: s.r, ...x }));
+        const triesHere = Object.keys(s.tries).filter((k) => k.startsWith(s.r + ':')).length;
+        if (o.ok) { if (triesHere === 1) s.first++; s.r++; if (s.r >= T.rounds.length) { s.done = true; feed(e, `${name(e.a)} a emporté le procès éclair.`, 'solve'); } }
+        else s.miss++;
+        break;
+      }
+      default: foldFive(g, e, name, feed); break;
+    }
+  }
+
+  // ---------- Autopsie en appel vidéo ----------
+  views.autopsy = (id) => {
+    const A = autopsyOf(id); if (!A || (A.act || 1) > G.act) return go('#/hub');
+    const E = G.exams[id] || {}; const n = Object.keys(E).length;
+    const over = A.limit && n >= A.limit;
+    const last = views.autopsy.last && views.autopsy.last.au === id ? views.autopsy.last.z : null;
+    const lz = last && A.zones.find((z) => z.id === last);
+    setView(`<h1>📹 ${esc(A.title)}</h1><p class="small mut">${esc(A.docName)} · appel vidéo depuis ${esc(A.from || 'la salle d’autopsie')}</p>
+      <div class="card voicebox">${sayBtn(A.intro)}${transcript(A.intro)}</div>
+      <p class="small mut">Touchez une zone du corps : le médecin l’examine et vous dit ce qu’il voit. ${A.limit ? `Il a le temps pour ${A.limit} examens ; au-delà, chaque examen ${G.chrono ? `coûte ${A.extraCost || 10} min au chrono` : `coûte ${A.extraPts || 3} pts`}.` : ''} ${A.power && teamSize() > 1 ? 'L’appel est réservé à la Légiste : les autres regardent par-dessus son épaule.' : ''}</p>
+      <div class="autopsy"><div class="stage au-stage" style="aspect-ratio:${A.w}/${A.h}">${A.svg}<div class="hotlayer">${A.zones.map((z) => `<button class="au-zone ${E[z.id] ? 'done' : ''}" data-z="${z.id}" style="left:${z.x / A.w * 100}%;top:${z.y / A.h * 100}%" aria-label="Examiner : ${esc(z.label)}">${E[z.id] ? '✓' : '+'}</button>`).join('')}</div></div>
+      <ul class="list au-list">${A.zones.map((z) => `<li><button class="item au-item" data-z="${z.id}"><span class="tag">${E[z.id] ? '✓' : '?'}</span><span class="grow"><b>${esc(z.label)}</b>${E[z.id] ? `<span class="sub">examiné par ${esc(pname(E[z.id].a))}</span>` : ''}</span></button></li>`).join('')}</ul></div>
+      ${lz ? `<div class="card voicebox" id="aures"><h3>${esc(lz.label)}</h3>${sayBtn(lz.lines)}${transcript(lz.lines)}</div>` : ''}
+      ${n ? `<h2>Constatations (${n})</h2>${A.zones.filter((z) => E[z.id]).map((z) => `<details class="card"><summary><b>${esc(z.label)}</b></summary>${transcript(z.lines)}</details>`).join('')}` : ''}
+      ${over ? `<p class="small mut">Le Dr a dépassé le temps prévu.</p>` : ''}
+      <a class="btn ghost" href="#/hub" style="margin-top:1rem">← Enquête</a>`, A.title);
+    $$('[data-z]').forEach((b) => b.onclick = async () => {
+      const z = b.dataset.z; if (E[z]) { views.autopsy.last = { au: id, z }; refresh(); return; }
+      if (A.power && !(await needPower(A.power))) return;
+      if (A.limit && Object.keys(G.exams[id] || {}).length >= A.limit && !(await confirmDlg('Demander un examen supplémentaire ?', 'Examiner', `<p class="small mut">${G.chrono ? `Cela coûte ${A.extraCost || 10} minutes au chrono.` : `Cela coûte ${A.extraPts || 3} points.`}</p>`))) return;
+      views.autopsy.last = { au: id, z }; emit('exam', { au: id, z });
+      setTimeout(() => { const r = $('#aures'); if (r) { r.scrollIntoView({ behavior: 'smooth', block: 'center' }); const sb = $('[data-say]', r); if (sb && LOC.autoVoice !== false) sb.click(); } }, 120);
+    });
+  };
+
+  // ---------- Carnet codé du coupable ----------
+  views.cipher = (id) => {
+    const C = cipherOf(id); if (!C || (C.act || 1) > G.act) return go('#/hub');
+    const now = Date.now(); const Dd = G.decode[id] || {};
+    const has = !C.item || G.items[C.item]; const key = !C.key || hasFlag(G, C.key);
+    const busy = Object.values(Dd).find((x) => x.ready > now);
+    setView(`<h1>🔐 ${esc(C.title)}</h1><p class="small mut">${C.intro}</p>
+      ${!has ? `<div class="notmine"><p>${esc(C.missing || 'Le carnet n’a pas encore été saisi.')}</p></div>` : !key ? `<div class="notmine"><p>${C.keyHint}</p></div>` : `<p class="small mut">Clé de lecture connue. Chaque page demande ${C.delay ?? 2} minutes de travail${(C.cost && G.chrono) ? `, et coûte ${C.cost} minutes au chrono` : ''} ; une page à la fois.</p>`}
+      ${C.pages.map((pg) => { const st = Dd[pg.id]; const done = st && st.ready <= now; return `<div class="card cipher-page"><h3>${esc(pg.title)}</h3><p class="cipher mono">${esc(pg.cipher)}</p>
+        ${done ? `<div class="plain"><b>Texte clair :</b> ${pg.plain}</div><p class="small mut">Déchiffrée par ${esc(pname(st.a))}.</p>` : st ? `<p class="small">Déchiffrement en cours… <b data-until="${st.ready}"></b></p>` : (has && key ? `<button class="btn primary" data-dec="${pg.id}" ${busy ? 'disabled' : ''}>Déchiffrer cette page</button>` : '')}</div>`; }).join('')}
+      <a class="btn ghost" href="#/hub" style="margin-top:1rem">← Enquête</a>`, C.title);
+    $$('[data-dec]').forEach((b) => b.onclick = async () => { if (C.cost && G.chrono && !(await confirmDlg('Déchiffrer cette page ?', 'Déchiffrer', `<p class="small mut">Cela prend ${C.delay ?? 2} minutes et coûte ${C.cost} minutes au chrono.</p>`))) return; emit('decode', { c: id, p: b.dataset.dec }); });
+  };
+
+  // ---------- Deuxième corps ----------
+  views.second = () => {
+    const S = secondData(); if (!S || (S.act || 1) > G.act) return go('#/hub');
+    const z = S.puzzle && puzzle(S.puzzle); const sv = z && G.solved[z.id];
+    setView(`<h1>⚠ ${esc(S.title)}</h1><div class="card"><p>${S.intro}</p></div>
+      <h2>Comparer les deux morts</h2><div class="scrollx"><table class="grid second"><thead><tr><th scope="col"></th><th scope="col">${esc(S.a)}</th><th scope="col">${esc(S.b)}</th></tr></thead><tbody>
+      ${S.rows.map((r) => { const ok = (!r.flag || [].concat(r.flag).some((f) => hasFlag(G, f))) && (!r.act || G.act >= r.act); return `<tr><th scope="row">${esc(r.label)}</th><td>${r.a}</td><td>${ok ? r.b : `<span class="mut small">${esc(r.hint || 'À établir')}</span>`}</td></tr>`; }).join('')}
+      </tbody></table></div>
+      <p class="small mut">${S.question}</p>
+      ${z ? (sv ? `<p class="feedback ok">✓ Réponse de l’équipe enregistrée (${esc(pname(sv.a))}).</p>` : `<a class="btn primary" href="#/z/${z.id}">Trancher : ${esc(z.title)}</a>`) : ''}
+      <a class="btn ghost" href="#/hub" style="margin-top:1rem">← Enquête</a>`, S.title);
+  };
+
+  // ---------- Reconstitution jouée ----------
+  function recoReport(R, now = Date.now()) {
+    const out = {}; const issues = []; const toM = (s) => { const [h, m] = s.split(':').map(Number); return (h < 12 ? h + 24 : h) * 60 + m; };
+    const pn = (v) => (R.places.find((p) => p.id === v) || {}).name || v;
+    const avail = (pr) => pr && (pr.act || 1) <= G.act && (!pr.flags || pr.flags.some((f) => hasFlag(G, f, now))) && (!pr.items || pr.items.some((i) => G.items[i]));
+    let filled = 0; let total = 0;
+    for (const c of R.cast) {
+      const row = G.reco[c.id] || {}; let prev = null;
+      R.slots.forEach((sl, si) => {
+        total++; const v = row[sl]; const cell = (R.cells[c.id] || {})[sl] || {}; let res = null;
+        if (v) {
+          filled++;
+          const pr = [].concat(cell.proof || []).find(avail);
+          if (pr && v !== pr.place) { res = { s: 'bad', t: `Contredit par le dossier : ${pr.text}` }; issues.push(`${c.name} à ${sl} — ${res.t}`); }
+          else if (pr) res = { s: 'ok', t: pr.text };
+          else res = { s: 'open', t: '' };
+          if (prev && prev.v !== v && R.travel) {
+            const need = (R.travel[prev.v] || {})[v] ?? (R.travel[v] || {})[prev.v]; const gap = toM(sl) - toM(R.slots[prev.si]);
+            if (need != null && need > gap) { const t = `Impossible physiquement : ${pn(prev.v)} → ${pn(v)} demande ${need} min, il n’y en a que ${gap}.`; res = { s: 'bad', t, phys: true }; issues.push(`${c.name} — ${t}`); }
+          }
+          prev = { v, si };
+        }
+        (out[c.id] = out[c.id] || {})[sl] = res;
+      });
+    }
+    const truth = R.cast.filter((c) => !R.goal || R.goal.includes(c.id)).every((c) => R.slots.every((sl) => (G.reco[c.id] || {})[sl] === ((R.cells[c.id] || {})[sl] || {}).truth));
+    return { out, issues, truth, filled, total };
+  }
+  views.reco = () => {
+    const R = recoData(); if (!R || (R.act || 1) > G.act) return setView('<h1>Reconstitution jouée</h1><p class="mut">La reconstitution sera possible plus tard dans l’enquête.</p>');
+    const players = Object.entries(G.players);
+    const mine = R.cast.filter((c) => G.rcast[c.id] === DEV.id || (!G.rcast[c.id] && teamSize() <= 1));
+    const rep = recoReport(R); const play = views.reco.play;
+    const step = play ? play.i : -1;
+    const tok = (c, sl) => { const v = (G.reco[c.id] || {})[sl]; const p = v && R.places.find((x) => x.id === v); if (!p) return ''; const r = rep.out[c.id][sl]; const k = R.cast.indexOf(c); return `<span class="rtok ${r ? 'r-' + r.s : ''}" style="left:${p.x / (R.w || 1000) * 100}%;top:${p.y / (R.h || 640) * 100}%;--dx:${(k % 3) * 14 - 14}px;--dy:${Math.floor(k / 3) * 14}px" title="${esc(c.name)}">${esc(c.name.split(' ')[0].slice(0, 2))}</span>`; };
+    const plan = `<div class="stage reco-stage" style="aspect-ratio:${R.w || 1000}/${R.h || 640}">${R.svg || `<svg viewBox="0 0 ${R.w || 1000} ${R.h || 640}" class="reco-bg"><rect width="100%" height="100%" fill="#14191a"/></svg>`}<div class="hotlayer">${R.places.map((p) => `<span class="rplace" style="left:${p.x / (R.w || 1000) * 100}%;top:${p.y / (R.h || 640) * 100}%">${esc(p.name.split(' (')[0])}</span>`).join('')}${step >= 0 ? R.cast.map((c) => tok(c, R.slots[step])).join('') : ''}</div>${step >= 0 ? `<div class="film-time">${esc(R.slots[step].replace(':', ' h '))}</div>` : ''}</div>`;
+    setView(`<h1>🎭 ${esc(R.title || 'Reconstitution jouée')}</h1><p class="small mut">${R.intro} Répartissez les personnages entre vous : chacun « joue » les siens et dit, à chaque instant, où il se trouve. Puis lancez la scène : le jeu montre les déplacements impossibles et ce que contredit le dossier.</p>
+      <h2>Qui joue qui ?</h2><div class="card"><table class="grid"><tbody>${R.cast.map((c) => `<tr><th scope="row">${esc(c.name)}</th><td><select data-rc="${c.id}" aria-label="Joueur pour ${esc(c.name)}"><option value="">— personne —</option>${players.map(([a, p]) => `<option value="${a}" ${G.rcast[c.id] === a ? 'selected' : ''}>${esc(a === DEV.id ? 'Moi (' + p.name + ')' : p.name)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>
+      <h2>${mine.length ? 'Mes personnages' : 'Les déplacements'}</h2>
+      ${(mine.length ? mine : R.cast).map((c) => `<div class="card"><h3>${esc(c.name)} ${G.rcast[c.id] ? `<span class="small mut">joué par ${esc(pname(G.rcast[c.id]))}</span>` : ''}</h3><div class="scrollx"><table class="frise"><tbody><tr>${R.slots.map((sl) => { const v = (G.reco[c.id] || {})[sl] || ''; const r = views.reco.check && rep.out[c.id][sl]; const ed = mine.includes(c) || !G.rcast[c.id]; return `<td class="${r ? 'fr-' + r.s : ''}"><span class="small">${esc(sl.replace(':', ' h '))}</span><br>${ed ? `<select data-rp="${c.id}" data-rs="${sl}" aria-label="${esc(c.name)} à ${sl}"><option value="">—</option>${R.places.map((p) => `<option value="${p.id}" ${v === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : `<b>${esc((R.places.find((p) => p.id === v) || {}).name || '—')}</b>`}</td>`; }).join('')}</tr></tbody></table></div></div>`).join('')}
+      <div class="row" style="margin:.8rem 0"><button class="btn primary" id="rplay">▶ Jouer la scène</button><button class="btn" id="rck">Vérifier</button><span class="small mut">${rep.filled}/${rep.total} positions</span>${rep.truth ? '<span class="pill ok">Votre version tient !</span>' : ''}</div>
+      ${plan}
+      ${(views.reco.check || (play && play.end)) ? `<div class="card"><h3>Verdict de la reconstitution</h3>${rep.issues.length ? `<ul>${rep.issues.map((t) => `<li class="fr-bad">✗ ${t}</li>`).join('')}</ul>` : '<p>Aucune impossibilité relevée pour l’instant.</p>'}${rep.truth ? '<p class="feedback ok">✓ La scène rejouée correspond au dossier, minute par minute.</p>' : '<p class="small mut">Une version sans impossibilité n’est pas forcément la vérité : complétez avec les pièces, les alibis et les journaux de portes.</p>'}</div>` : ''}
+      <a class="btn ghost" href="#/hub" style="margin-top:1rem">← Enquête</a>`, 'Reconstitution');
+    $$('[data-rc]').forEach((s) => s.onchange = () => { emit('rcast', { c: s.dataset.rc, p: s.value }); });
+    $$('[data-rp]').forEach((s) => s.onchange = () => { refresh.lock = true; emit('rset', { c: s.dataset.rp, s: s.dataset.rs, v: s.value }); refresh.lock = false; s.blur(); });
+    $('#rck').onclick = () => { views.reco.check = true; refresh(); };
+    $('#rplay').onclick = () => {
+      clearTimeout(views.reco.t); emit('rplay', {}); views.reco.play = { i: 0 }; refresh();
+      const adv = () => { if (!location.hash.startsWith('#/reco')) return; const p = views.reco.play; if (!p) return; if (p.i >= R.slots.length - 1) { p.end = true; views.reco.check = true; refresh(); return; } p.i++; refresh(); views.reco.t = setTimeout(adv, 1600); };
+      views.reco.t = setTimeout(adv, 1600);
+    };
+  };
+
+  // ---------- Procès éclair (après l'accusation) ----------
+  views.trial = () => {
+    const T = L.epi && L.epi.trial; if (!T || !G.final) return go('#/result');
+    const s = G.trial || { r: 0, log: [], miss: 0, first: 0, done: false, tries: {} };
+    const rd = T.rounds[s.r];
+    setView(`<h1>⚖ ${esc(T.title)}</h1><div class="card"><p>${T.intro}</p></div>
+      <div class="chat voicebox" id="chat">${T.rounds.slice(0, s.r + (s.done ? 0 : 1)).map((r, i) => `<div class="bubble them"><span class="by">${esc(T.lawyer)}</span>${r.objection}</div>${s.log.filter((x) => x.r === i).map((x) => x.press ? `<div class="bubble me"><span class="by">${esc(x.by)}</span>${x.press}</div>` : `<div class="bubble ${x.ok ? 'sys' : 'them alt'}">${x.sp ? `<span class="by">${esc(spName(x.sp) || T.lawyer)}</span>` : ''}${x.t}</div>`).join('')}`).join('')}</div>
+      ${s.done ? `<div class="card"><p class="feedback ok">✓ ${T.outro}</p><p>Objections réfutées du premier coup : <b>${s.first}/${T.rounds.length}</b>${(T.bonus || 0) ? ` · +${s.first * T.bonus} pts au score` : ''}.</p></div><a class="btn primary block" href="#/film">▶ Voir la nuit rejouée (film)</a>`
+      : `<div class="row">${sayBtn([{ sp: 'avocat', t: rd.objection }], '▶ Écouter l’avocat')}</div><h2>Quelle preuve présenter ?</h2><div class="qlist">${rd.opts.map((o, i) => `<button class="qbtn" data-pl="${i}" ${(s.tries || {})[s.r + ':' + i] ? 'disabled' : ''}>${o.t}</button>`).join('')}</div>`}
+      <a class="btn ghost" href="#/result" style="margin-top:1rem">← Résultat</a>`, T.title);
+    $$('[data-pl]').forEach((b) => b.onclick = () => { emit('plead', { r: s.r, o: +b.dataset.pl }); setTimeout(scrollChat, 40); });
+  };
+
+  function plusHub() {
+    const out = []; const li = (h, tag, t, sub, badge) => `<li><a class="item" href="${h}"><span class="tag">${tag}</span><span class="grow"><b>${t}</b><span class="sub">${sub}</span></span>${badge ? `<span class="pill warn">${badge}</span>` : ''}</a></li>`;
+    for (const A of X('autopsy').filter((a) => (a.act || 1) <= G.act && (!a.when || cond(a.when, G, Date.now())))) { const n = Object.keys(G.exams[A.id] || {}).length; out.push(li('#/autopsy/' + A.id, '📹', esc(A.title), `${esc(A.docName)} · ${n}/${A.zones.length} zones examinées`)); }
+    for (const C of X('cipher').filter((c) => (c.act || 1) <= G.act && (!c.item || G.items[c.item]))) { const d = Object.values(G.decode[C.id] || {}).filter((x) => x.ready <= Date.now()).length; out.push(li('#/cipher/' + C.id, '🔐', esc(C.title), `${d}/${C.pages.length} page(s) déchiffrée(s)`)); }
+    const S = secondData(); if (S && (S.act || 1) <= G.act) out.push(li('#/second', '⚠', esc(S.title), 'Même coupable, copieur ou accident ?', S.puzzle && !G.solved[S.puzzle] ? 'à trancher' : ''));
+    const R = recoData(); if (R && (R.act || 1) <= G.act) out.push(li('#/reco', '🎭', esc(R.title || 'Reconstitution jouée'), 'Qui joue qui ? Rejouer la scène et repérer l’impossible'));
+    return out.join('') + fiveHub();
+  }
+  function plusDrawer() {
+    const e = []; const R = recoData(); if (R && (R.act || 1) <= G.act) e.push(['#/reco', '🎭', 'Reconstitution jouée']);
+    const S = secondData(); if (S && (S.act || 1) <= G.act) e.push(['#/second', '⚠', S.title]);
+    return [...e, ...fiveDrawer()];
+  }
+  function plusScore() {
+    const parts = []; const T = L.epi && L.epi.trial;
+    if (T && G.trial && G.trial.done && T.bonus) parts.push(['Procès éclair', G.trial.first * T.bonus]);
+    const R = recoData(); const B = XD.bonus || {}; if (R && !R.fromFrise && B.reco && recoReport(R).truth) parts.push(['Reconstitution jouée juste', B.reco]);
+    return [...parts, ...fiveScore()];
+  }
+  function plusErrors(add) {
+    const T = L.epi && L.epi.trial;
+    if (T && G.trial) T.rounds.forEach((r, i) => { const n = Object.keys(G.trial.tries || {}).filter((k) => k.startsWith(i + ':')).length; if (n > 1) add('trial:' + i, 'bad', `Au procès, il vous a fallu ${n} essais pour réfuter : « ${strip(r.objection).slice(0, 90)} ».`); else if (n === 1 && i < G.trial.r) add('trial:' + i, 'ok', 'Au procès, objection réfutée du premier coup.'); });
+    for (const A of X('autopsy')) { const miss = A.zones.filter((z) => z.key && !(G.exams[A.id] || {})[z.id]); if (miss.length) add('autopsy:' + A.id, 'bad', `Jamais examiné pendant l’autopsie : ${miss.map((z) => z.label).join(', ')}.`); }
+    for (const C of X('cipher')) { const left = C.pages.filter((p) => !(G.decode[C.id] || {})[p.id]); if (left.length) add('cipher:' + C.id, 'bad', `Pages du carnet jamais déchiffrées : ${left.map((p) => p.title).join(', ')}.`); }
+    const R = recoData(); if (R && !R.fromFrise) for (const c of R.cast) for (const sl of R.slots) { const v = (G.reco[c.id] || {})[sl]; const tr = ((R.cells[c.id] || {})[sl] || {}).truth; if (v && tr && v !== tr) add(`reco:${c.id}:${sl}`, 'bad', `Votre reconstitution plaçait ${c.name} à « ${(R.places.find((p) => p.id === v) || {}).name || v} » à ${sl}.`); }
+      fiveErrors(add);
+  }
+
+  /* ======================================================================
+     Extensions de l'épisode 5 (pilotées par les données, utilisables par tous les épisodes) :
+     test ADN express, réalité augmentée, plan du bâtiment en 3D, appel du commissariat,
+     reconstitution avec les téléphones, suspect qui craque en direct, fouille à la lampe torche
+     (scènes « dark », dans views.scene). Une donnée absente désactive la fonction.
+     ====================================================================== */
+  const dnaData = () => X('dna')[0] || null;
+  const arOf = (id) => X('ar').find((a) => a.id === id);
+  const planData = () => X('plan3d')[0] || null;
+  const chiefOf = (id) => X('chief').find((c) => c.id === id);
+  const crackOf = (id) => X('crack').find((c) => c.id === id);
+  // Reconstitution avec les téléphones : données propres, sinon tirée de la reconstitution jouée ou de la frise.
+  function walkData() {
+    const w = X('walk')[0]; if (w) return w;
+    const R = recoData(); if (!R || !R.travel) return null;
+    const toM = (s) => { const [h, m] = s.split(':').map(Number); return (h < 12 ? h + 24 : h) * 60 + m; };
+    const goal = R.cast.filter((c) => !R.goal || R.goal.includes(c.id));
+    const starts = {}; for (const c of goal) { const sl = R.slots.find((s) => ((R.cells[c.id] || {})[s] || {}).truth); if (sl) starts[c.id] = R.cells[c.id][sl].truth; }
+    const cast = goal.filter((c) => starts[c.id]);
+    const tests = cast.map((c) => ({ id: 't_' + c.id, c: c.id, title: `Le parcours de ${c.name} tient-il ?`, need: R.slots.filter((s) => ((R.cells[c.id] || {})[s] || {}).truth).map((s) => ({ at: s, place: R.cells[c.id][s].truth })) }));
+    return { id: 'auto', act: R.act, title: 'Reconstitution avec les téléphones', intro: R.intro, cast, places: R.places.map((p) => ({ id: p.id, name: p.name })), travel: R.travel, start: R.slots[0], end: R.slots[R.slots.length - 1], scale: 3, starts, tests, auto: true, toM };
+  }
+  const hm2m = (s) => { const [h, m] = String(s).split(':').map(Number); return (h < 12 ? h + 24 : h) * 60 + m; };
+  const m2hm = (m) => { const t = Math.round(m); return `${String(Math.floor(t / 60) % 24).padStart(2, '0')} h ${String(((t % 60) + 60) % 60).padStart(2, '0')}`; };
+  function travelMin(W, a, b) { if (a === b) return 0; const t = W.travel || {}; return (t[a] || {})[b] ?? (t[b] || {})[a] ?? null; }
+
+  function fiveInit(g) { Object.assign(g, { dna: null, arSeen: {}, chiefAns: {}, chiefGain: 0, walk: null, wcast: {}, crack: {}, planHits: {} }); }
+  function foldFive(g, e, name, feed) {
+    const d = e.d || {};
+    switch (e.k) {
+      case 'dna': {
+        const Dn = dnaData(); if (!Dn || g.dna || (Dn.act || 1) > g.act) return true;
+        if (Dn.item && !g.items[Dn.item]) return true;
+        const c = Dn.candidates.find((x) => x.id === d.s); if (!c) return true;
+        const ready = e.t + Dn.delay * 60000; g.dna = { s: d.s, a: e.a, t: e.t, ready };
+        (c.sets || []).forEach((f) => { if (g.tflags[f] == null || g.tflags[f] > ready) g.tflags[f] = ready; });
+        if (Dn.cost && g.chrono) g.costs.push({ t: e.t, min: Dn.cost, why: Dn.title });
+        feed(e, `${name(e.a)} a lancé l’unique test ADN express : ${c.name}. Résultat dans ${Dn.delay} min.`, 'lab');
+        return true;
+      }
+      case 'arfind': {
+        const A = arOf(d.ar); const h = A && A.hot.find((x) => x.id === d.h); if (!h || (A.act || 1) > g.act) return true;
+        const S = g.arSeen[d.ar] = g.arSeen[d.ar] || {}; if (S[d.h]) return true;
+        S[d.h] = { a: e.a, t: e.t }; (h.sets || []).forEach((f) => setFlag(g, f, e.t)); if (h.item) addItem(g, h.item, e);
+        feed(e, `${name(e.a)} a repéré en réalité augmentée : ${h.label}.`, 'find');
+        return true;
+      }
+      case 'plan': {
+        const P = planData(); if (!P) return true;
+        const f = (P.finds || []).find((x) => x.id === d.f); if (!f || g.planHits[f.id]) return true;
+        g.planHits[f.id] = { a: e.a, t: e.t }; (f.sets || []).forEach((x) => setFlag(g, x, e.t));
+        feed(e, `${name(e.a)} a établi sur le plan 3D : ${f.label}.`, 'find');
+        return true;
+      }
+      case 'report': {
+        const C = chiefOf(d.c); if (!C || (C.act || 1) > g.act) return true;
+        const q = C.questions[d.q]; const o = q && q.opts[d.o]; if (!o) return true;
+        const A = g.chiefAns[d.c] = g.chiefAns[d.c] || {}; if (A[d.q]) return true;
+        if (d.q > 0 && !A[d.q - 1]) return true; // une question après l'autre
+        A[d.q] = { o: d.o, a: e.a, t: e.t, ok: !!o.ok };
+        (o.sets || []).forEach((f) => setFlag(g, f, e.t));
+        if (o.min) { if (g.chrono) g.costs.push({ t: e.t, min: o.min, why: `${C.title} : ${o.min > 0 ? 'temps perdu' : 'délai accordé'}` }); }
+        if (o.pts > 0) g.penaltyPts += o.pts;
+        if (o.gain) g.chiefGain += o.gain;
+        feed(e, `${name(e.a)} a répondu au commissariat (${C.title}) : « ${strip(o.t).slice(0, 80)} ».`, o.ok ? 'solve' : 'info');
+        return true;
+      }
+      case 'wcast': { const W = walkData(); if (!W || !W.cast.some((c) => c.id === d.c)) return true; if (d.p) g.wcast[d.c] = String(d.p); else delete g.wcast[d.c]; return true; }
+      case 'wstart': {
+        const W = walkData(); if (!W || (W.act || 1) > g.act) return true;
+        const pos = {}; for (const c of W.cast) pos[c.id] = [{ dep: hm2m(W.start), arr: hm2m(W.start), from: W.starts[c.id], to: W.starts[c.id] }];
+        g.walk = { t0: e.t, a: e.a, pos, runs: (g.walk ? g.walk.runs : 0) + 1, best: g.walk ? g.walk.best : {} };
+        feed(e, `${name(e.a)} a lancé la reconstitution avec les téléphones.`, 'info');
+        return true;
+      }
+      case 'wmove': {
+        const W = walkData(); const s = g.walk; if (!W || !s || !s.pos[d.c] || !W.places.some((p) => p.id === d.to)) return true;
+        const m = hm2m(W.start) + (e.t - s.t0) / ((W.scale || 3) * 1000); if (m > hm2m(W.end) + 0.01) return true;
+        const L2 = s.pos[d.c]; const last = L2[L2.length - 1]; if (m < last.arr) return true; // encore en route
+        const need = travelMin(W, last.to, d.to); if (need == null) return true;
+        L2.push({ dep: m, arr: m + need, from: last.to, to: d.to });
+        return true;
+      }
+      case 'wend': {
+        // Fin de la scène : les positions sont figées, on juge chaque test (même message venu de plusieurs téléphones : sans effet).
+        const W = walkData(); const s = g.walk; if (!W || !s || s.ended) return true;
+        if (e.t < s.t0 + (hm2m(W.end) - hm2m(W.start)) * (W.scale || 3) * 1000) return true;
+        s.ended = true;
+        for (const T of W.tests) if (walkPass(W, s, T)) { s.best[T.id] = 1; (T.sets || []).forEach((f) => setFlag(g, f, e.t)); }
+        feed(e, `Reconstitution avec les téléphones terminée : ${W.tests.filter((T) => walkPass(W, s, T)).length}/${W.tests.length} parcours tenus.`, 'info');
+        return true;
+      }
+      case 'crack': {
+        const K = crackOf(d.k); if (!K || (K.act || 1) > g.act) return true;
+        const s = g.crack[d.k] = g.crack[d.k] || { step: 0, miss: 0, done: false, log: [] };
+        if (s.done || d.st !== s.step) return true;
+        const st = K.steps[s.step]; const ms = +d.ms || 0;
+        const timing = ms < st.pre * 1000 ? 'early' : ms > (st.pre + st.window) * 1000 ? 'late' : 'ok';
+        const right = [].concat(st.proof).includes(d.p) && proofOk(g, d.p, e.t);
+        if (right && timing === 'ok') {
+          s.log.push({ st: s.step, ok: true, by: e.a, p: d.p }); s.step++;
+          if (s.step >= K.steps.length) { s.done = true; (K.sets || []).forEach((f) => setFlag(g, f, e.t)); feed(e, `${name(e.a)} a fait craquer ${spNameG(K.suspect)} en direct : aveu enregistré.`, 'solve'); }
+        } else { s.miss++; s.log.push({ st: s.step, ok: false, by: e.a, p: d.p, timing: right ? timing : 'wrong' }); if (K.missPts && !g.chrono) g.penaltyPts += K.missPts; if (K.missMin && g.chrono) g.costs.push({ t: e.t, min: K.missMin, why: K.title }); }
+        return true;
+      }
+      default: return false;
+    }
+  }
+  const spNameG = (id) => (suspect(id) || {}).name || id;
+  // Une preuve est présentable si l'équipe l'a : pièce d'un acte ouvert, scellé, ou fait établi.
+  function proofOk(g, p, t = Date.now()) {
+    if (/^[ABC]\d{2}$/.test(p)) return ({ A: 1, B: 2, C: 3 })[p[0]] <= g.act;
+    if (g.items[p]) return true;
+    return hasFlag(g, p, t);
+  }
+  // Position d'un personnage à la minute m (dans un lieu, ou en route).
+  function walkAt(L2, m) { let cur = null; for (const x of L2) { if (x.dep > m) break; cur = x; } if (!cur) return null; return m >= cur.arr ? { place: cur.to } : { place: null, from: cur.from, to: cur.to }; }
+  function walkPass(W, s, T) { const L2 = s.pos[T.c]; return T.need.every((n) => { const p = walkAt(L2, hm2m(n.at)); return p && p.place === n.place; }); }
+
+  // ---------- Test ADN express ----------
+  views.dna = () => {
+    const Dn = dnaData(); if (!Dn || (Dn.act || 1) > G.act) return go('#/hub');
+    const now = Date.now(); const S = G.dna; const has = !Dn.item || G.items[Dn.item];
+    const c = S && Dn.candidates.find((x) => x.id === S.s); const done = S && S.ready <= now;
+    setView(`<h1>🧬 ${esc(Dn.title)}</h1><div class="card"><p>${Dn.intro}</p><p class="small mut">Un seul test pour toute la partie, pour toute l’équipe. Résultat en ${Dn.delay} minutes réelles${Dn.cost && G.chrono ? `, et ${Dn.cost} minutes de chrono` : ''}.</p></div>
+      ${!has ? `<div class="notmine"><p>${esc(Dn.missing || 'Il faut d’abord un prélèvement.')}</p></div>` : S ? `<div class="card dna-res"><h2>Profil comparé : ${esc(c.name)}</h2>${done ? `<div class="labres"><b>Résultat</b><p>${c.result}</p></div><p class="small mut">Test lancé par ${esc(pname(S.a))}.</p>` : `<p class="pill warn">🧬 Analyse en cours — résultat dans <span data-until="${S.ready}"></span></p>`}</div>`
+      : `<h2>Quel profil comparer ?</h2><ul class="list">${Dn.candidates.map((x) => `<li><button class="item" data-dna="${x.id}"><span class="tag">🧬</span><span class="grow"><b>${esc(x.name)}</b>${x.sub ? `<span class="sub">${esc(x.sub)}</span>` : ''}</span></button></li>`).join('')}</ul>`}
+      <a class="btn ghost" href="#/hub" style="margin-top:1rem">← Enquête</a>`, Dn.title);
+    $$('[data-dna]').forEach((b) => b.onclick = async () => {
+      const x = Dn.candidates.find((y) => y.id === b.dataset.dna);
+      if (Dn.power && !(await needPower(Dn.power))) return;
+      if (await confirmDlg(`Lancer l’unique test ADN sur ${x.name} ?`, 'Lancer le test', '<p class="small mut">Il n’y aura pas de deuxième test. Mettez-vous d’accord en équipe.</p>')) emit('dna', { s: x.id });
+    });
+  };
+
+  // ---------- Réalité augmentée ----------
+  const AR = { stream: null, ori: null };
+  function arStop() { if (AR.stream) { AR.stream.getTracks().forEach((t) => t.stop()); AR.stream = null; } if (AR.ori) { window.removeEventListener('deviceorientation', AR.ori); AR.ori = null; } clearInterval(AR.dw); }
+  window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#/ar/')) arStop(); });
+  views.ar = (id) => {
+    const A = arOf(id); if (!A || (A.act || 1) > G.act) return go('#/hub');
+    const S = G.arSeen[id] || {}; const seen = A.hot.filter((h) => S[h.id]);
+    const v = views.ar.v && views.ar.v.id === id ? views.ar.v : (views.ar.v = { id, ox: 0, oy: 0, mix: 0.85, cam: false });
+    setView(`<h1>📱 ${esc(A.title)}</h1><p class="small mut">${A.intro}</p>
+      <div class="ar-view" id="arv" tabindex="0" aria-label="Vue en réalité augmentée : ${esc(A.title)}">
+        <video id="arcam" playsinline muted autoplay ${v.cam ? '' : 'hidden'}></video>
+        <div class="ar-pano ar-now" id="arnow" ${v.cam ? 'hidden' : ''}>${A.now}</div>
+        <div class="ar-pano ar-then" id="arthen" style="opacity:${v.mix}">${A.then}</div>
+        <div class="ar-cross" aria-hidden="true"></div><div class="ar-tag" id="artag" role="status"></div>
+        <div class="ar-time">${esc(A.at || '')}</div>
+      </div>
+      <div class="row ar-bar"><button class="btn" id="arL" aria-label="Tourner à gauche">◀</button><button class="btn" id="arR" aria-label="Tourner à droite">▶</button>
+        <label class="small grow">Aujourd’hui <input type="range" id="armix" min="0" max="100" value="${Math.round(v.mix * 100)}" aria-label="Mélange aujourd’hui / nuit du crime"> ${esc(A.atShort || 'La nuit du crime')}</label></div>
+      <div class="row"><button class="btn primary" id="arcamb">${v.cam ? 'Couper la caméra' : '📷 Utiliser la caméra et l’orientation du téléphone'}</button></div>
+      <p class="small mut">Pointez le téléphone (ou faites glisser l’image) : quand un détail de la nuit du crime passe sous le viseur et y reste un instant, il est relevé. ${seen.length}/${A.hot.length} détails relevés.</p>
+      ${seen.length ? `<ul class="list">${seen.map((h) => `<li class="item"><span class="grow"><b>${esc(h.label)}</b><span class="sub">${h.text} · vu par ${esc(pname(S[h.id].a))}</span></span></li>`).join('')}</ul>` : ''}
+      <a class="btn ghost" href="#/hub" style="margin-top:1rem">← Enquête</a>`, A.title);
+    const box = $('#arv'); const panes = [$('#arnow'), $('#arthen')];
+    const pwOf = () => Math.max(box.clientWidth * (A.w / A.vw), box.clientHeight * A.w / A.h);
+    const apply = () => {
+      const W = box.clientWidth; const pw = pwOf(); v.ox = Math.max(0, Math.min(pw - W, v.ox)); const ph = pw * A.h / A.w; v.oy = Math.max(0, Math.min(Math.max(0, ph - box.clientHeight), v.oy));
+      panes.forEach((p) => { p.style.width = pw + 'px'; p.style.transform = `translate(${-v.ox}px,${-v.oy}px)`; });
+    };
+    const look = () => {
+      const W = box.clientWidth; const pw = pwOf(); const k = A.w / pw; const cx = (v.ox + W / 2) * k; const cy = (v.oy + box.clientHeight / 2) * k;
+      const h = A.hot.find((q) => Math.hypot(q.x - cx, q.y - cy) <= (q.r || 60)); const tag = $('#artag'); if (!tag) return;
+      if (h && v.mix >= 0.5) {
+        tag.textContent = (G.arSeen[id] || {})[h.id] ? '✓ ' + h.label : 'Gardez le viseur dessus…'; tag.classList.add('on');
+        if (!(G.arSeen[id] || {})[h.id]) { if (AR.cand !== h.id) { AR.cand = h.id; AR.since = Date.now(); } else if (Date.now() - AR.since > 900) { AR.cand = null; emit('arfind', { ar: id, h: h.id }); toast('Relevé : ' + h.label); buzz([40]); } }
+      } else { AR.cand = null; tag.textContent = h ? 'Montez le curseur vers « la nuit du crime »' : ''; tag.classList.toggle('on', !!h); }
+    };
+    apply(); clearInterval(AR.dw); AR.dw = setInterval(() => { if (!$('#arv')) return clearInterval(AR.dw); look(); }, 200);
+    const step = () => box.clientWidth * 0.25;
+    $('#arL').onclick = () => { v.ox -= step(); apply(); }; $('#arR').onclick = () => { v.ox += step(); apply(); };
+    box.onkeydown = (e) => { if (e.key === 'ArrowLeft') { v.ox -= 40; apply(); } if (e.key === 'ArrowRight') { v.ox += 40; apply(); } if (e.key === 'ArrowUp') { v.oy -= 30; apply(); } if (e.key === 'ArrowDown') { v.oy += 30; apply(); } };
+    $('#armix').oninput = (e) => { v.mix = e.target.value / 100; $('#arthen').style.opacity = v.mix; };
+    let drag = null; box.onpointerdown = (e) => { drag = [e.clientX, e.clientY]; box.setPointerCapture(e.pointerId); refresh.lock = true; };
+    box.onpointermove = (e) => { if (!drag) return; v.ox -= e.clientX - drag[0]; v.oy -= e.clientY - drag[1]; drag = [e.clientX, e.clientY]; apply(); };
+    box.onpointerup = box.onpointercancel = () => { drag = null; refresh.lock = false; };
+    if (v.cam && AR.stream) { $('#arcam').srcObject = AR.stream; }
+    $('#arcamb').onclick = async () => {
+      if (v.cam) { arStop(); v.cam = false; refresh(); return; }
+      try {
+        if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission().catch(() => {});
+        AR.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        v.cam = true; refresh();
+      } catch { toast('Caméra indisponible : faites glisser l’image pour regarder autour de vous.'); }
+      let a0 = null, b0 = null;
+      AR.ori = (ev) => { if (ev.alpha == null) return; if (a0 == null) { a0 = ev.alpha; b0 = ev.beta; v.ox0 = v.ox; v.oy0 = v.oy; } const W = box.clientWidth; const pw = pwOf(); let da = a0 - ev.alpha; if (da > 180) da -= 360; if (da < -180) da += 360; v.ox = v.ox0 + da / (A.fov || 120) * pw; v.oy = v.oy0 + (b0 - ev.beta) * -6; apply(); };
+      window.addEventListener('deviceorientation', AR.ori);
+    };
+  };
+
+  // ---------- Plan du bâtiment en 3D ----------
+  function planRoute(P, who, from, to, avoid) {
+    const can = (dr) => dr.who === 'all' || [].concat(dr.who || []).includes(who);
+    const prev = { [from]: null }; const q = [from];
+    while (q.length) {
+      const r = q.shift(); if (r === to) break;
+      for (const dr of P.doors) {
+        if (!can(dr) || (avoid && dr.cam)) continue;
+        // Porte à sens unique (issue de secours) : seulement de a vers b, sauf pour qui se la fait ouvrir.
+        if (dr.oneway && dr.a !== r && ![].concat(dr.open || []).includes(who)) continue;
+        const nx = dr.a === r ? dr.b : dr.b === r ? dr.a : null; if (!nx || nx in prev) continue;
+        if (avoid && (P.rooms.find((x) => x.id === nx) || {}).cam) continue;
+        prev[nx] = { r, dr }; q.push(nx);
+      }
+    }
+    if (!(to in prev)) return null;
+    const path = []; let c = to; while (prev[c]) { path.unshift(prev[c]); c = prev[c].r; } return path;
+  }
+  views.plan3d = () => {
+    const P = planData(); if (!P || (P.act || 1) > G.act) return go('#/hub');
+    const v = views.plan3d.v || (views.plan3d.v = { rot: -30, tilt: 58, gap: 1, only: '', who: '', from: '', to: '', avoid: true, res: null });
+    const rn = (id) => (P.rooms.find((r) => r.id === id) || {}).name || id;
+    const LB = Object.assign({ legend: 'caméra et champ filmé', avoid: 'sans passer devant une caméra', avoidShort: 'sans caméra', unseen: 'sans être filmé' }, P.labels || {});
+    const route = v.res; const onRoute = new Set(route ? route.flatMap((x) => [x.dr.id]) : []); const roomsOn = new Set(route ? [v.from, ...route.map((x) => (x.dr.a === x.r ? x.dr.b : x.dr.a))] : []);
+    const floors = P.floors.map((f, i) => ({ ...f, i })).filter((f) => !v.only || v.only === f.id);
+    const floorSvg = (f) => `<svg viewBox="0 0 ${P.w} ${P.h}" class="p3-svg" aria-hidden="true"><rect x="0" y="0" width="${P.w}" height="${P.h}" class="p3-slab"/>
+      ${P.rooms.filter((r) => r.floor === f.id).map((r) => `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" class="p3-room${r.blind ? ' blind' : ''}${roomsOn.has(r.id) ? ' on' : ''}${r.cam ? ' cam' : ''}"/><text x="${r.x + r.w / 2}" y="${r.y + r.h / 2}" class="p3-lbl">${esc(r.short || r.name)}</text>`).join('')}
+      ${(P.cams || []).filter((c) => c.floor === f.id).map((c) => `<path d="${c.cone}" class="p3-cone"/><circle cx="${c.x}" cy="${c.y}" r="9" class="p3-cam"/>`).join('')}
+      ${P.doors.filter((d) => d.floor === f.id).map((d) => `<circle cx="${d.x}" cy="${d.y}" r="${d.kind === 'entree' ? 13 : 9}" class="p3-door ${d.kind || ''}${d.cam ? ' filmed' : ''}${onRoute.has(d.id) ? ' on' : ''}"/>${d.kind === 'entree' || d.kind === 'secours' ? `<text x="${d.x}" y="${d.y - 18}" class="p3-dl">${esc(d.short || d.label)}</text>` : ''}`).join('')}</svg>`;
+    setView(`<h1>🏢 ${esc(P.title)}</h1><p class="small mut">${P.intro}</p>
+      <div class="p3-wrap" id="p3w" tabindex="0" aria-label="Plan en 3D : faites glisser pour tourner"><div class="p3-scene" style="transform:rotateX(${v.tilt}deg) rotateZ(${v.rot}deg)">
+        ${floors.map((f) => `<div class="p3-floor" style="transform:translateZ(${(v.only ? 0 : f.i) * 120 * v.gap}px)"><span class="p3-fname">${esc(f.name)}</span>${floorSvg(f)}</div>`).join('')}
+      </div></div>
+      <div class="row p3-bar"><button class="btn" id="p3l" aria-label="Tourner à gauche">⟲</button><button class="btn" id="p3r" aria-label="Tourner à droite">⟳</button><button class="btn" id="p3t">Vue de dessus</button>
+        <select id="p3o" aria-label="Étage affiché"><option value="">Tous les étages</option>${P.floors.map((f) => `<option value="${f.id}" ${v.only === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></div>
+      <p class="small mut legend3d"><span class="lg cam">●</span> ${esc(LB.legend)} · <span class="lg blind">▨</span> angle mort · <span class="lg ent">●</span> entrée · <span class="lg sec">●</span> issue de secours</p>
+      <h2>Qui pouvait passer où ?</h2><div class="card"><div class="grid2">
+        <label>Personne<select id="p3who"><option value="">—</option>${P.people.map((p) => `<option value="${p.id}" ${v.who === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+        <label>Départ<select id="p3from"><option value="">—</option>${P.rooms.map((r) => `<option value="${r.id}" ${v.from === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
+        <label>Arrivée<select id="p3to"><option value="">—</option>${P.rooms.map((r) => `<option value="${r.id}" ${v.to === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
+        <label class="opt"><input type="checkbox" id="p3av" ${v.avoid ? 'checked' : ''}> ${esc(LB.avoid)}</label></div>
+        <button class="btn primary" id="p3go">Chercher un passage</button>
+        ${v.msg ? `<div class="p3-res" id="p3res">${v.msg}</div>` : ''}</div>
+      ${Object.keys(G.planHits).length ? `<h2>Établi sur le plan</h2><ul class="list">${(P.finds || []).filter((f) => G.planHits[f.id]).map((f) => `<li class="item"><span class="grow"><b>${esc(f.label)}</b><span class="sub">${f.text}</span></span></li>`).join('')}</ul>` : ''}
+      <a class="btn ghost" href="#/hub" style="margin-top:1rem">← Enquête</a>`, P.title);
+    const set = () => { $('.p3-scene').style.transform = `rotateX(${v.tilt}deg) rotateZ(${v.rot}deg)`; };
+    $('#p3l').onclick = () => { v.rot -= 30; set(); }; $('#p3r').onclick = () => { v.rot += 30; set(); };
+    $('#p3t').onclick = () => { v.tilt = v.tilt > 10 ? 0 : 58; set(); };
+    $('#p3o').onchange = (e) => { v.only = e.target.value; refresh(); };
+    const w = $('#p3w'); let dr = null;
+    w.onpointerdown = (e) => { dr = [e.clientX, e.clientY]; w.setPointerCapture(e.pointerId); refresh.lock = true; };
+    w.onpointermove = (e) => { if (!dr) return; v.rot += (e.clientX - dr[0]) * 0.4; v.tilt = Math.max(0, Math.min(80, v.tilt - (e.clientY - dr[1]) * 0.3)); dr = [e.clientX, e.clientY]; set(); };
+    w.onpointerup = w.onpointercancel = () => { dr = null; refresh.lock = false; };
+    w.onkeydown = (e) => { if (e.key === 'ArrowLeft') { v.rot -= 15; set(); } if (e.key === 'ArrowRight') { v.rot += 15; set(); } if (e.key === 'ArrowUp') { v.tilt = Math.max(0, v.tilt - 10); set(); } if (e.key === 'ArrowDown') { v.tilt = Math.min(80, v.tilt + 10); set(); } };
+    $('#p3go').onclick = () => {
+      v.who = $('#p3who').value; v.from = $('#p3from').value; v.to = $('#p3to').value; v.avoid = $('#p3av').checked;
+      if (!v.who || !v.from || !v.to) { v.res = null; v.msg = '<p class="small">Choisissez une personne, un départ et une arrivée.</p>'; return refresh(); }
+      const r = planRoute(P, v.who, v.from, v.to, v.avoid); v.res = r;
+      const pn = (P.people.find((p) => p.id === v.who) || {}).name;
+      if (!r) v.msg = `<p class="fr-bad">✗ Aucun passage possible pour ${esc(pn)} de « ${esc(rn(v.from))} » à « ${esc(rn(v.to))} »${v.avoid ? ' ' + esc(LB.unseen) : ''} (portes, badges et clés compris).</p>`;
+      else v.msg = `<p class="feedback ok">✓ Passage possible pour ${esc(pn)}${v.avoid ? ', ' + esc(LB.avoidShort) : ''} :</p><ol class="small">${r.map((x) => `<li>${esc(x.dr.label)} → ${esc(rn(x.dr.a === x.r ? x.dr.b : x.dr.a))}${x.dr.note ? ` <span class="mut">(${esc(x.dr.note)})</span>` : ''}</li>`).join('')}</ol>`;
+      const f = (P.finds || []).find((x) => x.who === v.who && x.from === v.from && x.to === v.to && !!x.avoid === v.avoid && !!r === !x.none);
+      if (f && !G.planHits[f.id]) emit('plan', { f: f.id });
+      refresh();
+    };
+  };
+
+  // ---------- Appel du commissariat ----------
+  views.chief = (id) => {
+    const C = chiefOf(id); if (!C || (C.act || 1) > G.act) return go('#/hub');
+    const A = G.chiefAns[id] || {}; const n = C.questions.findIndex((_, i) => !A[i]); const done = n < 0;
+    const fx = (o) => [o.min ? (G.chrono ? `${o.min > 0 ? '−' : '+'}${Math.abs(o.min)} min au chrono` : '') : '', o.pts ? `−${o.pts} pts` : '', o.gain ? `+${o.gain} pts` : '', o.fx || ''].filter(Boolean).join(' · ');
+    setView(`<h1>📞 ${esc(C.title)}</h1><p class="small mut">${esc(C.fromName)} · ${esc(C.num || '')}</p>
+      <div class="chat voicebox" id="chat"><div class="bubble them"><span class="by">${esc(C.fromName)}</span>${C.intro.map((l) => l.t).join(' ')}</div>
+      ${C.questions.map((q, i) => (i <= (done ? C.questions.length - 1 : n) ? `<div class="bubble them"><span class="by">${esc(C.fromName)}</span>${q.q}</div>${A[i] ? `<div class="bubble me"><span class="by">${esc(pnameCap(A[i].a))}</span>${q.opts[A[i].o].t}</div><div class="bubble ${A[i].ok ? 'sys' : 'them alt'}">${q.opts[A[i].o].reply.map((l) => l.t).join(' ')}${fx(q.opts[A[i].o]) ? `<br><b class="small">${fx(q.opts[A[i].o])}</b>` : ''}</div>` : ''}` : '')).join('')}</div>
+      ${done ? `<div class="card"><p>${C.outro ? C.outro.map((l) => l.t).join(' ') : 'Fin de l’appel.'}</p></div>` : `<div class="row">${sayBtn([...(n === 0 ? C.intro : []), { sp: C.from, t: C.questions[n].q }], '▶ Écouter')}</div><h2>Votre réponse (au nom de l’équipe)</h2><div class="qlist">${C.questions[n].opts.map((o, i) => `<button class="qbtn" data-rep="${i}">${o.t}</button>`).join('')}</div>`}
+      <a class="btn ghost" href="#/phone" style="margin-top:1rem">← Téléphone</a>`, C.title);
+    $$('[data-rep]').forEach((b) => b.onclick = async () => { if (await confirmDlg('Répondre ainsi au commissariat ?', 'Répondre', '<p class="small mut">La réponse engage toute l’équipe ; elle aura des conséquences.</p>')) { emit('report', { c: id, q: n, o: +b.dataset.rep }); setTimeout(scrollChat, 40); } });
+  };
+
+  // ---------- Reconstitution avec les téléphones ----------
+  views.walk = () => {
+    const W = walkData(); if (!W || (W.act || 1) > G.act) return setView('<h1>Reconstitution avec les téléphones</h1><p class="mut">Elle sera possible plus tard dans l’enquête.</p><a class="btn ghost" href="#/hub">← Enquête</a>');
+    const s = G.walk; const now = Date.now(); const players = Object.entries(G.players);
+    const m = s ? Math.min(hm2m(W.end), hm2m(W.start) + (now - s.t0) / ((W.scale || 3) * 1000)) : null; const over = s && m >= hm2m(W.end);
+    const mine = W.cast.filter((c) => G.wcast[c.id] === DEV.id || (!G.wcast[c.id] && teamSize() <= 1));
+    const pn = (id) => (W.places.find((p) => p.id === id) || {}).name || id;
+    const card = (c) => {
+      const L2 = s.pos[c.id]; const last = L2[L2.length - 1]; const at = walkAt(L2, m);
+      const moving = !at || !at.place;
+      return `<div class="card walk-card"><h3>${esc(c.name)} ${G.wcast[c.id] ? `<span class="small mut">incarné par ${esc(pname(G.wcast[c.id]))}</span>` : ''}</h3>
+        ${moving ? `<p class="walk-go">🚶 En route : ${esc(pn(last.from))} → <b>${esc(pn(last.to))}</b>, arrivée à ${m2hm(last.arr)}</p><div class="bar"><i style="width:${Math.round(100 * (m - last.dep) / Math.max(0.1, last.arr - last.dep))}%"></i></div>` : `<p>📍 <b>${esc(pn(at.place))}</b> depuis ${m2hm(last.arr)}</p>`}
+        ${!over && !moving && mine.includes(c) ? `<div class="qlist">${W.places.filter((p) => p.id !== at.place && travelMin(W, at.place, p.id) != null).map((p) => `<button class="qbtn" data-wm="${c.id}" data-to="${p.id}">Aller à ${esc(p.name)} <span class="small mut">(${travelMin(W, at.place, p.id)} min)</span></button>`).join('')}</div>` : ''}</div>`;
+    };
+    setView(`<h1>🚶 ${esc(W.title)}</h1><p class="small mut">${W.intro} Chacun incarne un personnage sur son propre téléphone. Lancez la scène : l’horloge tourne en accéléré (1 minute de la soirée = ${W.scale || 3} secondes) et chaque trajet prend son vrai temps. Le téléphone vibre à l’arrivée.</p>
+      <h2>Qui incarne qui ?</h2><div class="card"><table class="grid"><tbody>${W.cast.map((c) => `<tr><th scope="row">${esc(c.name)}</th><td><select data-wc="${c.id}" aria-label="Joueur pour ${esc(c.name)}"><option value="">— personne —</option>${players.map(([a, p]) => `<option value="${a}" ${G.wcast[c.id] === a ? 'selected' : ''}>${esc(a === DEV.id ? 'Moi (' + p.name + ')' : p.name)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>
+      <h2>Ce qu’il faut tester</h2><ul class="list">${W.tests.map((T) => `<li class="item"><span class="tag">${s && s.best[T.id] ? '✓' : '?'}</span><span class="grow"><b>${esc(T.title)}</b><span class="sub">${T.need.map((n) => `${esc(n.at.replace(':', ' h '))} : ${esc(pn(n.place))}`).join(' · ')}</span></span></li>`).join('')}</ul>
+      <div class="row"><button class="btn primary" id="wgo">${s ? '↺ Relancer la scène' : '▶ Lancer la scène'}</button>${s ? `<span class="walk-clock" role="timer">🕰 ${m2hm(m)}${over ? ' — fin' : ''}</span>` : ''}</div>
+      ${s ? (mine.length ? mine : W.cast).map(card).join('') : ''}
+      ${over && !s.ended ? '<p class="small mut">Fin de la scène : vérification…</p>' : ''}
+      ${over ? `<div class="card"><h3>Verdict</h3><ul>${W.tests.map((T) => { const ok = walkPass(W, s, T); return `<li class="${ok ? '' : 'fr-bad'}">${ok ? '✓' : '✗'} ${esc(T.title)} — ${ok ? esc(T.okText || 'Possible : le parcours tient dans le temps.') : esc(T.koText || 'Pas réalisé dans cette scène : relancez en changeant de trajet, ou concluez que c’est impossible.')}</li>`; }).join('')}</ul></div>` : ''}
+      <a class="btn ghost" href="#/hub" style="margin-top:1rem">← Enquête</a>`, W.title);
+    $$('[data-wc]').forEach((x) => x.onchange = () => emit('wcast', { c: x.dataset.wc, p: x.value }));
+    $('#wgo').onclick = async () => { if (!s || await confirmDlg('Relancer la scène depuis le début, pour tous ?', 'Relancer')) emit('wstart', {}); };
+    $$('[data-wm]').forEach((b) => b.onclick = () => emit('wmove', { c: b.dataset.wm, to: b.dataset.to }));
+    clearTimeout(views.walk.t);
+    if (s && over && !s.ended) setTimeout(() => emit('wend', {}), 50);
+    if (s && !over) views.walk.t = setTimeout(() => {
+      if (!location.hash.startsWith('#/walk')) return;
+      // Arrivée : le téléphone vibre (une fois par trajet).
+      for (const c of mine) { const L2 = s.pos[c.id]; const last = L2[L2.length - 1]; const k = c.id + last.dep; if (last.arr > last.dep && last.arr <= hm2m(W.start) + (Date.now() - s.t0) / ((W.scale || 3) * 1000) && !views.walk.buzzed?.[k]) { (views.walk.buzzed = views.walk.buzzed || {})[k] = 1; buzz([120, 60, 120]); toast(`${c.name} est arrivé : ${pn(last.to)}`); } }
+      refreshSoft();
+    }, 1000);
+  };
+
+  // ---------- Suspect qui craque en direct (interrogatoire vidéo) ----------
+  views.crack = (id) => {
+    const K = crackOf(id); if (!K || (K.act || 1) > G.act) return go('#/hub');
+    const s = G.crack[id] || { step: 0, miss: 0, done: false, log: [] }; const sp = suspect(K.suspect) || { name: K.suspect, portrait: '' };
+    const run = views.crack.run && views.crack.run.id === id && views.crack.run.st === s.step ? views.crack.run : null;
+    const st = K.steps[s.step]; const deck = K.deck.filter((p) => proofOk(G, p[0]));
+    const last = s.log[s.log.length - 1];
+    const reply = last && !last.ok && last.st === s.step ? (last.timing === 'early' ? K.early || [{ sp: K.suspect, t: 'Laissez-moi finir.' }] : last.timing === 'late' ? K.late || [{ sp: 'sys', t: 'Le moment est passé : il a enchaîné.' }] : st.bad) : null;
+    const stress = Math.round(100 * s.step / K.steps.length);
+    setView(`<h1>🎥 ${esc(K.title)}</h1><p class="small mut">${K.intro}</p>
+      <div class="crack-screen ${s.done ? 'broken' : ''}" style="--stress:${stress}"><div class="crack-face ${run && !run.end ? 'talking' : ''}">${sp.portrait}</div><div class="crack-rec">● REC</div>
+        <div class="crack-sub" id="csub" data-ln>${s.done ? '' : run ? (run.phase === 'lie' ? `<b class="lie">${st.lie}</b>` : run.phase === 'pre' ? st.pre_t : '…') : '<span class="mut">Appuyez sur « Il parle » pour écouter sa déclaration.</span>'}</div>
+        <div class="crack-meter"><span>Tension</span><i></i></div></div>
+      ${s.done ? `<div class="card voicebox"><h2>Aveu</h2>${sayBtn(K.confession)}${transcript(K.confession)}</div>`
+      : `<p class="small">Déclaration ${s.step + 1}/${K.steps.length}. Écoutez : quand il ment, interrompez-le avec la bonne preuve, <b>au bon moment</b>. Trop tôt, il se ferme ; trop tard, il a enchaîné.</p>
+        ${reply ? `<div class="card voicebox crack-reply">${transcript(reply)}</div>` : ''}
+        <div class="row"><button class="btn primary" id="ctalk">▶ Il parle</button></div>
+        <h2>Preuve à opposer</h2><div class="qlist crack-deck">${deck.map((p) => `<button class="qbtn" data-cp="${p[0]}">${esc(p[1])}</button>`).join('')}</div>`}
+      ${s.miss ? `<p class="small mut">Interruptions ratées : ${s.miss}.</p>` : ''}
+      <a class="btn ghost" href="#/s/${K.suspect}" style="margin-top:1rem">← ${esc(sp.name)}</a>`, K.title);
+    if (s.done) return;
+    const subEl = () => $('#csub');
+    $('#ctalk').onclick = () => {
+      clearTimeout(views.crack.t1); clearTimeout(views.crack.t2); clearTimeout(views.crack.t3);
+      const r = views.crack.run = { id, st: s.step, t0: Date.now(), phase: 'pre' }; refresh();
+      Voice.stop(); Voice.play([{ sp: K.suspect, t: st.pre_t }, { sp: K.suspect, t: st.lie }], null, null);
+      views.crack.t1 = setTimeout(() => { r.phase = 'lie'; const e = subEl(); if (e) e.innerHTML = `<b class="lie">${st.lie}</b>`; }, st.pre * 1000);
+      views.crack.t2 = setTimeout(() => { r.phase = 'after'; r.end = true; const e = subEl(); if (e) e.innerHTML = '<span class="mut">Il a fini sa phrase.</span>'; }, (st.pre + st.window) * 1000);
+    };
+    $$('[data-cp]').forEach((b) => b.onclick = () => {
+      const r = views.crack.run; if (!r || r.st !== s.step) { toast('Il ne parle pas : appuyez d’abord sur « Il parle ».'); return; }
+      const ms = Date.now() - r.t0; Voice.stop(); clearTimeout(views.crack.t1); clearTimeout(views.crack.t2);
+      views.crack.run = null; emit('crack', { k: id, st: s.step, p: b.dataset.cp, ms });
+      setTimeout(() => { const ok = (G.crack[id] || {}).step > s.step; if (ok) { buzz([60, 40, 60, 40, 200]); toast('Il vacille…'); } }, 60);
+    });
+  };
+
+  // ---------- Fouille à la lampe torche (scènes « dark ») ----------
+  function torchStage(s) {
+    const F = G.finds[s.id] || {};
+    return `<p class="small mut">Il fait noir. Déplacez le faisceau du doigt, ou inclinez le téléphone : un détail qui reste dans la lumière un instant est relevé.</p>
+      <div class="torch" id="torch" tabindex="0" aria-label="Pièce dans le noir : ${esc(s.title)}" style="aspect-ratio:${s.w}/${s.h};--bx:50%;--by:50%;--br:${s.beam || 16}%">${s.svg}<div class="torch-dark"></div>
+        <svg class="hotlayer" viewBox="0 0 ${s.w} ${s.h}" aria-hidden="true">${s.hot.filter((h) => F[h.id]).map((h) => `<circle cx="${h.x}" cy="${h.y}" r="${Math.max(h.r, 10)}"/>`).join('')}</svg><div class="ar-tag" id="ttag"></div></div>
+      <div class="row"><button class="btn" id="tilt">📱 Éclairer en inclinant le téléphone</button></div>`;
+  }
+  function bindTorch(s) {
+    const el = $('#torch'); if (!el) return; const pos = views.scene.tp && views.scene.tp.id === s.id ? views.scene.tp : (views.scene.tp = { id: s.id, x: 0.5, y: 0.5 });
+    const put = () => { el.style.setProperty('--bx', pos.x * 100 + '%'); el.style.setProperty('--by', pos.y * 100 + '%'); };
+    const check = () => {
+      if (!$('#torch')) return clearInterval(views.scene.tw);
+      const x = pos.x * s.w; const y = pos.y * s.h; const R = (s.beam || 16) / 100 * s.w * 0.55;
+      const h = s.hot.find((q) => Math.hypot(q.x - x, q.y - y) <= Math.max(q.r, 14) + R * 0.35); const tag = $('#ttag');
+      const F = G.finds[s.id] || {};
+      if (h && !F[h.id]) { tag.textContent = 'Quelque chose brille…'; tag.classList.add('on'); if (views.scene.tc !== h.id) { views.scene.tc = h.id; views.scene.ts = Date.now(); } else if (Date.now() - views.scene.ts > 700) { views.scene.tc = null; emit('find', { sc: s.id, h: h.id }); toast('Relevé : ' + h.label); buzz([40]); } }
+      else { views.scene.tc = null; tag.textContent = h ? '✓ ' + h.label : ''; tag.classList.toggle('on', !!h); }
+    };
+    put(); clearInterval(views.scene.tw); views.scene.tw = setInterval(check, 150);
+    const at = (e) => { const r = el.getBoundingClientRect(); pos.x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); pos.y = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)); put(); };
+    let down = false; el.onpointerdown = (e) => { down = true; el.setPointerCapture(e.pointerId); refresh.lock = true; at(e); };
+    el.onpointermove = (e) => { if (down || e.pointerType === 'mouse') at(e); };
+    el.onpointerup = el.onpointercancel = () => { down = false; refresh.lock = false; };
+    el.onkeydown = (e) => { const k = { ArrowLeft: [-0.04, 0], ArrowRight: [0.04, 0], ArrowUp: [0, -0.05], ArrowDown: [0, 0.05] }[e.key]; if (k) { e.preventDefault(); pos.x = Math.max(0, Math.min(1, pos.x + k[0])); pos.y = Math.max(0, Math.min(1, pos.y + k[1])); put(); } };
+    $('#tilt').onclick = async () => {
+      try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch { /* */ }
+      window.removeEventListener('deviceorientation', views.scene.to);
+      views.scene.to = (ev) => { if (ev.gamma == null || !$('#torch')) return; pos.x = Math.max(0, Math.min(1, 0.5 + ev.gamma / 60)); pos.y = Math.max(0, Math.min(1, 0.5 + (ev.beta - 45) / 60)); put(); };
+      window.addEventListener('deviceorientation', views.scene.to); toast('Inclinez le téléphone pour déplacer le faisceau.');
+    };
+  }
+
+  // ---------- Hub, menu, score, erreurs ----------
+  function fiveHub() {
+    const out = []; const li = (h, tag, t, sub, badge) => `<li><a class="item" href="${h}"><span class="tag">${tag}</span><span class="grow"><b>${t}</b><span class="sub">${sub}</span></span>${badge ? `<span class="pill warn">${badge}</span>` : ''}</a></li>`;
+    const Dn = dnaData(); if (Dn && (Dn.act || 1) <= G.act) out.push(li('#/dna', '🧬', esc(Dn.title), G.dna ? (G.dna.ready <= Date.now() ? 'Résultat disponible' : 'Analyse en cours') : 'Un seul test : choisissez bien', G.dna ? '' : 'non utilisé'));
+    for (const A of X('ar').filter((a) => (a.act || 1) <= G.act)) out.push(li('#/ar/' + A.id, '📱', esc(A.title), `${Object.keys(G.arSeen[A.id] || {}).length}/${A.hot.length} détails de la nuit relevés`));
+    const P = planData(); if (P && (P.act || 1) <= G.act) out.push(li('#/plan3d', '🏢', esc(P.title), (P.labels && P.labels.hub) || 'Tourner le bâtiment, entrées, caméras, angles morts'));
+    for (const C of X('chief').filter((c) => (c.act || 1) <= G.act && messages().some((m) => m.chief === c.id))) { const n = Object.keys(G.chiefAns[C.id] || {}).length; out.push(li('#/chief/' + C.id, '📞', esc(C.title), `${n}/${C.questions.length} réponses`, n < C.questions.length ? 'attend votre rapport' : '')); }
+    const W = walkData(); if (W && (W.act || 1) <= G.act) out.push(li('#/walk', '🚶', esc(W.title), 'Chacun son personnage, chacun son téléphone'));
+    for (const K of X('crack').filter((k) => (k.act || 1) <= G.act)) out.push(li('#/crack/' + K.id, '🎥', esc(K.title), (G.crack[K.id] || {}).done ? 'Aveu obtenu' : 'Interrogatoire vidéo en direct'));
+    return out.join('');
+  }
+  function fiveDrawer() {
+    const e = []; const P = planData(); if (P && (P.act || 1) <= G.act) e.push(['#/plan3d', '🏢', 'Plan 3D']);
+    const W = walkData(); if (W && (W.act || 1) <= G.act) e.push(['#/walk', '🚶', 'Reconstitution (téléphones)']);
+    return e;
+  }
+  function fiveScore() {
+    const parts = []; const B = XD.bonus || {}; const Dn = dnaData();
+    if (Dn && G.dna && B.dna && (Dn.candidates.find((c) => c.id === G.dna.s) || {}).match) parts.push(['Test ADN sur la bonne personne', B.dna]);
+    if (G.chiefGain) parts.push(['Rapport au commissariat', G.chiefGain]);
+    for (const K of X('crack')) { const s = G.crack[K.id]; if (s && s.done && K.bonus) parts.push([`${K.title} : aveu obtenu`, Math.max(0, K.bonus - s.miss)]); }
+    const W = walkData(); if (W && !W.auto && G.walk && B.walk && W.tests.filter((T) => T.goal).every((T) => G.walk.best[T.id])) parts.push(['Reconstitution avec les téléphones', B.walk]);
+    return parts;
+  }
+  function fiveErrors(add) {
+    const Dn = dnaData(); if (Dn && G.dna) { const c = Dn.candidates.find((x) => x.id === G.dna.s); if (c && !c.match) add('dna', 'bad', `L’unique test ADN a été fait sur ${c.name} : ce n’était pas la bonne personne.`); else add('dna', 'ok', 'Le test ADN visait la bonne personne.'); } else if (Dn) add('dna', 'bad', 'Le test ADN express n’a jamais été utilisé.');
+    for (const C of X('chief')) C.questions.forEach((q, i) => { const a = (G.chiefAns[C.id] || {})[i]; if (a && !a.ok) add('chief:' + C.id, 'bad', `Au commissariat, vous aviez répondu : « ${strip(q.opts[a.o].t).slice(0, 90)} ».`); });
+    for (const A of X('ar')) { const miss = A.hot.filter((h) => h.key && !(G.arSeen[A.id] || {})[h.id]); if (miss.length) add('ar:' + A.id, 'bad', `Jamais vu en réalité augmentée : ${miss.map((h) => h.label).join(', ')}.`); }
+    for (const K of X('crack')) { const s = G.crack[K.id]; if (s && s.miss) add('crack:' + K.id, 'info', `${K.title} : ${s.miss} interruption(s) ratée(s) avant l’aveu.`); }
+  }
+
+
+  // ---------- Codes d'accès (un par épisode, un code maître) ----------
+  // Le téléphone ne connaît que des empreintes PBKDF2 (D.access) ; un code juste est mémorisé ici, pour toutes les enquêtes du site.
+  const ACC_KEY = 'ns-access-v1';
+  const EPN = ((D.episodes || []).find((e) => e.current) || {}).num || '1';
+  const normCode = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  function accRead() { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || {}; } catch { return {}; } }
+  function accWrite(m) { try { localStorage.setItem(ACC_KEY, JSON.stringify(m)); } catch { /* stockage plein */ } }
+  // Mise en ligne des codes (21/12/2026). Avant ce correctif, une simple sauvegarde ouvrait l'épisode sans code et l'y
+  // marquait « débloqué » : ces déblocages automatiques (partie créée avant cette date) sont annulés une seule fois.
+  // Un code tapé, le code maître, ou une partie commencée après un vrai déblocage restent valables.
+  const ACC_SINCE = Date.parse('2026-12-21T06:12:04Z'); const ACC_MIG = 'ns-access-mig2';
+  (function accMigrate() {
+    try {
+      if (!D.access || localStorage.getItem(ACC_MIG)) return;
+      const m = accRead();
+      for (const e of D.episodes || []) {
+        const st = e.current ? UI.storage : e.storage; if (!m[e.num] || !st) continue;
+        let g = null; try { g = JSON.parse(localStorage.getItem(st + '-game-v1')); } catch { /* illisible */ }
+        const t0 = g && g.gid ? Math.min(...(g.log || []).map((x) => x.t || 0).filter(Boolean), Infinity) : Infinity;
+        if (g && g.gid && !(t0 >= ACC_SINCE)) delete m[e.num];
+      }
+      accWrite(m); localStorage.setItem(ACC_MIG, '1');
+    } catch { /* stockage indisponible */ }
+  })();
+  // Débloqué seulement par un code (épisode ou maître). Une partie déjà commencée n'est jamais effacée : elle reprend
+  // dès que le code est entré.
+  function unlocked(num = EPN) {
+    if (!D.access) return true;
+    const m = accRead(); return !!(m.all || m[num]);
+  }
+  async function accCheck(code) {
+    const A = D.access; const n = normCode(code); if (!A || n.length < 4) return null;
+    const te = new TextEncoder(); const key = await crypto.subtle.importKey('raw', te.encode(n), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: te.encode(A.salt), iterations: A.iter, hash: 'SHA-256' }, key, 256);
+    const h = [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    if (h === A.master) return 'all';
+    return Object.keys(A.episodes).find((k) => A.episodes[k] === h) || null;
+  }
+  views.lock = () => {
+    const cur = (D.episodes || []).find((e) => e.current) || { title: D.meta.title, subtitle: D.meta.subtitle };
+    const others = (D.episodes || []).filter((e) => !e.current);
+    setView(`<section class="hero lock">
+      <div class="emblem">${emblem()}</div>
+      <h1>🔒 ${esc(cur.title)}</h1><p class="mut">${esc(cur.subtitle || '')}</p>
+      <p>Entre le code d’accès de ton kit pour débloquer cet épisode.</p>
+      <form id="accf" class="stack" autocomplete="off">
+        <label for="acc" class="small mut">Code d’accès (par exemple MOT-1234)</label>
+        <input id="acc" name="acc" type="text" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="accmsg">
+        <button class="btn primary block" type="submit">Débloquer</button>
+      </form>
+      <p id="accmsg" role="status" aria-live="polite"></p>
+      <p class="small mut">Le code est imprimé dans le livret de règles, dans l’encadré « Ton code d’accès à l’application ». Chaque joueur l’entre une seule fois sur son téléphone.</p>
+      ${others.length ? `<div class="episodes"><h2>Choisir l’enquête</h2><ul class="list"><li><span class="item current" aria-current="true"><span class="tag">${esc(cur.num || EPN)}</span><span class="grow"><b>${esc(cur.title)}</b><span class="sub">${esc(cur.subtitle || '')} · vous êtes ici</span></span><span aria-label="verrouillée">🔒</span></span></li>${others.map((e) => `<li><a class="item" href="${esc(e.href)}"><span class="tag">${esc(e.num)}</span><span class="grow"><b>${esc(e.title)}</b><span class="sub">${esc(e.subtitle)}</span></span><span aria-label="${unlocked(e.num) ? 'débloquée' : 'verrouillée'}">${unlocked(e.num) ? '→' : '🔒'}</span></a></li>`).join('')}</ul></div>` : ''}
+      <p class="small mut vers">Version ${esc(VLABEL)} <button class="btn ghost" id="vcheck" type="button">Vérifier les mises à jour</button></p>
+    </section>`, 'Code d’accès');
+    $('#vcheck').onclick = () => checkUpdate(true);
+    const msg = $('#accmsg');
+    $('#accf').onsubmit = async (ev) => {
+      ev.preventDefault(); const btn = $('#accf button'); const v = $('#acc').value;
+      if (!normCode(v)) { msg.textContent = 'Tape le code d’accès imprimé dans ton kit.'; return; }
+      btn.disabled = true; msg.textContent = 'Vérification…';
+      let r = null; try { r = await accCheck(v); } catch { r = null; }
+      btn.disabled = false;
+      const m = accRead();
+      if (r === 'all' || r === EPN) { if (r === 'all') m.all = 1; else m[EPN] = 1; accWrite(m); toast(r === 'all' ? 'Code maître : toutes les enquêtes sont débloquées.' : 'Enquête débloquée sur ce téléphone.'); route(); return; }
+      if (r) { m[r] = 1; accWrite(m); const e = (D.episodes || []).find((x) => x.num === r); msg.innerHTML = `Ce code débloque une autre enquête : <a href="${esc(e ? e.href : './')}"><b>${esc(e ? e.title : r)}</b></a>. Pour celle-ci, il faut son propre code.`; return; }
+      msg.textContent = 'Ce code ne marche pas. Vérifie les lettres et les chiffres, puis réessaie.'; $('#acc').select();
+    };
+    setTimeout(() => { const i = $('#acc'); if (i) i.focus(); }, 50);
+  };
+
+  views.home = () => {
+    const has = !!G.act;
+    setView(`<section class="hero">
+      <div class="emblem">${emblem()}</div>
+      <h1>${esc(UI.brand[0])} <span>${esc(UI.brand[1])}</span></h1>
+      <p class="mut">${esc(D.meta.subtitle)}</p>
+      <p class="tag">${esc(D.meta.tagline)}</p>
+      <div class="stack">
+        ${has ? '<a class="btn primary block" href="#/hub">Reprendre l’enquête</a>' : ''}
+        <a class="btn ${has ? '' : 'primary'} block" href="#/setup">${has ? 'Nouvelle partie' : 'Créer une partie'}</a>
+        <a class="btn block" href="#/joinscan">Rejoindre la partie d’un coéquipier</a>
+        <a class="btn ghost block" href="#/rules">Règles du jeu</a>
+      </div>
+      ${(D.episodes || []).length > 1 ? `<div class="episodes"><h2>Choisir l’enquête</h2><ul class="list">${D.episodes.map((e) => e.current
+        ? `<li><span class="item current" aria-current="true"><span class="tag">${esc(e.num)}</span><span class="grow"><b>${esc(e.title)}</b><span class="sub">${esc(e.subtitle)} · vous êtes ici</span></span><span aria-label="débloquée sur ce téléphone">🔓</span></span></li>`
+        : `<li><a class="item" href="${esc(e.href)}"><span class="tag">${esc(e.num)}</span><span class="grow"><b>${esc(e.title)}</b><span class="sub">${esc(e.subtitle)}</span></span>${unlocked(e.num) ? '<span aria-hidden="true">→</span>' : '<span aria-label="verrouillée">🔒</span>'}</a></li>`).join('')}</ul>
+        <p class="small mut">Chaque enquête garde sa propre partie sur ce téléphone : en changer ne perd rien.</p></div>` : ''}
+      <p class="small mut" style="margin-top:2rem">${esc(D.meta.players)} · ${esc(D.meta.duration)}</p>
+      <p class="small mut vers">Version ${esc(VLABEL)} <button class="btn ghost" id="vcheck" type="button">Vérifier les mises à jour</button></p>
+    </section>`);
+    $('#vcheck').onclick = () => checkUpdate(true);
+  };
+
+  views.setup = (step) => {
+    const st = views.setup.st = views.setup.st || { n: 0 };
+    if (!st.n) {
+      setView(`<h1>Combien d’enquêteurs ?</h1><p class="mut">Le jeu répartit les pièces du dossier entre les joueurs et adapte le coût des indices.</p>
+        <div class="choice-grid four" role="group" aria-label="Nombre de joueurs">${[1, 2, 3, 4].map((n) => `<button data-n="${n}">${n}<small>${n === 1 ? 'Solo' : n + ' profils'}</small></button>`).join('')}</div>
+        <p class="small mut" style="margin-top:1rem">Chaque joueur utilise son propre téléphone. Les applications se relient ensuite entre elles par QR code, sans compte ni serveur : pièces transmises, interrogatoires partagés, révélations en même temps.</p>`, 'Nouvelle partie');
+      $$('[data-n]').forEach((b) => b.onclick = async () => {
+        if (G.act && !(await confirmDlg('Une partie est en cours sur cet appareil. La remplacer par une nouvelle ?', 'Nouvelle partie'))) return;
+        st.n = +b.dataset.n; views.setup();
+      });
+      return;
+    }
+    const d = D.distribution[st.n];
+    setView(`<h1>Votre enquêteur</h1>
+      <form id="sf"><label for="nm">Votre prénom (visible par l’équipe)</label><input id="nm" type="text" maxlength="24" autocomplete="given-name" value="${esc(DEV.name)}" required>
+      ${st.n > 1 ? `<fieldset class="opts" style="margin-top:.8rem"><legend><b>Votre profil</b></legend>${d.players.map((p, i) => `<label class="opt"><input type="radio" name="pf" value="${p.id}" ${i === 0 ? 'checked' : ''}> <span><b>${profIcon(p.id)} ${esc(p.name)}</b><br><span class="small mut">${esc(p.desc)}</span></span></label>`).join('')}</fieldset>` : ''}
+      ${setupExtHtml()}
+      <button class="btn primary block" style="margin-top:1rem">Ouvrir le dossier</button></form>
+      <button class="btn ghost" id="back" style="margin-top:.6rem">← Changer le nombre de joueurs</button>`, 'Profil');
+    $('#back').onclick = () => { st.n = 0; views.setup(); };
+    $('#sf').onsubmit = (e) => {
+      e.preventDefault();
+      const nm = $('#nm').value.trim(); if (!nm) return $('#nm').focus();
+      DEV.name = nm; write(K.dev, DEV);
+      const pf = st.n === 1 ? 'solo' : ($('input[name=pf]:checked') || {}).value;
+      const ext = setupExtRead();
+      newGame(rid(10));
+      emit('setup', { n: st.n, ...ext });
+      emit('join', { name: nm, profile: pf });
+      views.setup.st = null;
+      go('#/signal');
+    };
+  };
+  function newGame(gid) {
+    const old = [...Net.peers.values()]; Net.peers.clear(); Link.stop();
+    for (const p of old) { try { p.dc.close(); p.pc.close(); } catch { /* */ } }
+    GAME = freshGame(); GAME.gid = gid; known.clear(); saveGame();
+    LOC = Object.assign(freshLocal(), { fs: LOC.fs, tts: LOC.tts, autoVoice: LOC.autoVoice, autoInterro: LOC.autoInterro }); saveLoc(); Voice.stop();
+    L.acts = { 1: D.act1 }; L.tablet = L.mail = L.epi = null; L.tried = {};
+    G = fold([]);
+  }
+
+  // Choix du profil pour un invité (après synchronisation)
+  views.profile = () => {
+    if (!GAME.gid) return go('#/');
+    const n = teamSize(); const d = D.distribution[n];
+    if (!d) return setView('<h1>Synchronisation…</h1><p class="mut">Patientez pendant la récupération de la partie.</p>');
+    const taken = {}; for (const [a, p] of Object.entries(G.players)) if (a !== DEV.id && p.profile) (taken[p.profile] = taken[p.profile] || []).push(p.name);
+    setView(`<h1>Votre profil</h1><p class="mut">Partie à ${n} enquêteur${n > 1 ? 's' : ''}. Choisissez un profil libre.</p>
+      <form id="pf"><label for="nm">Votre prénom</label><input id="nm" type="text" maxlength="24" value="${esc(DEV.name)}" required>
+      <fieldset class="opts" style="margin-top:.8rem"><legend class="sr">Profil</legend>${d.players.map((p) => `<label class="opt"><input type="radio" name="pf" value="${p.id}" ${myProfile() === p.id ? 'checked' : ''}> <span><b>${profIcon(p.id)} ${esc(p.name)}</b>${taken[p.id] ? ` <span class="pill warn">déjà pris par ${esc(taken[p.id].join(', '))}</span>` : ''}<br><span class="small mut">${esc(p.desc)}</span></span></label>`).join('')}</fieldset>
+      <button class="btn primary block" style="margin-top:1rem">Valider</button></form>`, 'Profil');
+    const free = d.players.find((p) => !taken[p.id]); const chk = $('input[name=pf]:checked');
+    if (!chk && free) $(`input[name=pf][value="${free.id}"]`).checked = true;
+    $('#pf').onsubmit = (e) => {
+      e.preventDefault(); const nm = $('#nm').value.trim(); if (!nm) return;
+      const pf = ($('input[name=pf]:checked') || {}).value; if (!pf) return toast('Choisissez un profil.');
+      DEV.name = nm; write(K.dev, DEV); emit('join', { name: nm, profile: pf }); go(LOC.signalDone[G.act] ? '#/team' : '#/signal');
+    };
+  };
+
+  // ---------- Signal : révélation simultanée ----------
+  views.signal = () => {
+    const n = G.act; const a = L.acts[n]; if (!a) return setView('<h1>Déchiffrement…</h1>');
+    const players = Object.entries(G.players);
+    const rd = G.ready[n] || {};
+    const forced = Object.values(rd).some((r) => r.force);
+    const allReady = forced || (players.length && players.every(([id]) => rd[id]));
+    const imReady = !!rd[DEV.id];
+    let goAt = 0;
+    if (allReady) goAt = Math.max(...Object.values(rd).map((r) => r.t)) + 3500;
+    const head = n === 1 ? 'Début de l’enquête' : `Verrou de l’acte ${ROMAN[n - 1]} ouvert`;
+    const solver = n > 1 ? Object.entries(G.solved).find(([z]) => (puzzle(z) || {}).gate === n) : null;
+    setView(`<div class="signal ${allReady ? 'go' : ''}"><p class="small mut">${esc(head)}${solver ? ` — par ${esc(pname(solver[1].a))}` : ''}</p><div class="big">${esc(a.envelope)}</div>
+      ${allReady ? `<p class="countdown" id="cd" aria-live="assertive"></p>` : `<p>Attendez que toute l’équipe soit prête pour ouvrir l’<b>${esc(a.envelope.toLowerCase())}</b> ensemble.</p>`}</div>
+      <h1 style="margin-top:1.2rem">${esc(a.title)}</h1>
+      ${newsOf(n) ? `<a class="card newslink" href="#/news/${n}"><b>📺 ${esc(newsOf(n).channel)} — édition spéciale</b><span class="small mut"> · ${esc(newsOf(n).title)} : à regarder ensemble avant de reprendre</span></a>` : ''}${allReady ? `<p>${a.intro}</p>${ROLES.length && n === 1 ? '<a class="card rolelink" href="#/role"><b>★ Votre rôle et votre information secrète</b><span class="small mut"> — à lire avant de commencer</span></a>' : ''}${n === 1 ? `<div class="card"><h3>Votre rôle</h3><p>${esc(D.meta.playerRole)}</p><p>${D.victim.discovery}</p></div>` : ''}<a class="btn primary block" id="startAct" href="#/hub" style="margin-top:1rem">Commencer l’acte</a>` : `
+      <div class="card"><h3>Équipe</h3><ul class="plist">${players.map(([id, p]) => `<li><span class="dot ${Net.online(id) ? 'on' : ''}" aria-hidden="true"></span><b>${esc(id === DEV.id ? p.name + ' (vous)' : p.name)}</b> <span class="small mut">${esc(profLabel(p.profile))}</span> ${rd[id] ? '<span class="pill ok">prêt</span>' : '<span class="pill">en attente</span>'}</li>`).join('')}</ul>
+      ${teamSize() > 1 && players.length < teamSize() ? `<p class="small mut">${teamSize() - players.length} enquêteur(s) pas encore relié(s). <a href="#/team">Inviter</a></p>` : ''}</div>
+      <button class="btn primary block" id="rdy" ${imReady ? 'disabled' : ''} style="margin-top:1rem">${imReady ? 'Vous êtes prêt — en attente des autres' : 'Je suis prêt'}</button>
+      <button class="btn ghost block" id="force" style="margin-top:.5rem">Ouvrir sans attendre</button>`}`, a.title);
+    if (!allReady) {
+      $('#rdy').onclick = () => emit('ready', { act: n });
+      $('#force').onclick = async () => { if (await confirmDlg('Ouvrir l’enveloppe sans attendre les autres ?', 'Ouvrir')) emit('ready', { act: n, force: true }); };
+      return;
+    }
+    const tick = () => {
+      const el = $('#cd'); if (!el) return;
+      const r = Math.ceil((goAt - Date.now()) / 1000);
+      if (r > 0) { el.textContent = `Ouverture dans ${r}…`; setTimeout(tick, 250); }
+      else { el.textContent = `Ouvrez l’${a.envelope.toLowerCase()} maintenant.`; if (!views.signal.buzzed) { views.signal.buzzed = true; buzz([200]); } }
+    };
+    tick();
+    $('#startAct').onclick = () => { LOC.signalDone[n] = true; saveLoc(); views.signal.buzzed = false; if (!G.go[n]) emit('go', { act: n }); };
+  };
+
+  // ---------- Tableau de bord ----------
+  views.hub = () => {
+    const a = L.acts[G.act];
+    const mine = D.index.filter((i) => i.act <= G.act && canRead(i.id));
+    const seenN = mine.filter((i) => G.seen.has(i.id)).length;
+    const pz = allPuzzles().filter((z) => z.act <= G.act);
+    const done = pz.filter((z) => G.solved[z.id]).length;
+    const gate = pz.find((z) => z.gate === G.act + 1);
+    const reqs = myRequests();
+    setView(`<h1>${esc(a.title)}</h1>
+      ${extHubTop()}
+      ${reqs.length ? `<div class="notmine"><b>${reqs.length} demande${reqs.length > 1 ? 's' : ''} de pièce en attente.</b> <a href="#/team">Répondre</a></div>` : ''}
+      <div class="card"><h3>Objectifs</h3><ul class="objectives">${a.objectives.map((o) => `<li>${o}</li>`).join('')}</ul></div>
+      <div class="row" style="margin:.8rem 0"><span class="pill">${seenN}/${mine.length} pièces lues</span><span class="pill">${done}/${pz.length} énigmes résolues</span><span class="pill warn">Indices : −${hintPenalty()} pts</span></div>
+      <ul class="list">
+        ${gate && !G.solved[gate.id] ? `<li><a class="item" href="#/z/${gate.id}"><span class="tag">🔒</span><span class="grow"><b>${esc(gate.title)}</b><span class="sub">Ouvre l’${esc(D.acts[G.act].envelope.toLowerCase())}, pour toute l’équipe</span></span></a></li>` : ''}
+        ${G.act === 3 ? '<li><a class="item" href="#/accuse"><span class="tag">⚖</span><span class="grow"><b>Accusation finale</b><span class="sub">Propositions de l’équipe, puis accusation commune</span></span></a></li>' : ''}
+        ${extHub()}
+        <li><a class="item" href="#/team"><span class="tag">☍</span><span class="grow"><b>Équipe</b><span class="sub">${Object.keys(G.players).length} enquêteur(s) · ${Net.connectedCount()} liaison(s) active(s)</span></span></a></li>
+        ${D.locked.tablet ? `<li><a class="item" href="#/tablet"><span class="tag">${ICON_TABLET}</span><span class="grow"><b>${esc(UI.device)}</b><span class="sub">${L.tablet ? 'Déverrouillée' : 'Verrouillée'}</span></span></a></li>` : ''}
+        ${G.act >= 3 && D.locked.mail ? `<li><a class="item" href="#/mail"><span class="tag">✉</span><span class="grow"><b>Messagerie de la victime</b><span class="sub">${L.mail ? 'Ouverte' : 'Mot de passe requis'}</span></span></a></li>` : ''}
+        <li><a class="item" href="#/scan"><span class="tag">⌖</span><span class="grow"><b>Scanner un QR code</b><span class="sub">Pièces imprimées, fiches suspects</span></span></a></li>
+        <li><a class="item" href="#/code"><span class="tag">⌨</span><span class="grow"><b>Saisir un code</b><span class="sub">Code de secours imprimé sous chaque QR</span></span></a></li>
+      </ul>`, 'Enquête');
+    bindExtHub();
+  };
+
+  // ---------- Dossier ----------
+  views.pieces = () => {
+    const groups = D.acts.map((a) => {
+      const items = D.index.filter((i) => i.act === a.id);
+      const open = a.id <= G.act;
+      return `<h2>${esc(a.title)}</h2>${open ? '' : `<p class="mut small">${esc(a.envelope)} — scellée. N’ouvrez pas l’enveloppe avant le signal.</p>`}
+        <ul class="list">${items.map((i) => {
+          const p = open ? piece(i.id) : null; const ok = open && canRead(i.id);
+          const hold = holdersOf(i).filter((x) => x !== DEV.id).map((x) => G.players[x].name);
+          return `<li><a class="item ${open ? '' : 'locked'} ${G.seen.has(i.id) ? 'seen' : ''}" href="#/p/${i.id}"><span class="tag">${i.id}</span><span class="grow">${open ? `<b>${p.title}</b><span class="sub">${profIcon(holderProfile(i))} ${esc(p.support)}${ok ? '' : ` · chez ${esc(hold.join(', ') || profLabel(holderProfile(i)) + ' (absent)')}`}</span>` : '<b>Pièce scellée</b>'}</span>${ok ? (G.seen.has(i.id) ? '<span class="pill ok">lue</span>' : '') : open ? '<span class="pill">autre joueur</span>' : ''}</a></li>`;
+        }).join('')}</ul>`;
+    }).join('');
+    setView(`<h1>Dossier</h1><p class="mut small">Scannez le QR code d’une pièce imprimée avec le bouton ⌖ pour l’ouvrir ici. Une pièce détenue par un coéquipier peut vous être transmise.</p>${groups}`, 'Dossier');
+  };
+
+  views.piece = (id) => {
+    id = String(id || '').toUpperCase();
+    const idx = D.index.find((i) => i.id === id);
+    if (!idx) return setView(`<h1>Pièce introuvable</h1><p>Le code « ${esc(id)} » ne correspond à aucune pièce.</p><a class="btn" href="#/code">Saisir un autre code</a>`);
+    if (idx.act > G.act) return setView(`<h1>Pièce ${esc(id)} — scellée</h1><div class="notmine"><p>Cette pièce appartient à l’<b>${esc(D.acts[idx.act - 1].envelope.toLowerCase())}</b>. Ne l’ouvrez pas avant le signal.</p><p class="small mut">Son contenu est chiffré : il sera déverrouillé quand l’équipe aura résolu l’énigme de fin d’acte.</p></div><a class="btn" href="#/hub" style="margin-top:1rem">Retour à l’enquête</a>`, 'Pièce scellée');
+    const p = piece(id);
+    const holders = holdersOf(idx).filter((x) => x !== DEV.id);
+    if (!canRead(id)) {
+      const asked = G.requests.some((r) => r.a === DEV.id && r.p === id && !r.done);
+      setView(`<h1>${esc(id)} — ${p.title}</h1><div class="notmine"><p>Cette pièce est entre les mains de <b>${esc(holders.map((h) => G.players[h].name).join(', ') || 'l’enquêteur ' + profLabel(holderProfile(idx)) + ', absent pour l’instant')}</b>.</p>
+        <p>Demandez-la : votre coéquipier pourra vous la transmettre sur votre téléphone, ou vous la lire. C’est en mettant vos informations en commun que vous résoudrez l’affaire.</p>
+        <div class="row">${holders.length ? `<button class="btn primary" id="req" ${asked ? 'disabled' : ''}>${asked ? 'Demande envoyée' : 'Demander la pièce'}</button>` : ''}<button class="btn" id="ovr">Joueur absent ? Consulter quand même</button></div></div>${pieceNav(id)}`, p.title);
+      const rq = $('#req'); if (rq) rq.onclick = () => { emit('request', { p: id }); toast('Demande envoyée.'); };
+      $('#ovr').onclick = async () => { if (await confirmDlg('Consulter cette pièce sans attendre votre coéquipier ?', 'Consulter')) emit('override', { p: id }); };
+      return;
+    }
+    if (!G.seen.has(id)) setTimeout(() => emit('seen', { p: id }), 0);
+    const others = Object.entries(G.players).filter(([a]) => a !== DEV.id && !canRead(id, a));
+    const pendingReq = G.requests.filter((r) => r.p === id && !r.done && r.a !== DEV.id && !canRead(id, r.a));
+    setView(`<h1 class="sr">${esc(id)} — ${p.title}</h1>
+      ${pendingReq.length ? `<div class="notmine"><b>${esc(pendingReq.map((r) => pname(r.a)).join(', '))}</b> vous demande cette pièce.</div>` : ''}
+      <div class="paper-wrap">${p.html}</div>
+      <div class="share card"><h3>Partager</h3><div class="row">
+        ${others.length ? `<button class="btn primary" id="give">Transmettre à…</button>` : '<span class="small mut">Toute l’équipe a accès à cette pièce.</span>'}
+        ${!G.shown.has(id) && Object.keys(G.players).length > 1 ? '<button class="btn" id="show">Montrer à toute l’équipe</button>' : ''}
+        <a class="btn ghost" href="#/board?add=${id}">Épingler au tableau</a></div></div>
+      ${pieceNav(id)}`, strip(p.title));
+    const gb = $('#give'); if (gb) gb.onclick = () => giveDialog(id, others);
+    const sb = $('#show'); if (sb) sb.onclick = async () => { if (await confirmDlg(`Montrer la pièce ${id} à toute l’équipe ?`, 'Montrer')) { emit('show', { p: id }); toast('Pièce partagée avec l’équipe.'); } };
+  };
+  // Barre précédent / suivant, toujours visible au-dessus des onglets, quelle que soit la pièce (lue, transmise ou détenue par un autre).
+  function pieceNav(id) {
+    const nav = D.index.filter((i) => i.act <= G.act); const k = nav.findIndex((i) => i.id === id);
+    const lnk = (i, dir) => { if (!i) return '<span class="pn-void"></span>'; const lock = canRead(i.id) ? '' : ' <span aria-hidden="true">◌</span>'; return `<a class="btn pn-${dir}" href="#/p/${i.id}" aria-label="Pièce ${dir === 'prev' ? 'précédente' : 'suivante'} : ${i.id}${canRead(i.id) ? '' : ' (chez un coéquipier)'}">${dir === 'prev' ? `← ${i.id}${lock}` : `${i.id}${lock} →`}</a>`; };
+    return `<nav class="pnav" aria-label="Navigation entre les pièces">${lnk(nav[k - 1], 'prev')}<a class="btn ghost pn-list" href="#/pieces" aria-label="Retour au dossier">${k + 1}/${nav.length}</a>${lnk(nav[k + 1], 'next')}</nav>`;
+  }
+  function giveDialog(id, others) {
+    openDialog(`<h2>Transmettre la pièce ${esc(id)}</h2><p class="small mut">Votre coéquipier la recevra aussitôt sur son téléphone.</p><ul class="list">${others.map(([a, pl]) => `<li><button class="item wide" data-to="${a}"><span class="tag">${profIcon(pl.profile)}</span><span class="grow"><b>${esc(pl.name)}</b><span class="sub">${esc(profLabel(pl.profile))}${Net.online(a) ? ' · relié' : ' · hors ligne (recevra la pièce à la prochaine liaison)'}</span></span></button></li>`).join('')}</ul>`);
+    $$('#dlg [data-to]').forEach((b) => b.onclick = () => { emit('give', { p: id, to: b.dataset.to }); $('#dlg').close(); toast(`Pièce ${id} transmise à ${G.players[b.dataset.to].name}.`); });
+  }
+  function myRequests() {
+    return G.requests.filter((r) => !r.done && r.a !== DEV.id && !canRead(r.p, r.a) && canRead(r.p) && (() => { const idx = D.index.find((i) => i.id === r.p); return idx && holds(idx, myProfile()); })());
+  }
+
+  // ---------- Suspects ----------
+  views.suspects = () => {
+    setView(`<h1>Suspects</h1><ul class="list">${D.suspects.map((s) => {
+      const it = G.interro[s.id]; const avail = interroData(s.id).nodes.some((n) => n.act <= G.act);
+      return `<li><a class="item" href="#/s/${s.id}"><span class="tag">${s.code}</span><span class="grow"><b>${esc(s.name)}</b><span class="sub">${esc(s.role)}</span></span>${it && it.contra.length ? `<span class="pill bad">${it.contra.length} contradiction${it.contra.length > 1 ? 's' : ''}</span>` : avail ? '' : '<span class="pill">plus tard</span>'}</a></li>`;
+    }).join('')}</ul>
+    <h2>Grille d’analyse commune</h2><p class="small mut">Partagée par toute l’équipe. Touchez pour alterner « ? » → « oui » → « non ».</p>${mmoaTable()}`, 'Suspects');
+    bindMmoa();
+  };
+  function mmoaTable() {
+    const cols = [['m', 'Mobile'], ['o', 'Moyen'], ['p', 'Opport.'], ['a', 'Alibi ok']];
+    const lab = (v) => ['?', 'oui', 'non'][v || 0];
+    return `<div class="scrollx"><table class="mmoa"><thead><tr><th scope="col">Suspect</th>${cols.map(([, l]) => `<th scope="col">${l}</th>`).join('')}</tr></thead><tbody>${D.suspects.map((s) => `<tr><th scope="row">${esc(s.name)}</th>${cols.map(([k, l]) => { const v = (G.marks[s.id] || {})[k] || 0; return `<td><button data-s="${s.id}" data-k="${k}" data-v="${v}" aria-label="${l} pour ${esc(s.name)} : ${lab(v)}">${lab(v)}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+  function bindMmoa() { $$('.mmoa button').forEach((b) => b.onclick = () => { const v = ((G.marks[b.dataset.s] || {})[b.dataset.k] || 0); emit('mark', { s: b.dataset.s, c: b.dataset.k, v: (v + 1) % 3 }); }); }
+
+  views.suspect = (sid) => {
+    const s = suspect(String(sid).toLowerCase()) || D.suspects.find((x) => x.code === String(sid).toUpperCase());
+    if (!s) return setView('<h1>Suspect inconnu</h1>');
+    const it = G.interro[s.id] || { contra: [], conf: [] }; const avail = interroData(s.id).nodes.some((n) => n.act <= G.act);
+    setView(`<div class="suspect-head"><div class="ph">${s.portrait}</div><div><h1>${esc(s.name)}</h1><p class="mut" style="margin:0">${s.age} ans — ${esc(s.role)}</p></div></div>
+      <div class="card" style="margin-top:1rem"><p>${s.bio}</p></div>
+      ${it.contra.length ? `<h2>Contradictions relevées</h2><ul>${it.contra.map((c) => `<li>Pièce ${esc(c)}</li>`).join('')}</ul>` : ''}
+      ${it.conf.length ? '<p><span class="pill warn">Aveu partiel obtenu</span></p>' : ''}
+      <div class="row" style="margin-top:1rem">${avail ? `<a class="btn primary" href="#/i/${s.id}">Interroger</a>` : '<span class="pill">Pas encore entendu à ce stade de l’enquête</span>'}<a class="btn" href="#/board?add=${s.id}">Épingler au tableau</a></div>`, s.name);
+  };
+
+  // ---------- Interrogatoire partagé ----------
+  function moodLabel(m) { return m >= 75 ? 'Hostile' : m >= 45 ? 'Tendu' : 'Calme'; }
+  views.interro = (sid) => {
+    const s = suspect(sid); if (!s) return go('#/suspects');
+    const data = interroData(sid);
+    const it = G.interro[sid] || { mood: data.mood, asked: [], log: [], contra: [], conf: [], lockUntil: 0 };
+    const locked = it.lockUntil > Date.now();
+    const avail = data.nodes.filter((n) => n.act <= G.act && !it.asked.includes(n.id)
+      && (!n.requires || ((n.requires.seen || []).every((x) => G.seen.has(x)) && (n.requires.flags || []).every((f) => hasFlag(G, f)))));
+    const presentable = allPieces().filter((p) => p.act <= G.act && canRead(p.id));
+    const items = Object.keys(G.items).map(item).filter(Boolean);
+    const multi = Object.keys(G.players).length > 1;
+    setView(`<div class="suspect-head"><div class="ph">${s.portrait}</div><div style="flex:1"><h1>Interrogatoire</h1><p style="margin:0"><b>${esc(s.name)}</b></p>
+      <div class="mood" role="meter" aria-label="Humeur" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${it.mood}"><i style="width:${it.mood}%"></i></div><span class="small mut">Humeur : ${moodLabel(it.mood)}${multi ? ' · interrogatoire commun à toute l’équipe' : ''}</span></div></div>
+      <div class="row voicebar"><label class="opt inline"><input type="checkbox" id="autoV" ${LOC.autoInterro ? 'checked' : ''}> <span class="small">🔊 Lire les réponses à voix haute</span></label></div>
+      <div class="chat" id="chat" aria-live="polite"><div class="bubble sys">${data.intro}</div>${it.log.map((e) => bubble(e, multi, sid)).join('')}</div>
+      ${locked ? `<div class="notmine"><p><b>${esc(s.name)} exige la présence d’un avocat.</b> L’interrogatoire reprendra dans <span id="cd"></span>. Profitez-en pour relire le dossier.</p></div>` : `
+      <h2>Questions</h2><div class="qlist">${avail.length ? avail.map((n) => `<button class="qbtn" data-q="${n.id}">${n.q}</button>`).join('') : '<p class="mut small">Plus de nouvelle question pour l’instant. Consultez d’autres pièces, relevez des contradictions, ou présentez une pièce.</p>'}</div>
+      <h2>Présenter une pièce</h2><label for="pres">Pièce à présenter (parmi celles que vous avez en main)</label>
+      <select id="pres"><option value="">— Choisir —</option>${presentable.map((p) => `<option value="${p.id}">${p.id} — ${esc(strip(p.title))}</option>`).join('')}${items.length ? `<optgroup label="Scellés et objets saisis">${items.map((i) => `<option value="@${i.id}">${esc(strip(i.name))}</option>`).join('')}</optgroup>` : ''}</select>
+      <button class="btn" id="presBtn" style="margin-top:.6rem">Présenter</button>`}
+      <a class="btn ghost" href="#/s/${sid}" style="margin-top:1rem">← Fiche du suspect</a>`, 'Interrogatoire — ' + s.name);
+    const ll = (views.interro.len = views.interro.len || {});
+    if (ll[sid] !== it.log.length) {
+      const was = ll[sid]; ll[sid] = it.log.length; scrollChat();
+      const last = it.log[it.log.length - 1];
+      if (was != null && LOC.autoInterro && last && last.them) { const b = $$('#chat [data-say]').pop(); if (b) b.click(); }
+    }
+    $('#autoV').onchange = (e) => { LOC.autoInterro = e.target.checked; saveLoc(); if (!e.target.checked) Voice.stop(); };
+    if (locked) { const tick = () => { const r = Math.max(0, Math.ceil((it.lockUntil - Date.now()) / 1000)); const el = $('#cd'); if (!el) return; el.textContent = r + ' s'; if (r <= 0) refresh(); else setTimeout(tick, 1000); }; tick(); return; }
+    $$('[data-q]').forEach((b) => b.onclick = () => { emit('ask', { sid, n: b.dataset.q }); setTimeout(scrollChat, 30); });
+    $('#presBtn').onclick = () => {
+      const pid = $('#pres').value; if (!pid) return toast('Choisissez une pièce.');
+      const before = (G.interro[sid] || { contra: [] }).contra.length;
+      $('#pres').blur(); emit('present', { sid, p: pid });
+      setTimeout(() => { if ((G.interro[sid] || { contra: [] }).contra.length > before) toast('Contradiction relevée !'); scrollChat(); }, 60);
+    };
+  };
+  function bubble(e, multi, sid) {
+    if (e.sys) return `<div class="bubble sys">${esc(e.sys)}</div>`;
+    if (e.me) return `<div class="bubble me">${multi && e.by ? `<span class="by">${esc(e.by)}</span>` : ''}${esc(e.me)}</div>`;
+    const flags = (e.contra ? '<span class="flag contra">Contradiction</span> ' : '') + (e.conf ? '<span class="flag conf">Aveu partiel</span> ' : '') + (e.early ? '<span class="flag early">Mauvais moment</span> ' : '');
+    return `<div class="bubble them voicebox">${flags ? flags + '<br>' : ''}<span data-ln>${e.them}</span>${sid ? ` ${sayBtn([{ sp: sid, t: e.them }], '🔊')}` : ''}</div>`;
+  }
+  function scrollChat() { const c = $('#chat'); if (c && c.lastElementChild) c.lastElementChild.scrollIntoView({ block: 'center' }); }
+
+  // ---------- Énigmes ----------
+  views.puzzles = () => {
+    const list = D.acts.map((a) => {
+      const zs = L.acts[a.id] ? L.acts[a.id].puzzles : null;
+      return `<h2>${esc(a.title)}</h2>${zs ? `<ul class="list">${zs.map((z) => { const sv = G.solved[z.id]; return `<li><a class="item" href="#/z/${z.id}"><span class="tag">${sv ? '✓' : z.gate ? '🔒' : '?'}</span><span class="grow"><b>${esc(z.title)}</b><span class="sub">${esc(z.kind)}${sv ? ` · par ${esc(pname(sv.a))}` : ''}</span></span>${sv ? '<span class="pill ok">résolue</span>' : ''}</a></li>`; }).join('')}</ul>` : '<p class="mut small">Énigmes scellées.</p>'}`;
+    }).join('');
+    setView(`<h1>Énigmes</h1><p class="small mut">Chaque énigme a une réponse unique, déductible des pièces. Une énigme résolue par un coéquipier l’est pour toute l’équipe. Trois niveaux d’indices, partagés eux aussi.</p>${list}`, 'Énigmes');
+  };
+  views.puzzle = (zid) => {
+    const z = puzzle(zid);
+    if (!z) return setView('<h1>Énigme scellée</h1><p>Cette énigme appartient à un acte qui n’est pas encore ouvert.</p>');
+    const sv = G.solved[z.id]; const used = G.hints[z.id] || 0;
+    let input = '';
+    if (z.input === 'choice') input = `<fieldset class="opts"><legend class="sr">Réponses</legend>${z.choices.map(([v, l]) => `<label class="opt"><input type="radio" name="a" value="${v}"> <span>${esc(l)}</span></label>`).join('')}</fieldset>`;
+    else if (z.input === 'multi') input = `<fieldset class="opts"><legend class="sr">Réponses</legend>${z.choices.map(([v, l]) => `<label class="opt"><input type="checkbox" name="a" value="${v}"> <span>${esc(l)}</span></label>`).join('')}</fieldset>`;
+    else input = `<label for="ans">Votre réponse</label><input id="ans" class="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" ${z.input.startsWith('digits') ? `inputmode="numeric" maxlength="${z.input.slice(-1)}"` : 'maxlength="24"'}>`;
+    setView(`<p class="small mut">${esc(z.kind)}${z.gate ? ' · verrou de fin d’acte' : ''}</p><h1>${esc(z.title)}</h1><div class="card"><p>${z.prompt}</p><p class="small mut">Pièces utiles : ${z.pieces.map((p) => `<a href="#/p/${p}">${p}</a>`).join(', ')}</p></div>
+      ${sv ? `<div class="card"><p class="feedback ok">✓ Résolue par ${esc(pname(sv.a))}.</p><p>${z.reward}</p></div>` : `
+      <form id="zf" class="card" novalidate>${input}<button class="btn primary block" style="margin-top:.8rem">Valider pour l’équipe</button><p class="feedback" id="fb" role="alert"></p></form>`}
+      <h2>Indices</h2><div class="hints">${z.hints.map((h, i) => i < used ? `<div class="hint"><b>Indice ${i + 1}.</b> ${h}</div>` : '').join('')}</div>
+      ${used < 3 && !sv ? `<button class="btn" id="hintBtn" style="margin-top:.6rem">Révéler l’indice ${used + 1} à toute l’équipe (−${hintCost(used)} pts)</button>` : ''}`, z.title);
+    const hb = $('#hintBtn'); if (hb) hb.onclick = async () => { if (await confirmDlg(`Révéler l’indice ${used + 1} ? Il coûte ${hintCost(used)} points à l’équipe.`, 'Révéler')) emit('hint', { z: z.id, level: used }); };
+    const f = $('#zf'); if (!f) return;
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      let ans = '';
+      if (z.input === 'choice') ans = ($('input[name=a]:checked', f) || {}).value || '';
+      else if (z.input === 'multi') ans = $$('input[name=a]:checked', f).map((x) => x.value).sort().join(',');
+      else ans = $('#ans').value;
+      if (!norm(ans)) { $('#fb').textContent = 'Saisissez une réponse.'; return; }
+      document.activeElement.blur();
+      await solveAttempt(z, ans, f);
+    };
+  };
+  async function solveAttempt(z, ans, form) {
+    const ok = (await puzzleHash(z.id, ans)) === z.hash;
+    if (!ok) {
+      const fb = $('#fb'); if (fb) { fb.textContent = 'Ce n’est pas la bonne réponse. Relisez les pièces utiles.'; fb.className = 'feedback bad'; }
+      if (form) { form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); }
+      return false;
+    }
+    if (!G.solved[z.id]) emit('solve', { z: z.id, ans: norm(ans), gate: z.gate || null });
+    toast('Bonne réponse !');
+    return true;
+  }
+
+  // ---------- Tablette de la victime ----------
+  views.tablet = (tab) => {
+    if (!L.tablet) {
+      let typed = views.tablet.typed || '';
+      const draw = () => {
+        setView(`<h1 class="sr">${esc(UI.device)}</h1><div class="phone tablet"><div class="status"><span>${esc(UI.deviceModel)}</span><span>${esc(UI.battery)}</span></div>
+          <div class="lock"><div class="time">${esc(D.tabletLock.time)}</div><div class="small">${esc(D.tabletLock.date)}</div><p style="margin-top:1.2rem">Saisissez le code</p>
+          <div class="dots" aria-label="${typed.length} chiffres saisis">${[0, 1, 2, 3].map((i) => `<i class="${i < typed.length ? 'on' : ''}"></i>`).join('')}</div>
+          <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, 'OK'].map((k) => `<button data-k="${k}" aria-label="${k === '⌫' ? 'Effacer' : k}">${k}</button>`).join('')}</div>
+          <p class="feedback" id="fb" role="alert"></p><p class="small"><a href="#/z/tablette">Énigme et indices</a></p></div></div>`, UI.deviceShort);
+        $$('[data-k]').forEach((b) => b.onclick = async () => {
+          const k = b.dataset.k;
+          if (k === '⌫') typed = typed.slice(0, -1); else if (k !== 'OK' && typed.length < 4) typed += k;
+          views.tablet.typed = typed;
+          if (typed.length === 4 && k !== '⌫') {
+            const ok = await solveAttempt(puzzle('tablette'), typed, $('.phone'));
+            views.tablet.typed = '';
+            if (!ok) { typed = ''; draw(); $('#fb').textContent = 'Code incorrect.'; $('#fb').className = 'feedback bad'; }
+            return;
+          }
+          draw();
+        });
+      };
+      draw(); return;
+    }
+    tab = tab || 'sms'; const P = L.tablet;
+    const tabs = [['sms', 'Messages'], ['calls', 'Appels'], ['photos', 'Photos'], ['notes', 'Notes'], ['map', 'Lieux'], ['health', 'Santé']];
+    let body = '';
+    if (tab === 'sms') body = P.threads.map((t) => `<div class="thread-h">${esc(t.with)} <span class="small mut">${esc(t.number)}</span></div><div class="sms">${t.msgs.map((m) => `<div class="m ${m[0]}">${m[2]}<span class="t">${esc(m[1])}</span></div>`).join('')}</div>`).join('');
+    if (tab === 'calls') body = `<ul class="list">${P.calls.map((c) => `<li class="item"><span class="grow"><b>${esc(c[2])}</b><span class="sub">${esc(c[0])} · ${esc(c[1])} · ${esc(c[3])}</span></span></li>`).join('')}</ul>`;
+    if (tab === 'photos') body = `<div class="ph-grid">${P.photos.map((p) => `<figure><div class="zoomable">${p.svg}</div><figcaption>${p.caption}</figcaption></figure>`).join('')}</div>`;
+    if (tab === 'notes') body = P.notes.map((n) => `<div class="card"><b>${n.title}</b><p style="white-space:pre-line;margin:.3rem 0 0">${n.body}</p></div>`).join('');
+    if (tab === 'map') body = `<ul class="list">${P.map.map((m) => m[0] === '—' ? `<li class="small mut">${esc(m[1])}</li>` : `<li class="item"><span class="tag">${esc(m[0])}</span><span class="grow">${esc(m[1])}</span></li>`).join('')}</ul>`;
+    if (tab === 'health') body = `<table class="grid dark"><thead><tr>${UI.healthCols.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${P.health.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="small">${P.health.note}</p>`;
+    setView(`<h1 class="sr">${esc(UI.device)}</h1><div class="phone tablet"><div class="status"><span>${esc(UI.deviceModel)} · ${esc(UI.syncedWith)} ${esc(P.number)}</span><span>${esc(UI.battery)}</span></div>
+      <div class="ptabs six" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${k === tab}" data-t="${k}">${l}</button>`).join('')}</div>
+      <div role="tabpanel">${body}</div></div>`, UI.deviceShort);
+    $$('[data-t]').forEach((b) => b.onclick = () => go('#/tablet/' + b.dataset.t));
+  };
+
+  // ---------- Messagerie ----------
+  views.mail = (i) => {
+    if (G.act < 3) return setView(`<h1>Messagerie</h1><p>${esc(UI.mailNotYet)}</p>`);
+    if (!L.mail) {
+      setView(`<h1>${esc(UI.mail)}</h1><form id="mf" class="card"><p>${esc(UI.mailMachine)}</p><label for="pw">Mot de passe</label><input id="pw" type="text" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn primary block" style="margin-top:.8rem">Se connecter</button><p class="feedback" id="fb" role="alert"></p><p class="small"><a href="#/z/mdp">Énigme et indices</a></p></form>`, 'Messagerie');
+      $('#mf').onsubmit = async (e) => { e.preventDefault(); document.activeElement.blur(); await solveAttempt(puzzle('mdp'), $('#pw').value, $('#mf')); };
+      return;
+    }
+    const M = L.mail.mails;
+    if (i !== undefined && M[+i]) { const m = M[+i]; return setView(`<a class="btn ghost" href="#/mail">← Boîtes</a><h1>${m.subject}</h1><p class="small mut">${esc(m.box)}<br>De : ${m.from}<br>À : ${m.to}<br>${esc(m.date)}</p><div class="card mailbody">${m.body}</div>`, 'Messagerie'); }
+    const boxes = [...new Set(M.map((m) => m.box))];
+    setView(`<h1>Messagerie</h1>${boxes.map((b) => `<h2>${esc(b)}</h2><ul class="list">${M.map((m, k) => m.box === b ? `<li><a class="item" href="#/mail/${k}"><span class="grow"><b>${m.subject}</b><span class="sub">${m.from} → ${m.to} · ${esc(m.date)}</span></span></a></li>` : '').join('')}</ul>`).join('')}`, 'Messagerie');
+  };
+
+  // ---------- Vidéo & répondeur ----------
+  views.video = () => {
+    const vids = allPieces().filter((p) => p.type === 'cctv' && p.act <= G.act);
+    setView(`<h1>${esc(UI.video)}</h1>${vids.map((p) => canRead(p.id) ? `<div class="paper-wrap" style="margin-bottom:1.2rem">${p.html}</div>` : `<div class="notmine">La pièce ${p.id} est chez un coéquipier. <a href="#/p/${p.id}">Demander</a></div>`).join('') || '<p class="mut">Aucun enregistrement pour l’instant.</p>'}`, UI.video);
+  };
+  views.audio = () => {
+    const au = allPieces().filter((p) => p.type === 'audio' && p.act <= G.act);
+    setView(`<h1>${esc(UI.audio)}</h1><p class="small mut">Lecture par la synthèse vocale de votre appareil. Transcription intégrale sous chaque enregistrement.</p>${au.map((p) => canRead(p.id) ? `<div class="paper-wrap" style="margin-bottom:1.2rem">${p.html}</div>` : `<div class="notmine">La pièce ${p.id} est chez un coéquipier. <a href="#/p/${p.id}">Demander</a></div>`).join('')}`, UI.audio);
+  };
+
+  // ---------- Codes et QR ----------
+  function openCode(raw) {
+    const s = String(raw).trim();
+    if (s.includes('NS1.')) { go('#/join/' + s.slice(s.indexOf('NS1.'))); return true; }
+    const hash = s.includes('#/') ? s.slice(s.indexOf('#/')) : null;
+    if (hash) { go(hash); return true; }
+    const c = norm(s);
+    if (D.index.some((i) => i.id === c)) { go('#/p/' + c); return true; }
+    const sp = D.suspects.find((x) => x.code === c); if (sp) { go('#/s/' + sp.id); return true; }
+    if (D.screens[c]) { go(D.screens[c]); return true; }
+    return false;
+  }
+  views.code = () => {
+    setView(`<h1>Saisir un code</h1><p class="mut">Chaque QR code imprimé est accompagné d’un code de secours (ex. <b>A07</b>, <b>S3</b>, <b>${esc(UI.deviceCode)}</b>).</p>
+      <form id="cf" class="card"><label for="c">Code</label><input id="c" class="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10"><button class="btn primary block" style="margin-top:.8rem">Ouvrir</button><p class="feedback" id="fb" role="alert"></p></form>`, 'Code');
+    $('#cf').onsubmit = (e) => { e.preventDefault(); const v = $('#c').value; $('#c').blur(); if (!openCode(v)) { $('#fb').textContent = 'Code inconnu.'; $('#fb').className = 'feedback bad'; } };
+  };
+  views.scan = () => {
+    setView(`<h1>Scanner un QR code</h1><p class="mut small">Visez le QR code d’une pièce, d’une fiche suspect ou l’invitation d’un coéquipier.</p>${scanPanel('sc', 'Code ou lien')}`, 'Scanner');
+    bindScan('sc', async (txt) => { if (!openCode(txt)) throw new Error('Ce QR code n’appartient pas à ce jeu.'); });
+  };
+
+  // ---------- Équipe : liaison, demandes, fil ----------
+  views.team = () => {
+    if (!GAME.gid) return go('#/');
+    const players = Object.entries(G.players);
+    const unread = G.chat.filter((m) => m.a !== DEV.id).length;
+    if (LOC.chatRead !== unread) { LOC.chatRead = unread; saveLoc(); setTimeout(updateChrome, 0); }
+    const reqs = myRequests();
+    const missing = teamSize() - players.length;
+    setView(`<h1>Équipe</h1>
+      <div class="card"><ul class="plist">${players.map(([id, p]) => `<li><span class="dot ${Net.online(id) ? 'on' : ''}" aria-label="${Net.online(id) ? 'relié' : 'hors ligne'}"></span><span class="grow"><b>${esc(p.name)}${id === DEV.id ? ' (vous)' : ''}</b> <span class="small mut">${profIcon(p.profile)} ${esc(profLabel(p.profile))}</span></span></li>`).join('')}</ul>
+        ${missing > 0 ? `<p class="small mut">${missing} place${missing > 1 ? 's' : ''} libre${missing > 1 ? 's' : ''} dans l’équipe.</p>` : ''}
+        <div class="row" style="margin-top:.6rem">${NSNet.supported && teamSize() > 1 ? '<button class="btn primary" id="inv">＋ Relier un téléphone</button>' : ''}<a class="btn" href="#/profile">Changer de profil</a></div>
+        ${teamSize() > 1 ? `<p class="small mut" style="margin-top:.6rem">${Net.connectedCount() ? `${Net.connectedCount()} liaison(s) directe(s) active(s). Gardez l’application ouverte : l’écran reste allumé.` : 'Aucune liaison active. Reliez les téléphones : tout ce que fait l’un apparaît chez les autres.'}</p>` : ''}</div>
+      ${reqs.length ? `<h2>Demandes de pièces</h2><ul class="list">${reqs.map((r) => `<li class="item"><span class="grow"><b>${esc(pnameCap(r.a))}</b> demande la pièce <a href="#/p/${r.p}">${r.p}</a></span><button class="btn primary" data-give="${r.p}" data-to="${r.a}">Transmettre</button></li>`).join('')}</ul>` : ''}
+      <h2>Fil de l’équipe</h2>
+      <form id="chatf" class="row" style="flex-wrap:nowrap"><label for="msg" class="sr">Message</label><input id="msg" type="text" maxlength="600" placeholder="Écrire à l’équipe… (citez une pièce : A05)" autocomplete="off"><button class="btn primary" aria-label="Envoyer">➤</button></form>
+      <div class="feed" aria-live="polite">${timeline().map(feedItem).join('') || '<p class="mut small">Rien pour l’instant.</p>'}</div>`, 'Équipe');
+    const ib = $('#inv'); if (ib) ib.onclick = inviteDialog;
+    $$('[data-give]').forEach((b) => b.onclick = () => { emit('give', { p: b.dataset.give, to: b.dataset.to }); toast('Pièce transmise.'); });
+    $('#chatf').onsubmit = (e) => { e.preventDefault(); const v = $('#msg').value.trim(); if (!v) return; $('#msg').value = ''; emit('msg', { txt: v }); $('#msg').focus(); };
+  };
+  function timeline() {
+    const items = [...G.chat.filter((m) => m.txt).map((m) => ({ ...m, type: 'msg' })), ...G.feed.map((f) => ({ ...f, type: 'feed' }))];
+    return items.sort((a, b) => b.t - a.t).slice(0, 120);
+  }
+  const linkify = (s) => esc(s).replace(/\b([ABC](?:0[1-9]|1[0-7]))\b/g, '<a href="#/p/$1">$1</a>').replace(/\b(S[1-8])\b/g, (m) => { const sp = D.suspects.find((x) => x.code === m); return sp ? `<a href="#/s/${sp.id}">${m}</a>` : m; });
+  function feedItem(it) {
+    const hm = new Date(it.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    if (it.type === 'msg') return `<div class="fmsg ${it.a === DEV.id ? 'mine' : ''}"><span class="small mut">${esc(pnameCap(it.a))} · ${hm}</span><div>${linkify(it.txt)}</div></div>`;
+    return `<div class="fev ${esc(it.kind)}"><span class="small mut">${hm}</span> ${linkify(it.txt)}</div>`;
+  }
+
+  // Hôte : affiche une invitation, puis lit la réponse de l'invité.
+  async function inviteDialog() {
+    const inviteId = rid(5);
+    openDialog('<h2>Relier un téléphone</h2><p class="mut">Préparation de l’invitation…</p>', () => { const pd = Net.pending.get(inviteId); if (pd && pd.state !== 'open') { try { pd.pc.close(); } catch { /* */ } Net.pending.delete(inviteId); } Scanner.stop(); });
+    let r;
+    try { r = await NSNet.invite(GAME.gid, inviteId, { n: DEV.name }); } catch { $('#dlg').innerHTML = '<h2>Liaison impossible</h2><p>Ce navigateur ne permet pas la liaison directe. Vous pouvez jouer sans liaison : partagez les réponses à voix haute.</p><button class="btn" onclick="this.closest(\'dialog\').close()">Fermer</button>'; return; }
+    const key = 'inv-' + inviteId;
+    const pd = { pc: r.pc, dc: r.dc, state: 'waiting' }; Net.pending.set(inviteId, pd);
+    const peer = Net.attach(key, r.pc, r.dc, 'host');
+    const link = BASE + '#/join/' + r.code;
+    const svg = await qr(link);
+    const d = $('#dlg'); if (!d.open) return;
+    d.innerHTML = `<div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>✕ Fermer</button></div>
+      <h2>Relier un téléphone</h2>
+      <ol class="steps"><li><b>Sur l’autre téléphone</b>, scannez ce QR code (appareil photo, ou bouton ⌖ de l’application).</li></ol>
+      <div class="qrbox" aria-label="QR code d’invitation">${svg}</div>
+      <div class="row"><button class="btn" id="cpy">Copier le lien d’invitation</button>${navigator.share ? '<button class="btn" id="shr">Partager…</button>' : ''}</div>
+      <ol class="steps" start="2"><li>L’autre téléphone affiche à son tour un QR code de réponse : <b>scannez-le ici</b>.</li></ol>
+      ${scanPanel('ans', 'Code réponse')}
+      <p class="feedback" id="st" role="status"></p>`;
+    $('[data-close]', d).onclick = () => d.close();
+    $('#cpy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Lien copié.'); } catch { prompt('Copiez ce lien :', link); } };
+    const sh = $('#shr'); if (sh) sh.onclick = () => navigator.share({ title: D.meta.title, text: 'Rejoins mon enquête', url: link }).catch(() => {});
+    bindScan('ans', async (txt) => {
+      const ans = await NSNet.readAnswer(txt);
+      if (ans.i !== inviteId) throw new Error('Cette réponse correspond à une autre invitation.');
+      $('#st').textContent = 'Liaison en cours…'; $('#st').className = 'feedback';
+      await NSNet.complete(r.pc, ans);
+    });
+    const wait = setInterval(() => {
+      if (!d.open) { clearInterval(wait); return; }
+      if (peer.state === 'open' && peer.remote) {
+        clearInterval(wait); pd.state = 'open'; Net.pending.delete(inviteId); Scanner.stop();
+        d.innerHTML = `<h2>Téléphone relié ✓</h2><p><b>${esc(peer.name)}</b> est relié à votre appareil. La partie se synchronise.</p><div class="row"><button class="btn primary" id="more">Relier un autre téléphone</button><button class="btn" id="ok">Terminé</button></div>`;
+        $('#ok').onclick = () => d.close();
+        $('#more').onclick = () => { d.close(); setTimeout(inviteDialog, 50); };
+      }
+    }, 300);
+  }
+
+  // Invité : lit l'invitation, rejoint la partie, affiche la réponse.
+  views.joinscan = () => {
+    setView(`<h1>Rejoindre une partie</h1><p class="mut">Sur le téléphone de votre coéquipier : <b>Équipe → Relier un téléphone</b>. Scannez le QR code affiché.</p>${scanPanel('js', 'Lien ou code d’invitation')}`, 'Rejoindre');
+    bindScan('js', async (txt) => { if (!txt.includes('NS1.')) throw new Error('Ce QR code n’est pas une invitation.'); go('#/join/' + txt.slice(txt.indexOf('NS1.'))); });
+  };
+  views.join = async (code) => {
+    if (!code) return go('#/joinscan');
+    let inv;
+    try { inv = await NSNet.readInvite(decodeURIComponent(code)); } catch { return setView('<h1>Invitation illisible</h1><p>Demandez à votre coéquipier d’afficher une nouvelle invitation.</p><a class="btn" href="#/joinscan">Scanner à nouveau</a>'); }
+    const st = views.join.st;
+    if (st && st.code === code && st.peer) return joinWait(st);
+    const sameGame = GAME.gid === inv.g;
+    setView(`<h1>Rejoindre l’enquête</h1><p>Invitation de <b>${esc((inv.m && inv.m.n) || 'votre coéquipier')}</b>.</p>
+      ${GAME.gid && !sameGame && GAME.log.length ? '<div class="notmine"><p>Une autre partie est en cours sur cet appareil. La rejoindre l’effacera.</p></div>' : ''}
+      ${sameGame ? '<p class="small mut">Cet appareil fait déjà partie de cette enquête : la liaison va être rétablie.</p>' : ''}
+      <form id="jf"><label for="nm">Votre prénom</label><input id="nm" type="text" maxlength="24" value="${esc(DEV.name)}" required>
+      <button class="btn primary block" style="margin-top:1rem">${sameGame ? 'Rétablir la liaison' : 'Rejoindre'}</button></form>`, 'Rejoindre');
+    $('#jf').onsubmit = async (e) => {
+      e.preventDefault(); const nm = $('#nm').value.trim(); if (!nm) return;
+      DEV.name = nm; write(K.dev, DEV);
+      if (!sameGame) newGame(inv.g);
+      setView('<h1>Rejoindre l’enquête</h1><p class="mut">Préparation de la réponse…</p>');
+      let r;
+      try { r = await NSNet.answer(inv, { n: nm }); } catch { return setView('<h1>Liaison impossible</h1><p>Ce navigateur ne permet pas la liaison directe, ou l’invitation a expiré. Demandez une nouvelle invitation.</p>'); }
+      const peer = Net.attach('j-' + inv.i, r.pc, r.dc, 'guest');
+      const svg = await qr(r.code);
+      views.join.st = { code, peer, r, svg };
+      joinWait(views.join.st);
+    };
+  };
+  function joinWait(st) {
+    if (st.peer.state === 'open' && st.peer.remote) {
+      views.join.st = null;
+      const mine = me();
+      if (!mine || !mine.profile) return go('#/profile');
+      emit('join', { name: DEV.name, profile: mine.profile });
+      return go(LOC.signalDone[G.act] ? '#/team' : '#/signal');
+    }
+    setView(`<h1>Montrez ce QR code</h1><p>Sur le téléphone de votre coéquipier, scannez ce code avec la zone « réponse » de l’invitation.</p>
+      <div class="qrbox big" aria-label="QR code de réponse">${st.svg}</div>
+      <details><summary>Pas de caméra ? Code à envoyer</summary><textarea readonly rows="4" id="ansTxt">${esc(st.r.code)}</textarea><button class="btn" id="cpyA">Copier</button></details>
+      <p class="mut small" aria-live="polite">${st.peer.state === 'closed' ? 'La liaison a échoué. Demandez une nouvelle invitation.' : 'En attente de la liaison…'}</p>`, 'Rejoindre');
+    $('#cpyA').onclick = async () => { try { await navigator.clipboard.writeText(st.r.code); toast('Code copié.'); } catch { $('#ansTxt').select(); } };
+    clearTimeout(joinWait.t); joinWait.t = setTimeout(() => { if (location.hash.startsWith('#/join/')) joinWait(st); }, 400);
+  }
+
+  // ---------- Tableau d'enquête partagé ----------
+  views.board = (q) => {
+    const params = new URLSearchParams(q || '');
+    const add = params.get('add');
+    const B = G.board;
+    const pos = { ...B.pos };
+    D.suspects.forEach((s, i) => { if (!pos[s.id] && !B.removed.has(s.id)) pos[s.id] = [40 + (i % 4) * 190, 40 + Math.floor(i / 4) * 150]; });
+    if (add && !B.pos[add]) { const n = Object.keys(pos).length; emit('pos', { id: add, x: 40 + (n % 6) * 210, y: 340 + Math.floor(n / 6) * 150 }); history.replaceState(null, '', '#/board'); return; }
+    const label = (id) => { const s = suspect(id); if (s) return { t: s.name, sub: s.role, sus: true }; const p = piece(id); return p ? { t: id, sub: strip(p.title) } : { t: id, sub: '' }; };
+    const links = Object.entries(B.links);
+    setView(`<h1>Tableau d’enquête</h1><p class="small mut">Partagé par toute l’équipe. Faites glisser les fiches. Mode « Relier » : touchez deux fiches pour tendre un fil. Touchez une fiche pour l’annoter.</p>
+      <div class="row" style="margin-bottom:.6rem"><button class="btn" id="linkMode" aria-pressed="false">Relier</button><button class="btn" id="addPiece">+ Pièce</button><button class="btn ghost" id="clearLinks">Effacer les fils</button></div>
+      <div class="board-wrap" id="bw"><div class="board" id="board"><svg class="links" id="links"></svg>${Object.entries(pos).map(([id, [x, y]]) => { const l = label(id); return `<div class="node ${l.sus ? 'sus' : ''}" data-id="${esc(id)}" style="left:${x}px;top:${y}px" tabindex="0" role="button" aria-label="${esc(l.t)}"><span class="pin"></span><b>${esc(l.t)}</b>${esc(l.sub).slice(0, 70)}${B.notes[id] ? `<div class="nnote">${esc(B.notes[id])}</div>` : ''}</div>`; }).join('')}<div class="lklayer" id="lklayer"></div></div></div>
+      <h2>Fils tendus</h2><ul id="linklist" class="linklist">${links.map(([k, l]) => `<li><span class="grow"><b>${esc(label(l[0]).t)}</b> ↔ <b>${esc(label(l[1]).t)}</b>${l[2] ? `<span class="lkt">« ${esc(l[2])} »</span>` : '<span class="mut small"> sans légende</span>'} <span class="mut small">(${esc(pname(l[3]))})</span></span><button class="btn ghost" data-edit="${k}" aria-label="Modifier la légende de ce fil">✎</button><button class="btn ghost" data-del="${k}" aria-label="Supprimer ce fil">✕</button></li>`).join('') || '<li class="mut">Aucun fil pour l’instant.</li>'}</ul>
+      <h2>Grille d’analyse</h2>${mmoaTable()}`, 'Tableau');
+    const bw = $('#bw'); if (views.board.scroll) { bw.scrollLeft = views.board.scroll[0]; bw.scrollTop = views.board.scroll[1]; }
+    bw.onscroll = () => { views.board.scroll = [bw.scrollLeft, bw.scrollTop]; };
+    bindMmoa(); drawLinks();
+    let linkMode = views.board.linkMode || false; let first = null;
+    if (linkMode) { $('#linkMode').setAttribute('aria-pressed', 'true'); $('#linkMode').classList.add('primary'); }
+    $('#linkMode').onclick = (e) => { linkMode = views.board.linkMode = !linkMode; e.target.setAttribute('aria-pressed', linkMode); e.target.classList.toggle('primary', linkMode); first = null; $$('.node.sel').forEach((n) => n.classList.remove('sel')); };
+    $('#clearLinks').onclick = async () => { if (await confirmDlg('Effacer tous les fils du tableau, pour toute l’équipe ?', 'Effacer')) emit('clearlinks'); };
+    $('#addPiece').onclick = () => {
+      const avail = allPieces().filter((p) => p.act <= G.act && !pos[p.id] && canRead(p.id));
+      openDialog(`<h2>Épingler une pièce</h2><ul class="list">${avail.map((p) => `<li><a class="item" href="#/board?add=${p.id}"><span class="tag">${p.id}</span><span class="grow">${p.title}</span></a></li>`).join('') || '<li>Toutes vos pièces sont déjà épinglées.</li>'}</ul>`);
+      $$('#dlg a').forEach((a) => a.addEventListener('click', () => $('#dlg').close()));
+    };
+    $$('[data-del]').forEach((b) => b.onclick = () => emit('unlink', { link: b.dataset.del }));
+    const editLink = (k) => {
+      const l = G.board.links[k]; if (!l) return;
+      openDialog(`<h2>Fil : ${esc(label(l[0]).t)} ↔ ${esc(label(l[1]).t)}</h2><label for="lke">Légende (lisible par toute l’équipe)</label><input id="lke" type="text" maxlength="40" value="${esc(l[2])}">
+        <div class="row" style="margin-top:.6rem"><button class="btn primary" id="lkesv">Enregistrer</button><button class="btn danger" id="lkedel">Supprimer le fil</button></div>`);
+      $('#lkesv').onclick = () => { const v = $('#lke').value.trim(); $('#dlg').close(); emit('relabel', { link: k, l: v }); };
+      $('#lkedel').onclick = () => { $('#dlg').close(); emit('unlink', { link: k }); };
+    };
+    views.board.editLink = editLink;
+    $$('[data-edit]').forEach((b) => b.onclick = () => editLink(b.dataset.edit));
+    $$('.node').forEach((n) => {
+      let sx, sy, ox, oy, moved = false;
+      n.onpointerdown = (e) => { n.setPointerCapture(e.pointerId); sx = e.clientX; sy = e.clientY; ox = parseInt(n.style.left); oy = parseInt(n.style.top); moved = false; refresh.lock = true; };
+      n.onpointermove = (e) => { if (sx === undefined) return; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) + Math.abs(dy) > 6) moved = true; if (moved) { n.style.left = Math.max(0, ox + dx) + 'px'; n.style.top = Math.max(0, oy + dy) + 'px'; pos[n.dataset.id] = [parseInt(n.style.left), parseInt(n.style.top)]; drawLinks(); } };
+      n.onpointerup = () => { if (sx === undefined) return; sx = undefined; refresh.lock = false; const id = n.dataset.id; if (moved) emit('pos', { id, x: parseInt(n.style.left), y: parseInt(n.style.top) }); else activate(n); };
+      n.onpointercancel = () => { sx = undefined; refresh.lock = false; };
+      n.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(n); } };
+    });
+    function activate(n) {
+      const id = n.dataset.id;
+      if (linkMode) {
+        if (!first) { first = id; n.classList.add('sel'); return; }
+        if (first !== id) { const a = first; first = null; openDialog(`<h2>Nouveau fil</h2><p>${esc(label(a).t)} ↔ ${esc(label(id).t)}</p><label for="lk">Légende (facultatif)</label><input id="lk" type="text" maxlength="40"><button class="btn primary" id="lkok" style="margin-top:.6rem">Tendre le fil</button>`);
+          $('#lkok').onclick = () => { const l = $('#lk').value.trim(); $('#dlg').close(); emit('link', { from: a, to: id, l }); }; return; }
+        first = null; $$('.node.sel').forEach((x) => x.classList.remove('sel')); return;
+      }
+      openDialog(`<h2>Note : ${esc(label(id).t)}</h2><label for="nt">Annotation visible par l’équipe</label><textarea id="nt" maxlength="140">${esc(B.notes[id] || '')}</textarea>
+        <div class="row" style="margin-top:.6rem"><button class="btn primary" id="sv">Enregistrer</button>${piece(id) ? `<a class="btn" href="#/p/${id}">Ouvrir la pièce</a>` : `<a class="btn" href="#/s/${id}">Ouvrir la fiche</a>`}<button class="btn danger" id="rm">Retirer du tableau</button></div>`);
+      $('#sv').onclick = () => { const v = $('#nt').value.trim(); $('#dlg').close(); emit('note', { id, txt: v }); };
+      $('#rm').onclick = () => { $('#dlg').close(); emit('remove', { id }); };
+      $$('#dlg a').forEach((a) => a.addEventListener('click', () => $('#dlg').close()));
+    }
+  };
+  // Fils et légendes. Les légendes sont des étiquettes HTML au premier plan (au-dessus des fiches et des fils),
+  // sur fond contrasté, placées le long du fil à un endroit qui ne recouvre aucune fiche ni autre légende.
+  function drawLinks() {
+    const svgEl = $('#links'); const layer = $('#lklayer'); if (!svgEl) return;
+    const nodes = $$('.node'); const box = (n) => ({ x: n.offsetLeft, y: n.offsetTop, w: n.offsetWidth, h: n.offsetHeight });
+    const nb = {}; nodes.forEach((n) => { nb[n.dataset.id] = box(n); });
+    const ctr = (id) => { const r = nb[id]; return r ? [r.x + r.w / 2, r.y + r.h / 2] : null; };
+    const links = Object.entries(G.board.links).map(([k, [a, b, l]]) => ({ k, l, p: ctr(a), q: ctr(b) })).filter((x) => x.p && x.q);
+    svgEl.innerHTML = links.map(({ p, q }) => `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`).join('');
+    if (!layer) return;
+    const withL = links.filter((x) => x.l);
+    layer.innerHTML = withL.map((x) => `<button class="lklabel" data-link="${x.k}" title="Toucher pour relire ou modifier">${esc(x.l)}</button>`).join('');
+    const obst = Object.values(nb).map((r) => ({ x: r.x - 6, y: r.y - 10, w: r.w + 12, h: r.h + 16 }));
+    const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    const placed = [];
+    const TS = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.12, 0.88];
+    $$('.lklabel', layer).forEach((el, i) => {
+      const { p, q } = withL[i]; const w = el.offsetWidth, h = el.offsetHeight;
+      const dx = q[0] - p[0], dy = q[1] - p[1]; const len = Math.hypot(dx, dy) || 1; const nx = -dy / len, ny = dx / len;
+      let best = null, bestScore = Infinity;
+      outer: for (const off of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) for (const t of TS) {
+        const cx = p[0] + dx * t + nx * off * (h + 4), cy = p[1] + dy * t + ny * off * (h + 4);
+        const r = { x: Math.max(2, cx - w / 2), y: Math.max(2, cy - h / 2), w, h };
+        const score = obst.filter((o) => hit(r, o)).length * 10 + placed.filter((o) => hit(r, o)).length * 10 + Math.abs(off) * 0.5 + Math.abs(t - 0.5);
+        if (score < bestScore) { bestScore = score; best = r; }
+        if (score < 1) break outer;
+      }
+      placed.push(best); el.style.left = best.x + 'px'; el.style.top = best.y + 'px';
+      el.onclick = (e) => { e.stopPropagation(); if (views.board.editLink) views.board.editLink(el.dataset.link); };
+    });
+  }
+
+
+  // ---------- Accusation commune ----------
+  // « {qui} » dans une question ou une réponse : prénom du coupable choisi à la première ligne (sinon « le coupable »).
+  function accFill(txt, quiVal) {
+    if (!String(txt).includes('{qui}')) return txt;
+    const q = D.accusation.questions.find((x) => x.id === 'qui'); const c = q && q.choices.find((x) => x[0] === quiVal);
+    return String(txt).replace(/\{qui\}/g, c ? c[1].split(' ')[0] : 'le coupable');
+  }
+  function accRefill() { const c = $('#af input[name=qui]:checked'); $$('#af [data-tpl]').forEach((el) => { el.textContent = accFill(el.dataset.tpl, c && c.value); }); }
+  views.accuse = () => {
+    if (G.act < 3) return setView('<h1>Accusation finale</h1><div class="notmine"><p>La procureure n’acceptera une accusation qu’à l’acte III, quand tous les alibis auront été vérifiés.</p></div>', 'Accusation');
+    if (G.final) return go('#/result');
+    const A = D.accusation; const mine = G.votes[DEV.id] || {};
+    const players = Object.entries(G.players);
+    const multi = players.length > 1;
+    const agree = (qid) => { const vals = players.map(([a]) => (G.votes[a] || {})[qid]).filter(Boolean); return vals.length === players.length && new Set(vals).size === 1; };
+    setView(`<h1>Accusation finale</h1><p>${A.intro}</p>
+      ${multi ? '<p class="small mut">Chacun indique sa proposition ; elles s’affichent chez tous. Quand l’équipe est d’accord, l’un de vous porte l’accusation au nom de tous.</p>' : ''}
+      <p class="small mut">Accusations rejetées : ${G.accusations.length} (−${D.hintCosts.wrongAccusationPenalty} pts chacune).</p>
+      <form id="af">${A.questions.map((q) => `<fieldset class="card opts"><legend><b data-tpl="${esc(q.text)}">${esc(accFill(q.text, mine.qui))}</b> <span class="small mut">(${q.points} pts)</span> ${multi ? (agree(q.id) ? '<span class="pill ok">accord</span>' : '<span class="pill warn">à discuter</span>') : ''}</legend>${q.choices.map(([v, l]) => {
+        const who = multi ? players.filter(([a]) => (G.votes[a] || {})[q.id] === v).map(([a, p]) => p.name) : [];
+        return `<label class="opt"><input type="radio" name="${q.id}" value="${v}" ${mine[q.id] === v ? 'checked' : ''}> <span><span data-tpl="${esc(l)}">${esc(accFill(l, mine.qui))}</span>${who.length ? ` <span class="votes">${who.map((w) => `<span class="pill">${esc(w)}</span>`).join(' ')}</span>` : ''}</span></label>`;
+      }).join('')}</fieldset>`).join('')}
+      <button class="btn primary block">Porter l’accusation au nom de l’équipe</button><p class="feedback" id="fb" role="alert"></p></form>`, 'Accusation');
+    $$('#af input[type=radio]').forEach((r) => r.onchange = () => { refresh.lock = true; emit('vote', { ans: { [r.name]: r.value } }); refresh.lock = false; if (r.name === 'qui') accRefill(); });
+    $('#af').onsubmit = async (e) => {
+      e.preventDefault();
+      const ans = {}; for (const q of A.questions) { const c = $(`input[name=${q.id}]:checked`); if (!c) { $('#fb').textContent = 'Répondez à toutes les questions.'; $('#fb').className = 'feedback bad'; return; } ans[q.id] = c.value; }
+      const dis = multi ? A.questions.filter((q) => players.some(([a]) => (G.votes[a] || {})[q.id] !== ans[q.id])) : [];
+      const detail = dis.length ? `<p class="feedback bad">Désaccord sur : ${dis.map((q) => esc(accFill(q.text, ans.qui))).join(' · ')}</p>` : '';
+      if (!(await confirmDlg(multi ? 'Porter cette accusation au nom de toute l’équipe ?' : 'Confirmer cette accusation devant la procureure ?', 'Accuser', detail))) return;
+      let pts = 0; const res = {};
+      for (const q of A.questions) { res[q.id] = (await accHash(q.id, ans[q.id])) === q.hash; if (res[q.id]) pts += q.points; }
+      emit('accuse', { ans, res, pts });
+      go(res.qui ? '#/result' : '#/result/fail');
+    };
+  };
+  views.result = (mode) => {
+    if (mode === 'fail' || (!G.final && G.accusations.length)) {
+      const last = G.accusations[G.accusations.length - 1];
+      if (!last) return go('#/accuse');
+      return setView(`<h1>Accusation rejetée</h1><div class="notmine"><p>La procureure referme le dossier : « Votre suspect a un alibi. Reprenez l’enquête. »</p><p class="small">Accusation portée par ${esc(pname(last.a))}. Réponses justes sur les autres points : ${Object.entries(last.res).filter(([k, v]) => k !== 'qui' && v).length} sur ${D.accusation.questions.length - 1}.</p></div>
+        <div class="row" style="margin-top:1rem"><a class="btn primary" href="#/accuse">Réessayer (−${D.hintCosts.wrongAccusationPenalty} pts)</a><a class="btn" href="#/truth">Abandonner : révéler la vérité</a></div>`, 'Accusation rejetée');
+    }
+    if (!G.final) return go('#/accuse');
+    if (!L.epi) return setView('<h1>Déchiffrement…</h1>');
+    const F = G.final; const E = L.epi; const A = D.accusation;
+    const xs = extScore(F); const xsum = xs.reduce((a, [, v]) => a + v, 0);
+    const score = Math.max(0, Math.min(100, F.pts - hintPenalty() - G.accusations.length * D.hintCosts.wrongAccusationPenalty + xsum));
+    const dur = Math.round((F.t - (G.created || F.t)) / 60000);
+    if (!views.result.saved) { views.result.saved = true; memSave({ played: true, solved: true, wrong: [...new Set(G.accusations.map((x) => x.ans.qui))], score, at: F.t }); }
+    setView(`<h1>Affaire résolue</h1><div class="score" aria-label="Score ${score} sur 100">${score}<span style="font-size:1.4rem">/100</span></div>
+      <p class="mut" style="text-align:center">${F.pts} pts d’accusation · −${hintPenalty()} pts d’indices · −${G.accusations.length * D.hintCosts.wrongAccusationPenalty} pts d’erreurs · ${Math.floor(dur / 60)} h ${String(dur % 60).padStart(2, '0')}${xs.map(([l, v]) => ` · ${v > 0 ? '+' : '−'}${Math.abs(v)} pts ${esc(l.toLowerCase())}`).join('')}</p>
+      <div class="card"><ul>${A.questions.map((q) => `<li>${F.res[q.id] ? '✓' : '✗'} <b>${esc(accFill(q.text, E.answers.qui))}</b> ${esc(accFill(q.choices.find((c) => c[0] === E.answers[q.id])[1], E.answers.qui))}</li>`).join('')}</ul></div>
+      ${E.trial ? `<a class="btn primary block" href="#/trial" style="margin-top:1rem">⚖ ${G.trial && G.trial.done ? 'Revoir le procès éclair' : 'Procès éclair : défendre vos preuves face à l’avocat'}</a>` : ''}
+      ${E.replay ? `<a class="btn ${E.trial ? '' : 'primary'} block" href="#/film" style="margin-top:1rem">▶ Voir la nuit rejouée (film)</a>` : ''}
+      <a class="btn ${E.replay || E.trial ? '' : 'primary'} block" href="#/epilogue" style="margin-top:1rem">Lire l’épilogue</a>`, 'Résultat');
+  };
+  views.truth = () => {
+    setView('<h1>Révéler la vérité</h1><p>Saisissez le <b>code vérité</b> imprimé en première page du livret de solution.</p><form id="tf" class="card"><label for="tc">Code vérité</label><input id="tc" class="code" type="text" autocomplete="off"><button class="btn primary block" style="margin-top:.8rem">Révéler</button><p class="feedback" id="fb" role="alert"></p></form>', 'Vérité');
+    $('#tf').onsubmit = async (e) => {
+      e.preventDefault(); const v = $('#tc').value; $('#tc').blur();
+      try { L.epi = await decryptBlob(D.locked.epiTruth, v); emit('truth', { code: norm(v) }); go('#/epilogue'); } catch { $('#fb').textContent = 'Code vérité incorrect.'; $('#fb').className = 'feedback bad'; }
+    };
+  };
+  views.epilogue = () => {
+    if (!L.epi) return go('#/accuse');
+    const E = L.epi;
+    setView(`<h1>Épilogue</h1><div class="epi">${E.epilogue.map((p) => `<p>${p}</p>`).join('')}</div>
+      <h2>L’affaire en bref</h2><div class="card"><p>${E.summary}</p></div>
+      <h2>Le raisonnement</h2><ol>${E.chain.map((c) => `<li>${c}</li>`).join('')}</ol>
+      <h2>Pourquoi les autres sont innocents</h2><ul>${E.eliminations.map((e) => `<li><b>${esc(suspect(e.suspect).name)}</b> — ${e.reason} <span class="small mut">(${e.pieces.join(', ')})</span></li>`).join('')}</ul>
+      <h2>La mise en scène</h2><p>${E.staging}</p><h2>Les retournements</h2><p>${E.twist}</p>
+      ${E.replay ? '<a class="btn primary block" href="#/film" style="margin-top:1rem">▶ Voir la nuit rejouée (film)</a>' : ''}
+      <a class="btn block" href="#/settings" style="margin-top:1rem">Partie et paramètres</a>`, 'Épilogue');
+  };
+
+  // ---------- Règles & paramètres ----------
+  views.rules = () => {
+    setView(`<h1>Règles du jeu</h1>
+      <div class="card"><h3>Le but</h3><p>${esc(UI.goal)} Une seule solution est possible ; elle se déduit des pièces, sans connaissance extérieure.</p></div>
+      <div class="card"><h3>Le matériel</h3><p>Un dossier imprimé en trois enveloppes (actes I, II et III), un livret de règles, du matériel à découper, un livret de solution scellé, et cette application sur le téléphone de chaque joueur.</p></div>
+      <div class="card"><h3>Relier les téléphones</h3><p>Un joueur crée la partie. Les autres le rejoignent : <b>Équipe → Relier un téléphone</b> sur le premier appareil, puis on scanne le QR code avec le second, qui affiche un QR de réponse à scanner en retour. Aucun compte, aucun serveur : les téléphones communiquent directement, de préférence sur le même réseau Wi-Fi. Chaque nouveau téléphone peut être relié à n’importe quel appareil déjà dans la partie.</p>
+        <p>Une fois reliés : les pièces se transmettent d’un téléphone à l’autre, les interrogatoires, les énigmes, les indices, le tableau et la grille d’analyse sont communs, et les signaux d’ouverture des enveloppes apparaissent chez tous en même temps. Une liaison coupée (veille, Wi-Fi) ? Un bandeau l’indique et la reconnexion est automatique, par un coéquipier encore relié ou par un point de rendez-vous chiffré sur Internet ; à son retour, chaque téléphone récupère ce qu’il a manqué. Rien n’est perdu : chaque téléphone garde toute la partie.</p></div>
+      <div class="card"><h3>Les actes</h3><p>N’ouvrez une enveloppe que lorsque l’application affiche son <b>signal</b>. Chacun appuie sur « Je suis prêt » ; quand toute l’équipe l’est, un compte à rebours s’affiche partout et vous ouvrez l’enveloppe ensemble.</p></div>
+      <div class="card"><h3>À plusieurs</h3><p>De 2 à 4 joueurs, chacun choisit un profil (▲ Terrain, ● Scientifique, ■ Interrogatoire, ◆ Archives ; à deux, Ⓐ et Ⓑ) et reçoit les pièces portant son symbole. Certaines informations n’existent que dans le dossier d’un seul joueur : lisez-les à voix haute, transmettez-les, croisez-les. Un joueur absent ? Toute pièce reste consultable.</p></div>
+      <div class="card"><h3>Interrogatoires</h3><p>Posez des questions et présentez des pièces. Présentée au bon moment, une pièce révèle une contradiction et peut arracher un aveu partiel. Trop tôt ou en vain, elle agace le suspect : à bout de patience, il réclame son avocat pendant 90 secondes.</p></div>
+      <div class="card"><h3>Indices et score</h3><p>Chaque énigme propose trois indices (${D.hintCosts.levels.join(', ')} pts, multipliés selon le nombre de joueurs). L’accusation finale rapporte jusqu’à 100 points ; chaque accusation rejetée en coûte ${D.hintCosts.wrongAccusationPenalty}.</p></div>
+      <p class="small mut">${esc(D.meta.disclaimer)}</p>`, 'Règles');
+  };
+  views.settings = () => {
+    const pl = me();
+    setView(`<h1>Partie et paramètres</h1>
+      <div class="card"><p>Partie : ${GAME.gid ? esc(GAME.gid) : '—'} · ${teamSize()} enquêteur(s)<br>Vous : ${esc(DEV.name || '—')} · ${esc(pl ? profLabel(pl.profile) : '—')}<br>Acte : ${G.act || '—'} · Énigmes résolues : ${Object.keys(G.solved).length} · Événements : ${GAME.log.length}</p><p class="small mut">La partie est sauvegardée sur cet appareil. Vous pouvez fermer l’application et reprendre plus tard, puis relier à nouveau les téléphones.</p></div>
+      <div class="card"><label for="fs">Taille du texte</label><select id="fs">${[['16px', 'Normale'], ['18px', 'Grande'], ['20px', 'Très grande']].map(([v, l]) => `<option value="${v}" ${LOC.fs === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="card"><h3>Réinitialiser</h3><p>Efface la partie sur cet appareil (pas sur ceux des coéquipiers).</p><button class="btn danger" id="reset">Réinitialiser la partie</button></div>
+      <p class="small mut vers">Version ${esc(VLABEL)} <button class="btn ghost" id="vcheck" type="button">Vérifier les mises à jour</button></p>`, 'Paramètres');
+    $('#vcheck').onclick = () => checkUpdate(true);
+    $('#fs').onchange = (e) => { LOC.fs = e.target.value; saveLoc(); applySettings(); };
+    $('#reset').onclick = async () => { if (await confirmDlg('Réinitialiser la partie sur cet appareil ?', 'Réinitialiser')) { newGame(null); localStorage.removeItem(K.game); GAME = freshGame(); updateChrome(); go('#/'); toast('Partie réinitialisée.'); } };
+  };
+  function applySettings() { document.documentElement.style.setProperty('--fs', LOC.fs || '17px'); }
+
+  function emblem() {
+    if (UI.emblem) return UI.emblem;
+    return '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="#c98a3c" stroke-width="4"/><path d="M60,22 C74,48 84,60 84,74 A24,24 0 0 1 36,74 C36,60 46,48 60,22 Z" fill="none" stroke="#ece8e0" stroke-width="4"/><text x="60" y="84" text-anchor="middle" font-family="Oswald" font-size="26" fill="#c98a3c">9</text></svg>';
+  }
+
+  // ---------- Routeur ----------
+  function go(h) { if (location.hash === h) route(); else location.hash = h; }
+  function route(soft) {
+    if (!soft) { stopSpeech(); Voice.stop(); clearTimeout(views.film && views.film.t); Scanner.stop(); setView.same = false; }
+    $('#drawer').hidden = true;
+    const h = location.hash.replace(/^#\/?/, ''); const [path, query] = h.split('?'); const [v, ...rest] = path.split('/'); const arg = rest.join('/');
+    if (!soft) updateChrome();
+    if (!unlocked() && v !== 'settings') { if (soft) return; return views.lock(); } // code d'accès : le lien demandé reste dans l'adresse et s'ouvre juste après
+    if (soft && ['join', 'joinscan', 'scan', 'setup', 'code', 'truth'].includes(v)) return; // écrans de saisie : pas de re-rendu automatique
+    const free = ['', 'setup', 'rules', 'settings', 'join', 'joinscan', 'scan', 'profile', 'code'];
+    if (!free.includes(v) && !G.act) return views.home();
+    if (G.act && !free.includes(v) && v !== 'team' && v !== 'news' && v !== 'role') {
+      if (teamSize() > 1 && !myProfile()) return go('#/profile');
+      if (!LOC.signalDone[G.act] && v !== 'signal' && !G.final) return go('#/signal');
+    }
+    switch (v) {
+      case '': return views.home();
+      case 'setup': return views.setup();
+      case 'profile': return views.profile();
+      case 'signal': return LOC.signalDone[G.act] && !soft ? go('#/hub') : views.signal();
+      case 'hub': return views.hub();
+      case 'pieces': return views.pieces();
+      case 'p': return views.piece(arg);
+      case 'suspects': return views.suspects();
+      case 's': return views.suspect(arg);
+      case 'i': return views.interro(arg);
+      case 'puzzles': return views.puzzles();
+      case 'z': return views.puzzle(arg);
+      case 'tablet': return views.tablet(arg);
+      case 'mail': return views.mail(arg || undefined);
+      case 'video': return views.video();
+      case 'audio': return views.audio();
+      case 'code': return views.code();
+      case 'scan': return views.scan();
+      case 'team': return views.team();
+      case 'join': return views.join(arg);
+      case 'joinscan': return views.joinscan();
+      case 'board': return views.board(query);
+      case 'accuse': return views.accuse();
+      case 'result': return views.result(arg);
+      case 'truth': return views.truth();
+      case 'epilogue': return views.epilogue();
+      case 'rules': return views.rules();
+      case 'phone': return views.phone(arg);
+      case 'map': return views.map();
+      case 'place': return views.place(arg);
+      case 'scene': return views.scene(arg);
+      case 'items': return views.items();
+      case 'news': return views.news(arg);
+      case 'frise': return views.frise();
+      case 'carnet': return views.carnet();
+      case 'confront': return views.confront(arg);
+      case 'film': return views.film();
+      case 'role': return views.role();
+      case 'autopsy': return views.autopsy(arg);
+      case 'cipher': return views.cipher(arg);
+      case 'second': return views.second();
+      case 'reco': return views.reco();
+      case 'trial': return views.trial();
+      case 'dna': return views.dna();
+      case 'ar': return views.ar(arg);
+      case 'plan3d': return views.plan3d();
+      case 'chief': return views.chief(arg);
+      case 'walk': return views.walk();
+      case 'crack': return views.crack(arg);
+      case 'settings': return views.settings();
+      default: return views.home();
+    }
+  }
+  window.addEventListener('hashchange', () => route());
+
+  // Accès de test : état courant et liaisons.
+  // ---------- Mises à jour : une nouvelle version en ligne s'installe seule ----------
+  // La partie est enregistrée sur le téléphone à chaque événement : recharger ne perd rien.
+  async function checkUpdate(manual) {
+    if (location.protocol === 'file:') return;
+    let v = null;
+    try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) v = await r.json(); } catch { /* hors ligne */ }
+    if (!v || !v.version || v.offline) { if (manual) toast('Impossible de vérifier : pas de connexion. Votre version : ' + VLABEL); return; }
+    if (v.version === D.version) { if (manual) toast('Vous avez la dernière version : ' + VLABEL); return; }
+    showUpdate(v);
+  }
+  function showUpdate(v) {
+    let b = $('#updbar'); if (!b) { b = document.createElement('div'); b.id = 'updbar'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+    const lbl = `${v.release || ''} (${String(v.version).slice(0, 7)})`.trim();
+    b.innerHTML = `<span>Nouvelle version ${esc(lbl)} disponible. Votre partie est conservée.</span> <button class="btn primary" id="updgo">Mettre à jour</button>`;
+    b.hidden = false; $('#updgo').onclick = () => applyUpdate(v);
+    // Mise à jour automatique quand personne n'écrit ni ne lit une fenêtre (une seule tentative par version).
+    const key = 'ns-upd-' + v.version;
+    if (!sessionStorage.getItem(key)) {
+      clearTimeout(showUpdate.t);
+      const tryAuto = () => { const busy = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || ($('#dlg') && $('#dlg').open) || (window.speechSynthesis && speechSynthesis.speaking); if (busy) { showUpdate.t = setTimeout(tryAuto, 5000); return; } sessionStorage.setItem(key, '1'); applyUpdate(v); };
+      showUpdate.t = setTimeout(tryAuto, 8000);
+    }
+  }
+  async function applyUpdate() {
+    try { saveGame(); } catch { /* déjà enregistrée */ }
+    try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) { await reg.update(); if (reg.waiting) reg.waiting.postMessage('skipWaiting'); } } catch { /* */ }
+    location.reload();
+  }
+  setInterval(() => checkUpdate(false), 3 * 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(false); });
+  window.addEventListener('online', () => checkUpdate(false));
+
+  window.NS_APP = { get G() { return G; }, get GAME() { return GAME; }, Net, Link, DEV, get L() { return L; }, X, hasFlag: (f, t) => hasFlag(G, f, t), storyMin: (t = Date.now()) => storyMin(G, t), chrono, messages, myMessages: () => messages().filter(forMe), unlocked, accCheck, friseReport: () => friseReport(friseData()), recoReport: () => recoReport(recoData()), recoData, extScore, memDetect, emit };
+
+  (async () => {
+    applySettings();
+    if (!window.crypto || !crypto.subtle) { main.innerHTML = '<h1>Connexion non sécurisée</h1><p>Ouvrez l’application en HTTPS (ou sur localhost) pour activer le déchiffrement des contenus.</p>'; return; }
+    await rebuild();
+    route();
+    // Reprise après fermeture ou rechargement : la partie est relue depuis ce téléphone, puis les liaisons se rétablissent seules.
+    if (GAME.gid && teamSize() > 1) { for (const a of Link.teammates()) Link.lostAt[a] = Date.now(); Link.tick(); updateNetBar(); }
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+    setTimeout(() => checkUpdate(false), 1500);
+    if ('speechSynthesis' in window) speechSynthesis.getVoices();
+  })();
+})();
