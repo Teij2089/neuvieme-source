@@ -6,6 +6,7 @@ import path from 'node:path';
 import QRCode from 'qrcode';
 import { ROOT, EP, loadCase, baseUrl, mkdirp, rmrf } from './lib.mjs';
 import { chromium } from './pw.mjs';
+import { localCodes } from './access-codes.mjs';
 import { renderPiece, renderPhoneTranscript, renderMailTranscript } from '../render/docs.mjs';
 import { portrait } from '../render/illustrations.mjs';
 import { rich, escapeHtml as esc } from '../render/typo.mjs';
@@ -92,11 +93,22 @@ async function briefing() {
   <div class="startbox">${await qr('#/', 'GO', 30)}<div><h3>Lancez l’application</h3><p>Un joueur scanne ce QR code et crée la partie. Les autres la rejoignent depuis son téléphone (<b>Équipe → Relier un téléphone</b>). Sans appareil photo : ouvrez <b>${esc(BASE)}</b>.</p></div></div>`);
 }
 
+// Encadré du code d'accès (livret de règles). Le code en clair vient de access-codes.local.json, jamais versionné.
+function accessBox() {
+  const A = localCodes(); const code = A && A.episodes && A.episodes[EP.num];
+  if (!code) throw new Error('access-codes.local.json absent ou incomplet : le livret de règles doit contenir le code d’accès (node src/build/access-codes.mjs).');
+  return `<div style="border:3px solid #000;border-radius:8px;padding:8px 14px;margin:8px 0 10px;display:flex;align-items:center;gap:18px;break-inside:avoid">
+    <div style="flex:none;text-align:center"><div style="font:700 9.5pt sans-serif;text-transform:uppercase;letter-spacing:.06em">Ton code d’accès à l’application</div>
+    <div style="font:700 22pt/1.15 monospace;letter-spacing:.08em;margin-top:2px">${esc(code)}</div></div>
+    <div style="font-size:9pt;line-height:1.35">Au premier lancement, l’application demande ce code. <b>Chaque joueur le tape une fois sur son téléphone</b> ; ensuite l’enquête reste débloquée. Majuscules et tiret facultatifs. Gardez ce livret : le code ne change pas.</div></div>`;
+}
+
 async function rulesBooklet() {
   const cnt = (n) => C.pieces.filter((p) => p.act === n).length;
   const fct = C.hintCosts.factor;
   const p1 = `<div class="rules">
     <div class="r-title"><div class="r-big">${esc(C.meta.title.toUpperCase())}</div><div>${esc(C.meta.subtitle)} · ${esc(C.meta.players)} · ${esc(C.meta.duration)} · ${esc(C.meta.age)}</div></div>
+    ${accessBox()}
     <p class="r-hook"><i>${rich(C.meta.tagline)}</i> ${rich(PR.hook)}</p>
     <div class="r-cols">
       <div><h3>But du jeu</h3><p>${PR.goal} Une seule solution est possible. Tout se déduit des pièces, sans aucune connaissance extérieure.</p>
@@ -283,9 +295,11 @@ async function envelope(n) {
 }
 
 export async function buildPrint() {
+  // ONLY=regles : ne régénère que le livret de règles, sans toucher aux autres PDF.
+  const only = process.env.ONLY === 'regles';
   rmrf(HTML); mkdirp(HTML); mkdirp(OUT);
-  for (const f of fs.readdirSync(OUT)) if (f.endsWith('.pdf')) fs.rmSync(path.join(OUT, f));
-  const books = [
+  if (!only) for (const f of fs.readdirSync(OUT)) if (f.endsWith('.pdf')) fs.rmSync(path.join(OUT, f));
+  const books = only ? [['00_Livret_de_regles', 'Livret de règles', await rulesBooklet()]] : [
     ['00_Livret_de_regles', 'Livret de règles', await rulesBooklet()],
     ['01_Enveloppe_1_Acte_I', 'Enveloppe 1', await envelope(1)],
     ['02_Enveloppe_2_Acte_II', 'Enveloppe 2', await envelope(2)],

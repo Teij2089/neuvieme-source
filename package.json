@@ -1,6 +1,6 @@
 {
   "name": "neuvieme-source",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "La Neuvième Source, La Servante, Le Dernier Ferry La Nuit des Automates et Hors antenne — jeux d’enquête coopératifs connectés (dossier imprimable + application multijoueur)",
   "scripts": {
     "build": "node src/build/build.mjs",
@@ -19,7 +19,7 @@
     "validate:ep3": "npm run build:ep3 && EPISODE=3 node src/build/validate.mjs",
     "validate:ep4": "npm run build:ep4 && EPISODE=4 node src/build/validate.mjs",
     "validate:ep5": "npm run build:ep5 && EPISODE=5 node src/build/validate.mjs",
-    "test": "npm run build:all && node --test --test-concurrency=1 tests/e2e.test.mjs tests/episode2.test.mjs tests/episode3.test.mjs tests/episode4.test.mjs tests/episode5.test.mjs tests/extensions-ep12.test.mjs tests/corrections.test.mjs tests/update.test.mjs",
+    "test": "npm run build:all && node --test --test-concurrency=1 tests/e2e.test.mjs tests/episode2.test.mjs tests/episode3.test.mjs tests/episode4.test.mjs tests/episode5.test.mjs tests/extensions-ep12.test.mjs tests/corrections.test.mjs tests/update.test.mjs tests/access.test.mjs",
     "test:ep2": "npm run build:all && node --test --test-concurrency=1 tests/episode2.test.mjs",
     "test:ep3": "npm run build:all && node --test --test-concurrency=1 tests/episode3.test.mjs tests/extensions-ep12.test.mjs",
     "test:ep4": "npm run build:all && node --test --test-concurrency=1 tests/episode4.test.mjs",

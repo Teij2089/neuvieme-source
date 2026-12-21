@@ -1995,6 +1995,62 @@
   }
 
 
+  // ---------- Codes d'accès (un par épisode, un code maître) ----------
+  // Le téléphone ne connaît que des empreintes PBKDF2 (D.access) ; un code juste est mémorisé ici, pour toutes les enquêtes du site.
+  const ACC_KEY = 'ns-access-v1';
+  const EPN = ((D.episodes || []).find((e) => e.current) || {}).num || '1';
+  const normCode = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  function accRead() { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || {}; } catch { return {}; } }
+  function accWrite(m) { try { localStorage.setItem(ACC_KEY, JSON.stringify(m)); } catch { /* stockage plein */ } }
+  function unlocked(num = EPN) {
+    if (!D.access) return true;
+    const m = accRead(); if (m.all || m[num]) return true;
+    // Partie déjà commencée sur ce téléphone (avant l'arrivée des codes, ou reçue d'un coéquipier) : jamais bloquée.
+    const e = (D.episodes || []).find((x) => x.num === num); const st = num === EPN ? UI.storage : e && e.storage;
+    try { const g = st && JSON.parse(localStorage.getItem(st + '-game-v1')); if (g && g.gid) { m[num] = 1; accWrite(m); return true; } } catch { /* sauvegarde illisible */ }
+    return false;
+  }
+  async function accCheck(code) {
+    const A = D.access; const n = normCode(code); if (!A || n.length < 4) return null;
+    const te = new TextEncoder(); const key = await crypto.subtle.importKey('raw', te.encode(n), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: te.encode(A.salt), iterations: A.iter, hash: 'SHA-256' }, key, 256);
+    const h = [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    if (h === A.master) return 'all';
+    return Object.keys(A.episodes).find((k) => A.episodes[k] === h) || null;
+  }
+  views.lock = () => {
+    const cur = (D.episodes || []).find((e) => e.current) || { title: D.meta.title, subtitle: D.meta.subtitle };
+    const others = (D.episodes || []).filter((e) => !e.current);
+    setView(`<section class="hero lock">
+      <div class="emblem">${emblem()}</div>
+      <h1>🔒 ${esc(cur.title)}</h1><p class="mut">${esc(cur.subtitle || '')}</p>
+      <p>Entre le code d’accès de ton kit pour débloquer cet épisode.</p>
+      <form id="accf" class="stack" autocomplete="off">
+        <label for="acc" class="small mut">Code d’accès (par exemple MOT-1234)</label>
+        <input id="acc" name="acc" type="text" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="accmsg">
+        <button class="btn primary block" type="submit">Débloquer</button>
+      </form>
+      <p id="accmsg" role="status" aria-live="polite"></p>
+      <p class="small mut">Le code est imprimé dans le livret de règles, dans l’encadré « Ton code d’accès à l’application ». Chaque joueur l’entre une seule fois sur son téléphone.</p>
+      ${others.length ? `<div class="episodes"><h2>Les autres enquêtes</h2><ul class="list">${others.map((e) => `<li><a class="item" href="${esc(e.href)}"><span class="tag">${esc(e.num)}</span><span class="grow"><b>${esc(e.title)}</b><span class="sub">${esc(e.subtitle)}</span></span><span aria-label="${unlocked(e.num) ? 'débloquée' : 'verrouillée'}">${unlocked(e.num) ? '→' : '🔒'}</span></a></li>`).join('')}</ul></div>` : ''}
+      <p class="small mut vers">Version ${esc(VLABEL)} <button class="btn ghost" id="vcheck" type="button">Vérifier les mises à jour</button></p>
+    </section>`, 'Code d’accès');
+    $('#vcheck').onclick = () => checkUpdate(true);
+    const msg = $('#accmsg');
+    $('#accf').onsubmit = async (ev) => {
+      ev.preventDefault(); const btn = $('#accf button'); const v = $('#acc').value;
+      if (!normCode(v)) { msg.textContent = 'Tape le code d’accès imprimé dans ton kit.'; return; }
+      btn.disabled = true; msg.textContent = 'Vérification…';
+      let r = null; try { r = await accCheck(v); } catch { r = null; }
+      btn.disabled = false;
+      const m = accRead();
+      if (r === 'all' || r === EPN) { if (r === 'all') m.all = 1; else m[EPN] = 1; accWrite(m); toast(r === 'all' ? 'Code maître : toutes les enquêtes sont débloquées.' : 'Enquête débloquée sur ce téléphone.'); route(); return; }
+      if (r) { m[r] = 1; accWrite(m); const e = (D.episodes || []).find((x) => x.num === r); msg.innerHTML = `Ce code débloque une autre enquête : <a href="${esc(e ? e.href : './')}"><b>${esc(e ? e.title : r)}</b></a>. Pour celle-ci, il faut son propre code.`; return; }
+      msg.textContent = 'Ce code ne marche pas. Vérifie les lettres et les chiffres, puis réessaie.'; $('#acc').select();
+    };
+    setTimeout(() => { const i = $('#acc'); if (i) i.focus(); }, 50);
+  };
+
   views.home = () => {
     const has = !!G.act;
     setView(`<section class="hero">
@@ -2010,7 +2066,7 @@
       </div>
       ${(D.episodes || []).length > 1 ? `<div class="episodes"><h2>Choisir l’enquête</h2><ul class="list">${D.episodes.map((e) => e.current
         ? `<li><span class="item current" aria-current="true"><span class="tag">${esc(e.num)}</span><span class="grow"><b>${esc(e.title)}</b><span class="sub">${esc(e.subtitle)} · enquête ouverte</span></span></span></li>`
-        : `<li><a class="item" href="${esc(e.href)}"><span class="tag">${esc(e.num)}</span><span class="grow"><b>${esc(e.title)}</b><span class="sub">${esc(e.subtitle)}</span></span><span aria-hidden="true">→</span></a></li>`).join('')}</ul>
+        : `<li><a class="item" href="${esc(e.href)}"><span class="tag">${esc(e.num)}</span><span class="grow"><b>${esc(e.title)}</b><span class="sub">${esc(e.subtitle)}</span></span>${unlocked(e.num) ? '<span aria-hidden="true">→</span>' : '<span aria-label="verrouillée">🔒</span>'}</a></li>`).join('')}</ul>
         <p class="small mut">Chaque enquête garde sa propre partie sur ce téléphone : en changer ne perd rien.</p></div>` : ''}
       <p class="small mut" style="margin-top:2rem">${esc(D.meta.players)} · ${esc(D.meta.duration)}</p>
       <p class="small mut vers">Version ${esc(VLABEL)} <button class="btn ghost" id="vcheck" type="button">Vérifier les mises à jour</button></p>
@@ -2730,6 +2786,7 @@
     $('#drawer').hidden = true;
     const h = location.hash.replace(/^#\/?/, ''); const [path, query] = h.split('?'); const [v, ...rest] = path.split('/'); const arg = rest.join('/');
     if (!soft) updateChrome();
+    if (!unlocked() && v !== 'settings') { if (soft) return; return views.lock(); } // code d'accès : le lien demandé reste dans l'adresse et s'ouvre juste après
     if (soft && ['join', 'joinscan', 'scan', 'setup', 'code', 'truth'].includes(v)) return; // écrans de saisie : pas de re-rendu automatique
     const free = ['', 'setup', 'rules', 'settings', 'join', 'joinscan', 'scan', 'profile', 'code'];
     if (!free.includes(v) && !G.act) return views.home();
@@ -2826,7 +2883,7 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(false); });
   window.addEventListener('online', () => checkUpdate(false));
 
-  window.NS_APP = { get G() { return G; }, get GAME() { return GAME; }, Net, Link, DEV, get L() { return L; }, X, hasFlag: (f, t) => hasFlag(G, f, t), storyMin: (t = Date.now()) => storyMin(G, t), chrono, messages, myMessages: () => messages().filter(forMe), friseReport: () => friseReport(friseData()), recoReport: () => recoReport(recoData()), recoData, extScore, memDetect, emit };
+  window.NS_APP = { get G() { return G; }, get GAME() { return GAME; }, Net, Link, DEV, get L() { return L; }, X, hasFlag: (f, t) => hasFlag(G, f, t), storyMin: (t = Date.now()) => storyMin(G, t), chrono, messages, myMessages: () => messages().filter(forMe), unlocked, accCheck, friseReport: () => friseReport(friseData()), recoReport: () => recoReport(recoData()), recoData, extScore, memDetect, emit };
 
   (async () => {
     applySettings();

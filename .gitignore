@@ -1,3 +1,6 @@
 node_modules/
 /build/
 .DS_Store
+access-codes.local.json
+print/**/00_Livret_de_regles.pdf
+print/00_Livret_de_regles.pdf

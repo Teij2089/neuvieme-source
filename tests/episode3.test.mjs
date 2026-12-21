@@ -19,7 +19,7 @@ after(async () => { await browser.close(); srv.close(); });
 async function clockPhone(errors, label, init = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin });
-  await ctx.addInitScript((kv) => { for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v); }, { 'ns-rdv-off': '1', ...init });
+  await ctx.addInitScript((kv) => { for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v); }, { 'ns-rdv-off': '1', 'ns-access-v1': '{"all":1}', ...init });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${label} : ${e.message}`));
   await page.clock.install({ time: new Date('2027-01-16T14:00:00') });

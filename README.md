@@ -60,6 +60,14 @@ Leurs histoires, leurs pièces, leurs énigmes et leurs solutions sont inchangé
 
 Ne sont pas ajoutés, parce qu'ils demanderaient des preuves nouvelles et changeraient l'histoire : le carnet codé et le deuxième corps. L'enquête 3 perd par ailleurs le message d'Inès Varenne « accusée à tort » (idée écartée) : elle se souvient seulement d'avoir été innocentée.
 
+## Codes d'accès
+
+Chaque enquête est protégée par un code d'accès (un par kit, format `MOT-1234`) et un code maître ouvre toutes les enquêtes. Au premier lancement, l'application demande le code ; elle s'en souvient ensuite sur ce téléphone. Les liens et QR des kits continuent de marcher : le code est demandé, puis l'écran visé s'ouvre. Une partie déjà commencée sur un téléphone n'est jamais bloquée.
+
+- Les codes en clair sont dans `access-codes.local.json`, **jamais versionné** (dépôt public). Le dépôt ne contient que leurs empreintes PBKDF2 (`access.json`), recalculées par `node src/build/access-codes.mjs`.
+- Le code est imprimé dans le livret de règles (`ONLY=regles EPISODE=n BASE_URL=… node src/build/print.mjs`). Ces livrets de règles ne sont pas versionnés non plus, pour que le code ne soit pas lisible sur GitHub.
+- C'est une barrière contre les curieux, pas un coffre-fort : l'application est statique, et quelqu'un de très motivé peut la contourner.
+
 ## Mises à jour sur les téléphones
 
 Chaque construction écrit un numéro de version (`version.json`), visible sur l'écran d'accueil, dans le menu et dans **Réglages** (bouton « Vérifier les mises à jour »). L'application vérifie toutes les 3 minutes, au retour sur l'écran et au retour du réseau, si une version plus récente est en ligne. Si oui, un bandeau l'annonce et la page se recharge seule quelques secondes plus tard, sans perdre la partie (elle est gardée dans le téléphone). Le service worker charge toujours la page depuis le réseau en priorité : personne n'a besoin de vider le cache à la main.
