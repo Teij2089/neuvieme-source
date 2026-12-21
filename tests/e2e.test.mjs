@@ -19,6 +19,7 @@ after(async () => { await browser.close(); srv.close(); });
 async function phone(errors, label) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: URL });
+  await ctx.addInitScript(() => localStorage.setItem('ns-access-v1', '{"all":1}'));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${label} : ${e.message}`));
   await page.goto(URL);

@@ -25,7 +25,7 @@ function publish(oldV, newV) {
 
 test('Nouvelle version en ligne : installée seule, partie conservée, version visible', async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  await ctx.addInitScript(() => localStorage.setItem('ns-rdv-off', '1'));
+  await ctx.addInitScript(() => { localStorage.setItem('ns-rdv-off', '1'); localStorage.setItem('ns-access-v1', '{"all":1}'); });
   const p = await ctx.newPage(); const errors = []; p.on('pageerror', (e) => errors.push(e.message));
   await p.goto(BASE);
   const v1 = JSON.parse(fs.readFileSync(path.join(DIR, 'version.json'), 'utf8')).version;

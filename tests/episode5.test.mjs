@@ -19,7 +19,7 @@ after(async () => { await browser.close(); srv.close(); });
 async function clockPhone(errors, label, init = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin });
-  await ctx.addInitScript((kv) => { for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v); }, { 'ns-rdv-off': '1', ...init });
+  await ctx.addInitScript((kv) => { for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v); }, { 'ns-rdv-off': '1', 'ns-access-v1': '{"all":1}', ...init });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${label} : ${e.message}`));
   await page.clock.install({ time: new Date('2026-11-21T14:00:00') });
@@ -161,7 +161,7 @@ test('2 joueurs : le test ADN est unique pour l’équipe, chacun incarne son pe
 test('Épisodes précédents : l’appel du parquet, l’aveu en direct et la reconstitution aux téléphones arrivent sans changer l’histoire (épisode 3)', async () => {
   const errors = []; const B3 = ROOTURL + 'le-dernier-ferry/'; const C3 = caseOf('3'); const a3 = (id) => C3.puzzles.find((z) => z.id === id).answer;
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  await ctx.addInitScript(() => localStorage.setItem('ns-rdv-off', '1'));
+  await ctx.addInitScript(() => { localStorage.setItem('ns-rdv-off', '1'); localStorage.setItem('ns-access-v1', '{"all":1}'); });
   const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(e.message));
   await p.clock.install({ time: new Date('2027-01-16T14:00:00') }); await p.goto(B3);
   await create(p, 1, 'Noé'); await signal(B3, [p]);

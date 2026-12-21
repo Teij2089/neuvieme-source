@@ -11,6 +11,8 @@ export { ROOT, path };
 
 // Un téléphone : contexte isolé (stockage local propre), taille mobile. `init` reçoit localStorage avant tout script.
 export async function phone(browser, base, errors, label, init = {}) {
+  // Codes d'accès : les tests de jeu partent d'un téléphone déjà débloqué (sauf `'ns-access-v1': null`, pour tester le verrou).
+  init = { 'ns-access-v1': '{"all":1}', ...init }; if (init['ns-access-v1'] === null) delete init['ns-access-v1'];
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const origin = new URL(base).origin;
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
