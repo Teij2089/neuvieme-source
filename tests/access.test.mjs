@@ -22,7 +22,7 @@ test('Bon code, mauvais code, code d’une autre enquête, mémorisation après 
   const errors = []; const p = await phone(browser, ROOTURL, errors, 'p', LOCKED);
   await p.waitForSelector('text=Entre le code d’accès de ton kit pour débloquer cet épisode');
   assert.equal(await p.locator('text=Créer une partie').count(), 0, 'rien n’est accessible avant le code');
-  assert.equal(await p.locator('.episodes [aria-label="verrouillée"]').count(), 4);
+  assert.equal(await p.locator('.episodes [aria-label="verrouillée"]').count(), 5);
   assert.match(await p.textContent('#main'), /Version \d+\.\d+\.\d+/);
   await enter(p, 'SOURCE-0000'); assert.match(await p.textContent('#accmsg'), /ne marche pas/);
   await enter(p, CODES.episodes['3']); assert.match(await p.textContent('#accmsg'), /autre enquête.*Dernier Ferry/s);
@@ -60,19 +60,53 @@ test('Lien direct (QR) : le code est demandé, puis l’écran visé s’ouvre',
   assert.deepEqual(errors, []);
 });
 
-test('Partie déjà en cours sur le téléphone : jamais bloquée, la sauvegarde est intacte', { skip }, async () => {
+test('Partie commencée sur un téléphone déjà débloqué : intacte après rechargement ; les autres enquêtes demandent leur code', { skip }, async () => {
   const errors = []; const B = ROOTURL + 'la-servante/';
   const p = await phone(browser, B, errors, 'enc', LOCKED);
   await p.waitForSelector('#acc'); await enter(p, CODES.episodes['2']); await p.waitForSelector('text=Créer une partie');
   await create(p, 1, 'Noé'); await signal(B, [p]);
   const before = await p.evaluate(() => localStorage.getItem('ls-game-v1'));
-  await p.evaluate(() => localStorage.removeItem('ns-access-v1')); // comme avant l'arrivée des codes
   await p.reload(); await p.waitForFunction(() => window.NS_APP && window.NS_APP.G.act === 1);
   await p.goto(B + '#/hub'); await p.waitForSelector('#main .item', { timeout: 15000 });
   assert.equal(await p.locator('#acc').count(), 0);
   assert.equal(await p.evaluate(() => localStorage.getItem('ls-game-v1')), before);
-  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('ns-access-v1'))['2']), 1);
-  // Les autres enquêtes, elles, demandent leur code.
   await p.goto(ROOTURL + 'le-dernier-ferry/'); await p.waitForSelector('#acc');
   assert.deepEqual(errors, []);
+});
+
+// Correctif : une sauvegarde d'avant les codes ne doit plus ouvrir l'épisode 1 (ni les autres) sans code.
+const open = (p) => p.waitForFunction(() => !document.querySelector('#acc') && document.querySelector('.hero .stack'), null, { timeout: 15000 });
+const oldSave = (t) => JSON.stringify({ gid: 'g1', log: [{ id: 'a:1', a: 'a', s: 1, t, lc: 1, k: 'noop', d: {} }], seq: 1, lc: 1 });
+async function seeded(url, kv) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.addInitScript((kv) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v); } }, { 'ns-rdv-off': '1', ...kv });
+  const p = await ctx.newPage(); await p.goto(url); return p;
+}
+
+test('Épisode 1 : verrouillé dans un contexte neuf, cadenas sur l’écran de choix des autres enquêtes', { skip }, async () => {
+  const errors = []; const p = await phone(browser, ROOTURL, errors, 'e1', LOCKED);
+  await p.waitForSelector('#acc'); assert.equal(await p.locator('text=enquête ouverte').count(), 0);
+  assert.match(await p.textContent('.episodes .current'), /La Neuvième Source[^]*🔒/);
+  await enter(p, CODES.episodes['4']); await p.goto(ROOTURL + 'la-nuit-des-automates/'); await p.waitForSelector('text=Créer une partie');
+  assert.match(await p.textContent('.episodes'), /La Neuvième Source[^]*🔒/);
+  await p.goto(ROOTURL + '#/setup'); await p.waitForSelector('#acc'); assert.equal(await p.evaluate(() => location.hash), '#/setup');
+  await enter(p, CODES.episodes['1']); await p.waitForSelector('text=Combien d’enquêteurs ?');
+  await p.goto(ROOTURL); await p.waitForSelector('text=Créer une partie'); assert.match(await p.textContent('.episodes .current'), /🔓/);
+  assert.deepEqual(errors, []);
+});
+
+test('Ancienne sauvegarde de l’épisode 1 sans code : le code est demandé, puis la partie reprend intacte', { skip }, async () => {
+  const save = oldSave(Date.parse('2026-12-10T20:00:00Z'));
+  // Téléphone déjà marqué « débloqué » par l'ancienne règle (sauvegarde seule) : déblocage annulé.
+  const p = await seeded(ROOTURL, { 'ns-game-v1': save, 'ns-access-v1': '{"1":1}' });
+  await p.waitForSelector('#acc');
+  assert.equal(await p.evaluate(() => localStorage.getItem('ns-game-v1')), save, 'sauvegarde intacte');
+  await enter(p, CODES.episodes['1']); await open(p);
+  await p.reload(); await open(p);
+  assert.equal(await p.evaluate(() => localStorage.getItem('ns-game-v1')), save);
+  // Le code maître ou une partie commencée après un vrai déblocage restent valables.
+  const q = await seeded(ROOTURL, { 'ns-game-v1': save, 'ns-access-v1': '{"all":1}' }); await open(q);
+  const r = await seeded(ROOTURL, { 'ns-game-v1': oldSave(Date.now()), 'ns-access-v1': '{"1":1}' }); await open(r);
+  // Sauvegarde sans aucun déblocage : plus d'ouverture automatique.
+  const t = await seeded(ROOTURL + 'la-servante/', { 'ls-game-v1': oldSave(Date.now()) }); await t.waitForSelector('#acc');
 });
