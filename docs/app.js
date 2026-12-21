@@ -2002,13 +2002,28 @@
   const normCode = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   function accRead() { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || {}; } catch { return {}; } }
   function accWrite(m) { try { localStorage.setItem(ACC_KEY, JSON.stringify(m)); } catch { /* stockage plein */ } }
+  // Mise en ligne des codes (21/12/2026). Avant ce correctif, une simple sauvegarde ouvrait l'épisode sans code et l'y
+  // marquait « débloqué » : ces déblocages automatiques (partie créée avant cette date) sont annulés une seule fois.
+  // Un code tapé, le code maître, ou une partie commencée après un vrai déblocage restent valables.
+  const ACC_SINCE = Date.parse('2026-12-21T06:12:04Z'); const ACC_MIG = 'ns-access-mig2';
+  (function accMigrate() {
+    try {
+      if (!D.access || localStorage.getItem(ACC_MIG)) return;
+      const m = accRead();
+      for (const e of D.episodes || []) {
+        const st = e.current ? UI.storage : e.storage; if (!m[e.num] || !st) continue;
+        let g = null; try { g = JSON.parse(localStorage.getItem(st + '-game-v1')); } catch { /* illisible */ }
+        const t0 = g && g.gid ? Math.min(...(g.log || []).map((x) => x.t || 0).filter(Boolean), Infinity) : Infinity;
+        if (g && g.gid && !(t0 >= ACC_SINCE)) delete m[e.num];
+      }
+      accWrite(m); localStorage.setItem(ACC_MIG, '1');
+    } catch { /* stockage indisponible */ }
+  })();
+  // Débloqué seulement par un code (épisode ou maître). Une partie déjà commencée n'est jamais effacée : elle reprend
+  // dès que le code est entré.
   function unlocked(num = EPN) {
     if (!D.access) return true;
-    const m = accRead(); if (m.all || m[num]) return true;
-    // Partie déjà commencée sur ce téléphone (avant l'arrivée des codes, ou reçue d'un coéquipier) : jamais bloquée.
-    const e = (D.episodes || []).find((x) => x.num === num); const st = num === EPN ? UI.storage : e && e.storage;
-    try { const g = st && JSON.parse(localStorage.getItem(st + '-game-v1')); if (g && g.gid) { m[num] = 1; accWrite(m); return true; } } catch { /* sauvegarde illisible */ }
-    return false;
+    const m = accRead(); return !!(m.all || m[num]);
   }
   async function accCheck(code) {
     const A = D.access; const n = normCode(code); if (!A || n.length < 4) return null;
@@ -2032,7 +2047,7 @@
       </form>
       <p id="accmsg" role="status" aria-live="polite"></p>
       <p class="small mut">Le code est imprimé dans le livret de règles, dans l’encadré « Ton code d’accès à l’application ». Chaque joueur l’entre une seule fois sur son téléphone.</p>
-      ${others.length ? `<div class="episodes"><h2>Les autres enquêtes</h2><ul class="list">${others.map((e) => `<li><a class="item" href="${esc(e.href)}"><span class="tag">${esc(e.num)}</span><span class="grow"><b>${esc(e.title)}</b><span class="sub">${esc(e.subtitle)}</span></span><span aria-label="${unlocked(e.num) ? 'débloquée' : 'verrouillée'}">${unlocked(e.num) ? '→' : '🔒'}</span></a></li>`).join('')}</ul></div>` : ''}
+      ${others.length ? `<div class="episodes"><h2>Choisir l’enquête</h2><ul class="list"><li><span class="item current" aria-current="true"><span class="tag">${esc(cur.num || EPN)}</span><span class="grow"><b>${esc(cur.title)}</b><span class="sub">${esc(cur.subtitle || '')} · vous êtes ici</span></span><span aria-label="verrouillée">🔒</span></span></li>${others.map((e) => `<li><a class="item" href="${esc(e.href)}"><span class="tag">${esc(e.num)}</span><span class="grow"><b>${esc(e.title)}</b><span class="sub">${esc(e.subtitle)}</span></span><span aria-label="${unlocked(e.num) ? 'débloquée' : 'verrouillée'}">${unlocked(e.num) ? '→' : '🔒'}</span></a></li>`).join('')}</ul></div>` : ''}
       <p class="small mut vers">Version ${esc(VLABEL)} <button class="btn ghost" id="vcheck" type="button">Vérifier les mises à jour</button></p>
     </section>`, 'Code d’accès');
     $('#vcheck').onclick = () => checkUpdate(true);
@@ -2065,7 +2080,7 @@
         <a class="btn ghost block" href="#/rules">Règles du jeu</a>
       </div>
       ${(D.episodes || []).length > 1 ? `<div class="episodes"><h2>Choisir l’enquête</h2><ul class="list">${D.episodes.map((e) => e.current
-        ? `<li><span class="item current" aria-current="true"><span class="tag">${esc(e.num)}</span><span class="grow"><b>${esc(e.title)}</b><span class="sub">${esc(e.subtitle)} · enquête ouverte</span></span></span></li>`
+        ? `<li><span class="item current" aria-current="true"><span class="tag">${esc(e.num)}</span><span class="grow"><b>${esc(e.title)}</b><span class="sub">${esc(e.subtitle)} · vous êtes ici</span></span><span aria-label="débloquée sur ce téléphone">🔓</span></span></li>`
         : `<li><a class="item" href="${esc(e.href)}"><span class="tag">${esc(e.num)}</span><span class="grow"><b>${esc(e.title)}</b><span class="sub">${esc(e.subtitle)}</span></span>${unlocked(e.num) ? '<span aria-hidden="true">→</span>' : '<span aria-label="verrouillée">🔒</span>'}</a></li>`).join('')}</ul>
         <p class="small mut">Chaque enquête garde sa propre partie sur ce téléphone : en changer ne perd rien.</p></div>` : ''}
       <p class="small mut" style="margin-top:2rem">${esc(D.meta.players)} · ${esc(D.meta.duration)}</p>

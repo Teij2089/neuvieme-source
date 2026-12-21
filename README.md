@@ -62,7 +62,7 @@ Ne sont pas ajoutés, parce qu'ils demanderaient des preuves nouvelles et change
 
 ## Codes d'accès
 
-Chaque enquête est protégée par un code d'accès (un par kit, format `MOT-1234`) et un code maître ouvre toutes les enquêtes. Au premier lancement, l'application demande le code ; elle s'en souvient ensuite sur ce téléphone. Les liens et QR des kits continuent de marcher : le code est demandé, puis l'écran visé s'ouvre. Une partie déjà commencée sur un téléphone n'est jamais bloquée.
+Chaque enquête est protégée par un code d'accès (un par kit, format `MOT-1234`) et un code maître ouvre toutes les enquêtes. Au premier lancement, l'application demande le code ; elle s'en souvient ensuite sur ce téléphone. Les liens et QR des kits continuent de marcher : le code est demandé, puis l'écran visé s'ouvre. Seul un code débloque une enquête, l'épisode 1 compris : une sauvegarde ne suffit pas. Une partie commencée après un vrai déblocage reprend telle quelle. Une ancienne partie, commencée avant les codes, est conservée et reprend dès que le code est entré.
 
 - Les codes en clair sont dans `access-codes.local.json`, **jamais versionné** (dépôt public). Le dépôt ne contient que leurs empreintes PBKDF2 (`access.json`), recalculées par `node src/build/access-codes.mjs`.
 - Le code est imprimé dans le livret de règles (`ONLY=regles EPISODE=n BASE_URL=… node src/build/print.mjs`). Ces livrets de règles ne sont pas versionnés non plus, pour que le code ne soit pas lisible sur GitHub.
