@@ -482,10 +482,15 @@
 
   // ---------- Interface : utilitaires ----------
   function toast(msg) { const t = $('#toast'); t.textContent = strip(msg); t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3200); }
+  // Réponse en cours (énigme, journal télévisé) : gardée quand l'écran se redessine à l'arrivée d'une nouveauté.
+  const draftInputs = () => $$('#zf input, #nf input', main);
+  const draftKey = (i) => `${i.form.id}|${i.name || i.id}|${/^(radio|checkbox)$/.test(i.type) ? i.value : ''}`;
+  function readDraft() { return new Map(draftInputs().map((i) => [draftKey(i), /^(radio|checkbox)$/.test(i.type) ? i.checked : i.value])); }
+  function writeDraft(d) { for (const i of draftInputs()) { const v = d.get(draftKey(i)); if (v === undefined) continue; if (typeof v === 'boolean') i.checked = v; else i.value = v; } }
   function setView(html, title) {
     const keepScroll = setView.same; setView.same = false;
-    const y = window.scrollY;
-    main.innerHTML = html; document.title = (title ? title + ' — ' : '') + D.meta.title;
+    const y = window.scrollY; const draft = keepScroll && setView.at === location.hash ? readDraft() : null; setView.at = location.hash;
+    main.innerHTML = html; if (draft) writeDraft(draft); document.title = (title ? title + ' — ' : '') + D.meta.title;
     if (keepScroll) window.scrollTo(0, y);
     else { const h = $('h1', main); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } window.scrollTo(0, 0); }
     bindCommon(); extBind();
