@@ -1,4 +1,5 @@
 // Illustrations vectorielles générées (aucune image externe). Lisibles en niveaux de gris.
+import { ORSEL } from './illus-orsel.mjs';
 import { LICORNE } from './illus-licorne.mjs';
 import { ENNOR } from './illus-ennor.mjs';
 import { LACOMBE } from './illus-lacombe.mjs';
@@ -251,7 +252,7 @@ const ILL = { pool, prints, hatch, thermesplan, facade, oldphoto, wall, lifeguar
 export const ILLUSTRATIONS = Object.keys(ILL);
 export function illustration(id, params = {}) {
   if (id === 'cctv') return cctv(params);
-  const fn = ILL[id];
+  const fn = ILL[id] || ORSEL[id];
   if (!fn) throw new Error('Illustration inconnue : ' + id);
   return fn(params);
 }

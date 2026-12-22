@@ -9,7 +9,18 @@ export const KDF_ITER = 100000;
 
 // Épisodes : l'épisode 1 vit à la racine (docs/, print/), les suivants dans un sous-dossier (docs/<slug>/, print/<slug>/).
 // L'épisode construit est choisi par la variable d'environnement EPISODE (numéro ou slug ; 1 par défaut).
+// Un épisode peut aussi se déclarer lui-même dans episodes/<slug>/episode.json (mêmes champs, plus « accessHash »,
+// l'empreinte de son code d'accès) : deux épisodes fabriqués en parallèle ne touchent alors pas au même fichier.
+const SELF = fs.readdirSync(path.join(ROOT, 'episodes'), { withFileTypes: true }).filter((d) => d.isDirectory())
+  .map((d) => path.join(ROOT, 'episodes', d.name, 'episode.json')).filter((f) => fs.existsSync(f)).map((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
 export const EPISODES = JSON.parse(fs.readFileSync(path.join(ROOT, 'episodes.json'), 'utf8'));
+for (const e of SELF) if (!EPISODES.some((x) => x.num === e.num)) EPISODES.push(e);
+EPISODES.sort((a, b) => a.num - b.num);
+// Empreintes des codes d'accès (jamais les codes) : access.json, complété par les épisodes déclarés à part.
+export function loadAccess() {
+  const A = JSON.parse(fs.readFileSync(path.join(ROOT, 'access.json'), 'utf8'));
+  return { ...A, episodes: { ...Object.fromEntries(SELF.filter((e) => e.accessHash).map((e) => [e.num, e.accessHash])), ...A.episodes } };
+}
 export function episode(key = process.env.EPISODE || '1') {
   const e = EPISODES.find((x) => x.num === String(key) || (x.slug && x.slug === key));
   if (!e) throw new Error(`Épisode inconnu : ${key} (choix : ${EPISODES.map((x) => x.num + (x.slug ? '/' + x.slug : '')).join(', ')})`);

@@ -1,6 +1,6 @@
 # La Neuvième Source
 
-Sept enquêtes indépendantes, avec la même application. On choisit l'enquête sur l'écran d'accueil. Elles se jouent entièrement en ligne, sur les téléphones ; les PDF ne sont qu'une option papier.
+Huit enquêtes indépendantes, avec la même application. On choisit l'enquête sur l'écran d'accueil. Elles se jouent entièrement en ligne, sur les téléphones ; les PDF ne sont qu'une option papier.
 
 | N° | Enquête | Adresse | Dossier à imprimer |
 |---|---|---|---|
@@ -11,6 +11,7 @@ Sept enquêtes indépendantes, avec la même application. On choisit l'enquête 
 | 5 | **Hors antenne** — Une enquête à Radio Valcroze | https://teij2089.github.io/neuvieme-source/hors-antenne/ | `print/hors-antenne/` |
 | 6 | **Neige noire** — Une enquête à l’Hôtel du Grand Védrel | https://teij2089.github.io/neuvieme-source/neige-noire/ | `print/neige-noire/` |
 | 7 | **Vin d’honneur** — Un mariage au château de Malbrune | https://teij2089.github.io/neuvieme-source/vin-d-honneur/ | `print/vin-d-honneur/` |
+| 8 | **Cent jours de nuit** — Une enquête à la station Orsel | https://teij2089.github.io/neuvieme-source/cent-jours-de-nuit/ | `print/cent-jours-de-nuit/` |
 
 Chaque dossier `print/…` contient un fichier `A_LIRE_IMPRESSION.md` : réglages de l'imprimante et préparation de la boîte.
 
@@ -69,6 +70,12 @@ Leurs histoires, leurs pièces, leurs énigmes et leurs solutions sont inchangé
 - **la reconstitution jouée** : construite automatiquement à partir de la frise de chaque enquête.
 
 Ne sont pas ajoutés, parce qu'ils demanderaient des preuves nouvelles et changeraient l'histoire : le carnet codé et le deuxième corps. L'enquête 3 perd par ailleurs le message d'Inès Varenne « accusée à tort » (idée écartée) : elle se souvient seulement d'avoir été innocentée.
+
+## Enquête 8 — Cent jours de nuit
+
+Station Orsel, base scientifique fictive au cœur de l’Antarctique, pendant l’hiver polaire : aucun avion avant sept semaines. Le soir du lundi 21 juin 2027, fête du milieu de l’hiver, un glaciologue est retrouvé mort près du fil de vie. L’enquête se joue le mardi, de 14 h à la coupure de la liaison satellite, à 18 h. Même format : 1 à 4 joueurs, 3 h 30 à 4 h, 3 actes, 40 pièces, 11 énigmes, 7 suspects, et les mécaniques de l’enquête 5. Adresse : https://teij2089.github.io/neuvieme-source/cent-jours-de-nuit/ ; dossier à imprimer : `print/cent-jours-de-nuit/`. Conception complète (elle donne la solution) : `episodes/cent-jours-de-nuit/conception.md`.
+
+Cette enquête se déclare elle-même dans `episodes/cent-jours-de-nuit/episode.json` (titre, dossier, empreinte de son code d’accès) : `episodes.json` et `access.json` n’ont pas à être modifiés. Son livret de règles est imprimé sans code et renvoie au guide de l’hôte. Commandes : `npm run build:ep8`, `validate:ep8`, `test:ep8`, `print:ep8`.
 
 ## Codes d'accès
 
