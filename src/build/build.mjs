@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import esbuild from 'esbuild';
 import path from 'node:path';
-import { ROOT, EP, EPISODES, loadCase, puzzleHash, accHash, encrypt, sha256, rmrf, mkdirp, KDF_ITER } from './lib.mjs';
+import { ROOT, EP, EPISODES, loadAccess, loadCase, puzzleHash, accHash, encrypt, sha256, rmrf, mkdirp, KDF_ITER } from './lib.mjs';
 import { renderPiece } from '../render/docs.mjs';
 import { illustration, portrait } from '../render/illustrations.mjs';
 import { rich, frTypo, escapeHtml as esc } from '../render/typo.mjs';
@@ -176,7 +176,7 @@ function build() {
   const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const data = {
     release: PKG.version,
-    version: sha256(JSON.stringify(C) + JSON.stringify(EXT) + EP.slug + fs.readFileSync(path.join(ROOT, 'access.json'), 'utf8') + ['app.js', 'features.js', 'features-plus.js', 'features-five.js', 'net.js', 'app.css', 'index.html', 'sw.js', 'fonts.css'].map((f) => fs.readFileSync(path.join(ROOT, 'src/app', f), 'utf8')).join('') + fs.readFileSync(path.join(ROOT, 'src/render/docs.css'), 'utf8')).slice(0, 10),
+    version: sha256(JSON.stringify(C) + JSON.stringify(EXT) + EP.slug + JSON.stringify(loadAccess()) + ['app.js', 'features.js', 'features-plus.js', 'features-five.js', 'net.js', 'app.css', 'index.html', 'sw.js', 'fonts.css'].map((f) => fs.readFileSync(path.join(ROOT, 'src/app', f), 'utf8')).join('') + fs.readFileSync(path.join(ROOT, 'src/render/docs.css'), 'utf8')).slice(0, 10),
     kdfIter: KDF_ITER,
     salt: SALT,
     meta: C.meta.title && { title: C.meta.title, subtitle: C.meta.subtitle, tagline: C.meta.tagline, setting: C.meta.setting, playerRole: C.meta.playerRole, disclaimer: C.meta.disclaimer, players: C.meta.players, duration: C.meta.duration },
@@ -197,7 +197,7 @@ function build() {
       epiTruth: encrypt(epi, C.meta.truthCode, `${SALT}|verite`)
     },
     ui: C.ui || null,
-    access: JSON.parse(fs.readFileSync(path.join(ROOT, 'access.json'), 'utf8')), // empreintes des codes d'accès, jamais les codes
+    access: loadAccess(), // empreintes des codes d'accès, jamais les codes
     episodes: EPISODES.map((e) => ({ num: e.num, title: e.title, subtitle: e.subtitle, storage: e.storage || null, current: e.num === EP.num, href: (EP.slug ? '../' : './') + (e.slug ? e.slug + '/' : '') })),
     accusation: { intro: rich(C.accusation.intro), questions: accQ.map((q) => ({ id: q.id, text: q.text, points: q.points, choices: q.choices, hash: accHash(SALT, q.id, q.answer) })) },
     screens: { TABLETTE: '#/tablet', MAIL: '#/mail', TABLEAU: '#/board', ACC: '#/accuse', AUD: '#/audio', VID: '#/video', REG: '#/rules', EQUIPE: '#/team', SCAN: '#/scan', ENV2: '#/z/acte2', ENV3: '#/z/acte3', GO: '#/', ...(EXT ? { TEL: '#/phone', CARTE: '#/map', FRISE: '#/frise', CARNET: '#/carnet', LABO: '#/items', ROLE: '#/role', JT2: '#/news/2', JT3: '#/news/3', ADN: '#/dna', PLAN3D: '#/plan3d', MARCHE: '#/walk' } : {}), ...(UI.deviceCode ? { [UI.deviceCode]: '#/tablet' } : {}) }

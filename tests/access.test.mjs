@@ -22,7 +22,7 @@ test('Bon code, mauvais code, code d’une autre enquête, mémorisation après 
   const errors = []; const p = await phone(browser, ROOTURL, errors, 'p', LOCKED);
   await p.waitForSelector('text=Entre le code d’accès de ton kit pour débloquer cet épisode');
   assert.equal(await p.locator('text=Créer une partie').count(), 0, 'rien n’est accessible avant le code');
-  assert.equal(await p.locator('.episodes [aria-label="verrouillée"]').count(), 6);
+  assert.equal(await p.locator('.episodes [aria-label="verrouillée"]').count(), await p.locator('.episodes .item').count());
   assert.match(await p.textContent('#main'), /Version \d+\.\d+\.\d+/);
   await enter(p, 'SOURCE-0000'); assert.match(await p.textContent('#accmsg'), /ne marche pas/);
   await enter(p, CODES.episodes['3']); assert.match(await p.textContent('#accmsg'), /autre enquête.*Dernier Ferry/s);

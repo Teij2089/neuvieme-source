@@ -65,6 +65,12 @@ Leurs histoires, leurs pièces, leurs énigmes et leurs solutions sont inchangé
 
 Ne sont pas ajoutés, parce qu'ils demanderaient des preuves nouvelles et changeraient l'histoire : le carnet codé et le deuxième corps. L'enquête 3 perd par ailleurs le message d'Inès Varenne « accusée à tort » (idée écartée) : elle se souvient seulement d'avoir été innocentée.
 
+## Enquête 8 — Cent jours de nuit
+
+Station Orsel, base scientifique fictive au cœur de l’Antarctique, pendant l’hiver polaire : aucun avion avant sept semaines. Le soir du lundi 21 juin 2027, fête du milieu de l’hiver, un glaciologue est retrouvé mort près du fil de vie. L’enquête se joue le mardi, de 14 h à la coupure de la liaison satellite, à 18 h. Même format : 1 à 4 joueurs, 3 h 30 à 4 h, 3 actes, 40 pièces, 11 énigmes, 7 suspects, et les mécaniques de l’enquête 5. Adresse : https://teij2089.github.io/neuvieme-source/cent-jours-de-nuit/ ; dossier à imprimer : `print/cent-jours-de-nuit/`. Conception complète (elle donne la solution) : `episodes/cent-jours-de-nuit/conception.md`.
+
+Cette enquête se déclare elle-même dans `episodes/cent-jours-de-nuit/episode.json` (titre, dossier, empreinte de son code d’accès) : `episodes.json` et `access.json` n’ont pas à être modifiés. Son livret de règles est imprimé sans code et renvoie au guide de l’hôte. Commandes : `npm run build:ep8`, `validate:ep8`, `test:ep8`, `print:ep8`.
+
 ## Codes d'accès
 
 Chaque enquête est protégée par un code d'accès (un par kit, format `MOT-1234`) et un code maître ouvre toutes les enquêtes. Au premier lancement, l'application demande le code ; elle s'en souvient ensuite sur ce téléphone. Les liens et QR des kits continuent de marcher : le code est demandé, puis l'écran visé s'ouvre. Seul un code débloque une enquête, l'épisode 1 compris : une sauvegarde ne suffit pas. Une partie commencée après un vrai déblocage reprend telle quelle. Une ancienne partie, commencée avant les codes, est conservée et reprend dès que le code est entré.

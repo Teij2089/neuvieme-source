@@ -231,7 +231,7 @@ async function extEnvelope(n) {
   const scenes = (X.scenes || []).filter((s) => (s.act || 1) === n);
   const msgs = (X.msgs || []).filter((m) => (m.act || 1) === n);
   if (places.length || scenes.length) h += page(`<h2>Dans l’application à cet acte</h2>
-    ${places.length ? `<h3>Lieux sur la carte du port</h3><ul>${places.map((p) => `<li><b>${esc(p.name)}</b>${p.lock ? ` — 🔒 ${esc(p.lock.text)}` : ''}</li>`).join('')}</ul>` : ''}
+    ${places.length ? `<h3>Lieux sur la carte</h3><ul>${places.map((p) => `<li><b>${esc(p.name)}</b>${p.lock ? ` — 🔒 ${esc(p.lock.text)}` : ''}</li>`).join('')}</ul>` : ''}
     ${scenes.length ? `<h3>Lieux à examiner (photos à zoomer)</h3><ul>${scenes.map((s) => `<li><b>${esc(s.title)}</b>${s.timed ? ` — perquisition minutée : ${Math.round(s.timed / 60)} minutes réelles, puis la porte se referme` : ''}</li>`).join('')}</ul>` : ''}
     ${msgs.length ? `<p>Pendant cet acte, le <b>téléphone de service</b> recevra ${msgs.length} SMS, appel(s) ou message(s) vocal(aux). Gardez l’application ouverte.</p>` : ''}
     <p class="small">Ces écrans n’existent que dans l’application : la carte, les photos à zoomer, le labo, la frise et les confrontations sont jouables sans rien imprimer.</p>`);

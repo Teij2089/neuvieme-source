@@ -1,6 +1,6 @@
 {
   "name": "neuvieme-source",
-  "version": "5.2.0",
+  "version": "5.4.0",
   "description": "La Neuvième Source, La Servante, Le Dernier Ferry, La Nuit des Automates, Hors antenne et Neige noire — jeux d’enquête coopératifs connectés (dossier imprimable + application multijoueur)",
   "scripts": {
     "build": "node src/build/build.mjs",
@@ -30,6 +30,13 @@
     "test:ep6": "npm run build:all && node --test --test-concurrency=1 tests/episode6.test.mjs",
     "test:corrections": "npm run build:all && node --test --test-concurrency=1 tests/corrections.test.mjs",
     "serve": "node src/build/serve.mjs 8080",
+    "build:ep8": "node episodes/cent-jours-de-nuit/make-case.mjs && EPISODE=8 node src/build/build.mjs",
+    "postbuild:all": "npm run build:ep8",
+    "print:ep8": "EPISODE=8 node src/build/print.mjs",
+    "validate:ep8": "npm run build:ep8 && EPISODE=8 node src/build/validate.mjs",
+    "test:ep8": "npm run build:all && node --test --test-concurrency=1 tests/episode8.test.mjs",
+    "posttest": "node --test --test-concurrency=1 tests/episode8.test.mjs",
+    "release:ep8": "npm run validate:ep8 && EPISODE=8 node src/build/print.mjs && EPISODE=8 node src/build/check-print.mjs",
     "release": "node src/build/validate.mjs && node src/build/build.mjs && node src/build/print.mjs && node src/build/check-print.mjs",
     "release:ep2": "npm run validate:ep2 && EPISODE=2 node src/build/print.mjs && EPISODE=2 node src/build/check-print.mjs",
     "release:ep3": "npm run validate:ep3 && EPISODE=3 node src/build/print.mjs && EPISODE=3 node src/build/check-print.mjs",
