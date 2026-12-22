@@ -25,7 +25,7 @@
     "validate:ep5": "npm run build:ep5 && EPISODE=5 node src/build/validate.mjs",
     "validate:ep6": "npm run build:ep6 && EPISODE=6 node src/build/validate.mjs",
     "validate:ep7": "npm run build:ep7 && EPISODE=7 node src/build/validate.mjs",
-    "test": "npm run build:all && node --test --test-concurrency=1 tests/e2e.test.mjs tests/episode2.test.mjs tests/episode3.test.mjs tests/episode4.test.mjs tests/episode5.test.mjs tests/episode6.test.mjs tests/episode7.test.mjs tests/extensions-ep12.test.mjs tests/corrections.test.mjs tests/reponses.test.mjs tests/update.test.mjs tests/access.test.mjs",
+    "test": "npm run build:all && node --test --test-concurrency=1 tests/e2e.test.mjs tests/episode2.test.mjs tests/episode3.test.mjs tests/episode4.test.mjs tests/episode5.test.mjs tests/episode6.test.mjs tests/episode7.test.mjs tests/extensions-ep12.test.mjs tests/corrections.test.mjs tests/reponses.test.mjs tests/positions.test.mjs tests/update.test.mjs tests/access.test.mjs",
     "test:ep2": "npm run build:all && node --test --test-concurrency=1 tests/episode2.test.mjs",
     "test:ep3": "npm run build:all && node --test --test-concurrency=1 tests/episode3.test.mjs tests/extensions-ep12.test.mjs",
     "test:ep4": "npm run build:all && node --test --test-concurrency=1 tests/episode4.test.mjs",

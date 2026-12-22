@@ -143,9 +143,9 @@ export const autopsy = [
       { id: 'tete', x: 170, y: 300, label: 'La tête', key: true, sets: ['plaie_carree'], lines: [L('morel', 'Une seule plaie, côté gauche. Elle garde la marque d’une arête droite, avec un angle net : un objet lourd à base carrée. Pas une chute contre une étagère : le bord est trop régulier.')] },
       { id: 'lividites', x: 520, y: 380, label: 'Les lividités', key: true, sets: ['pas_deplace'], lines: [L('morel', 'Lividités sur le côté droit, fixées. Il est tombé là où on l’a trouvé, et personne ne l’a bougé ensuite.')] },
       { id: 'poche', x: 470, y: 300, label: 'La poche de la chemise', key: true, item: 'usb', lines: [L('morel', 'Dans la poche de chemise, boutonnée : une clé USB noire. Je vous la mets sous scellé ; envoyez-la au labo.')] },
-      { id: 'pantalon', x: 600, y: 470, label: 'Les poches du pantalon', item: 'badge', lines: [L('morel', 'Poche droite : son badge du personnel. Il ouvre les bureaux du 2e, d’après l’étiquette. Je vous le confie.')] },
+      { id: 'pantalon', x: 610, y: 350, label: 'Les poches du pantalon', item: 'badge', lines: [L('morel', 'Poche droite : son badge du personnel. Il ouvre les bureaux du 2e, d’après l’étiquette. Je vous le confie.')] },
       { id: 'mains', x: 700, y: 330, label: 'Les mains', lines: [L('morel', 'Aucune lésion de défense. Il n’a pas vu venir le coup, ou il tournait le dos.')] },
-      { id: 'estomac', x: 400, y: 420, label: 'L’estomac', lines: [L('morel', 'Un café pris très peu de temps avant la mort. Rien d’autre depuis le dîner.')] }
+      { id: 'estomac', x: 400, y: 360, label: 'L’estomac', lines: [L('morel', 'Un café pris très peu de temps avant la mort. Rien d’autre depuis le dîner.')] }
     ] }
 ];
 

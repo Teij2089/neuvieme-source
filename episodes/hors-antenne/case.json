@@ -4162,8 +4162,8 @@
      },
      {
       "id": "pantalon",
-      "x": 600,
-      "y": 470,
+      "x": 610,
+      "y": 350,
       "label": "Les poches du pantalon",
       "item": "badge",
       "lines": [
@@ -4188,7 +4188,7 @@
      {
       "id": "estomac",
       "x": 400,
-      "y": 420,
+      "y": 360,
       "label": "L’estomac",
       "lines": [
        {
