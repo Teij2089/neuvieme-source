@@ -93,11 +93,11 @@ const renderers = {
   },
   ticket(c) {
     return `<div class="ticket">
-      <div class="t-shop">${rich(c.shop)}</div>
+      ${c.shop ? `<div class="t-shop">${rich(c.shop)}</div>` : ''}
       ${c.addr.map((a) => `<div class="t-c">${rich(a)}</div>`).join('')}
-      <div class="t-sep"></div><div class="t-c">${rich(c.dt)}</div><div class="t-sep"></div>
+      <div class="t-sep"></div>${c.dt ? `<div class="t-c">${rich(c.dt)}</div><div class="t-sep"></div>` : ''}
       ${c.lines.map(([l, v]) => `<div class="t-line"><span>${rich(l)}</span><span>${rich(v)}</span></div>`).join('')}
-      <div class="t-sep"></div><div class="t-line t-total"><span>TOTAL EUR</span><span>${rich(c.total)}</span></div><div class="t-sep"></div>
+      <div class="t-sep"></div>${c.total ? `<div class="t-line t-total"><span>TOTAL EUR</span><span>${rich(c.total)}</span></div><div class="t-sep"></div>` : ''}
       ${c.pay.map((a) => `<div class="t-c">${rich(a)}</div>`).join('')}
       <div class="t-sep"></div>${c.footer.map((a) => `<div class="t-c small">${rich(a)}</div>`).join('')}
       <div class="t-barcode" aria-hidden="true"></div>
@@ -121,7 +121,7 @@ const renderers = {
   invoice(c) {
     return `<div class="sheet invoice">
       <div class="inv-head"><div><div class="inv-co">${rich(c.company)}</div>${c.addr.map((a) => `<div class="small">${rich(a)}</div>`).join('')}</div><div class="inv-title">${rich(c.title)}</div></div>
-      <div class="inv-client"><b>Client :</b> ${rich(c.client)}<br><b>Véhicule :</b> ${rich(c.vehicle)}</div>
+      ${c.client || c.vehicle ? `<div class="inv-client">${[['Client', c.client], ['Véhicule', c.vehicle]].filter((x) => x[1]).map(([k, v]) => `<b>${k} :</b> ${rich(v)}`).join('<br>')}</div>` : ''}
       <table class="grid inv"><thead><tr><th scope="col">Désignation</th><th scope="col">Montant €</th></tr></thead><tbody>${c.lines.map(([l, v]) => `<tr><td>${rich(l)}</td><td class="num">${rich(v)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="num">${rich(c.total)}</td></tr></tfoot></table>
       ${(c.notes || []).map((n) => `<p class="small">${rich(n)}</p>`).join('')}
     </div>

@@ -2047,7 +2047,7 @@
         <button class="btn primary block" type="submit">Débloquer</button>
       </form>
       <p id="accmsg" role="status" aria-live="polite"></p>
-      <p class="small mut">Le code est imprimé dans le livret de règles, dans l’encadré « Ton code d’accès à l’application ». Chaque joueur l’entre une seule fois sur son téléphone.</p>
+      <p class="small mut">Le code est fourni avec ton kit : dans le guide de l’hôte ou dans le livret de règles. Chaque joueur l’entre une seule fois sur son téléphone.</p>
       ${others.length ? `<div class="episodes"><h2>Choisir l’enquête</h2><ul class="list"><li><span class="item current" aria-current="true"><span class="tag">${esc(cur.num || EPN)}</span><span class="grow"><b>${esc(cur.title)}</b><span class="sub">${esc(cur.subtitle || '')} · vous êtes ici</span></span><span aria-label="verrouillée">🔒</span></span></li>${others.map((e) => `<li><a class="item" href="${esc(e.href)}"><span class="tag">${esc(e.num)}</span><span class="grow"><b>${esc(e.title)}</b><span class="sub">${esc(e.subtitle)}</span></span><span aria-label="${unlocked(e.num) ? 'débloquée' : 'verrouillée'}">${unlocked(e.num) ? '→' : '🔒'}</span></a></li>`).join('')}</ul></div>` : ''}
       <p class="small mut vers">Version ${esc(VLABEL)} <button class="btn ghost" id="vcheck" type="button">Vérifier les mises à jour</button></p>
     </section>`, 'Code d’accès');

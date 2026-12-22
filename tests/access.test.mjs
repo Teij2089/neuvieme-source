@@ -22,7 +22,7 @@ test('Bon code, mauvais code, code d’une autre enquête, mémorisation après 
   const errors = []; const p = await phone(browser, ROOTURL, errors, 'p', LOCKED);
   await p.waitForSelector('text=Entre le code d’accès de ton kit pour débloquer cet épisode');
   assert.equal(await p.locator('text=Créer une partie').count(), 0, 'rien n’est accessible avant le code');
-  assert.equal(await p.locator('.episodes [aria-label="verrouillée"]').count(), 6);
+  assert.equal(await p.locator('.episodes [aria-label="verrouillée"]').count(), 7);
   assert.match(await p.textContent('#main'), /Version \d+\.\d+\.\d+/);
   await enter(p, 'SOURCE-0000'); assert.match(await p.textContent('#accmsg'), /ne marche pas/);
   await enter(p, CODES.episodes['3']); assert.match(await p.textContent('#accmsg'), /autre enquête.*Dernier Ferry/s);
@@ -42,7 +42,7 @@ test('Code maître : toutes les enquêtes débloquées', { skip }, async () => {
   const errors = []; const p = await phone(browser, ROOTURL + 'la-nuit-des-automates/', errors, 'm', LOCKED);
   await p.waitForSelector('#acc'); await enter(p, CODES.master.toLowerCase());
   await p.waitForSelector('text=Créer une partie');
-  for (const s of ['', 'la-servante/', 'le-dernier-ferry/', 'hors-antenne/', 'neige-noire/']) { await p.goto(ROOTURL + s); await p.waitForSelector('text=Créer une partie'); }
+  for (const s of ['', 'la-servante/', 'le-dernier-ferry/', 'hors-antenne/', 'neige-noire/', 'vin-d-honneur/']) { await p.goto(ROOTURL + s); await p.waitForSelector('text=Créer une partie'); }
   assert.deepEqual(errors, []);
 });
 
@@ -56,6 +56,19 @@ test('Épisode 6 : son propre code, refusé ailleurs ; les codes des autres enqu
   await p.goto(ROOTURL + 'la-servante/'); await p.waitForSelector('#acc');
   const q = await phone(browser, ROOTURL + 'la-servante/', errors, 'n6b', LOCKED);
   await q.waitForSelector('#acc'); await enter(q, CODES.episodes['6']); assert.match(await q.textContent('#accmsg'), /autre enquête.*Neige noire/s);
+  assert.deepEqual(errors, []);
+});
+
+test('Épisode 7 : son propre code, refusé ailleurs ; les codes des autres enquêtes ne l’ouvrent pas', { skip }, async () => {
+  const errors = []; const p = await phone(browser, ROOTURL + 'vin-d-honneur/', errors, 'n7', LOCKED);
+  await p.waitForSelector('#acc');
+  await enter(p, CODES.episodes['6']); assert.match(await p.textContent('#accmsg'), /autre enquête.*Neige noire/s);
+  assert.equal(await p.evaluate(() => window.NS_APP.unlocked('7')), false);
+  await enter(p, CODES.episodes['7']); await p.waitForSelector('text=Créer une partie');
+  await p.goto(ROOTURL + 'neige-noire/'); await p.waitForSelector('text=Créer une partie'); // débloquée par le code précédent
+  await p.goto(ROOTURL + 'la-servante/'); await p.waitForSelector('#acc');
+  const q = await phone(browser, ROOTURL + 'la-servante/', errors, 'n7b', LOCKED);
+  await q.waitForSelector('#acc'); await enter(q, CODES.episodes['7']); assert.match(await q.textContent('#accmsg'), /autre enquête.*Vin d’honneur/s);
   assert.deepEqual(errors, []);
 });
 
