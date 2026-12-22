@@ -228,6 +228,7 @@ table.grid.dark td, table.grid.dark th { border-bottom: 1px solid #333; padding:
 .toast { width: max-content; text-align: center; }
 /* Tableaux des pièces sur petit écran : pas de coupure au milieu des mots, défilement horizontal si besoin */
 .paper-wrap .sheet { overflow-x: auto; }
+.paper-wrap .clip-note { background: #fdfcf8; padding: .5rem .7rem; } /* hors du ticket : sans fond, elle est illisible sur l'écran sombre */
 .paper-wrap table { overflow-wrap: normal; word-break: normal; font-size: .82em; }
 .paper-wrap td, .paper-wrap th { hyphens: manual; min-width: 2.6em; }
 /* Navigation entre pièces : barre collante au-dessus des onglets, présente sur toutes les vues de pièce */
