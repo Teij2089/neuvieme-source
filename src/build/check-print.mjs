@@ -2,6 +2,7 @@
 //  1. chaque QR code des pages HTML d'impression est décodé (jsQR) et comparé à l'URL attendue (BASE_URL + route) ;
 //     sa taille imprimée doit être ≥ 22 mm et son code de secours présent ;
 //  2. si pdftoppm (poppler) est disponible, les PDF eux-mêmes sont rastérisés et tous leurs QR décodés ;
+//     et leur texte ne doit contenir ni « undefined », ni « [object Object] », ni « NaN » ;
 //  3. chaque route ciblée existe dans case.json ; aucune page PDF n'est vide ; le livret de règles fait 2 pages.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -89,6 +90,8 @@ else {
   const pdfUrls = new Set();
   for (const f of fs.readdirSync(PDF).filter((x) => x.endsWith('.pdf')).sort()) {
     const stem = path.join(tmp, f.replace('.pdf', ''));
+    const missing = execFileSync('pdftotext', [path.join(PDF, f), '-'], { encoding: 'utf8', maxBuffer: 1 << 26 }).match(/\bundefined\b|\[object \w+\]|\bNaN\b/g);
+    if (missing) err(`${f} : ${missing.length} champ(s) manquant(s) (${[...new Set(missing)].join(', ')})`);
     execFileSync('pdftoppm', ['-q', '-r', String(DPI), '-gray', '-png', path.join(PDF, f), stem]);
     const pages = fs.readdirSync(tmp).filter((x) => x.startsWith(path.basename(stem) + '-')).sort();
     if (f.startsWith('00_') && pages.length !== 2) err(`${f} : ${pages.length} pages au lieu de 2`);

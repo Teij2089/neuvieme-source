@@ -268,7 +268,7 @@ function plusSolution() {
   if (P3) out.push(`<h2>${esc(P3.title)}</h2><ul>${(P3.finds || []).map((f) => `<li><b>${esc(f.label)}</b> — ${rich(f.text || '')}</li>`).join('')}</ul>`);
   for (const C of Ch) out.push(`<h2>${esc(C.title)} — les bonnes réponses</h2><ol>${C.questions.map((q) => `<li><i>${rich(q.q)}</i><br>${rich(q.opts.find((o) => o.ok).t)}</li>`).join('')}</ol>`);
   if (Wk) out.push(`<h2>${esc(Wk.title)}</h2><ul>${Wk.tests.map((T) => `<li><b>${esc(T.title)}</b> — ${rich(T.goal === false ? T.koText : T.okText || '')}</li>`).join('')}</ul>`);
-  for (const K of Kr) out.push(`<h2>${esc(K.title)} — les bonnes interruptions</h2><ol>${K.steps.map((st) => `<li><i>« ${rich(st.lie)} »</i><br>${[].concat(st.proof).map((pp) => esc((K.deck.find((d) => d[0] === pp) || [pp, pp])[1])).join(' ou ')}</li>`).join('')}</ol>`);
+  for (const K of Kr) out.push(`<h2>${esc(K.title)} — les bonnes interruptions</h2><ol>${K.steps.map((st) => `<li><i>« ${rich(st.lie)} »</i><br>${[...new Set([].concat(st.proof).map((pp) => esc((K.deck.find((d) => d[0] === pp) || [pp, pp])[1])))].join(' ou ')}</li>`).join('')}</ol>`);
   return out.length ? page(`<h1>Les nouvelles mécaniques, réponses</h1>${out.join('')}`, 'sol-page') : '';
 }
 
@@ -298,11 +298,16 @@ async function envelope(n) {
   return doc(a.envelope, body);
 }
 
+// Traces d'un champ oublié (« undefined », « [object Object] », « NaN ») dans le texte d'une page.
+export function missingFields(html) {
+  const text = html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  return [...text.matchAll(/.{0,50}(?:\bundefined\b|\[object \w+\]|\bNaN\b).{0,30}/g)].map((m) => `« ${m[0].trim()} »`);
+}
+
 export async function buildPrint() {
   // ONLY=regles : ne régénère que le livret de règles, sans toucher aux autres PDF.
   const only = process.env.ONLY === 'regles';
   rmrf(HTML); mkdirp(HTML); mkdirp(OUT);
-  if (!only) for (const f of fs.readdirSync(OUT)) if (f.endsWith('.pdf')) fs.rmSync(path.join(OUT, f));
   const books = only ? [['00_Livret_de_regles', 'Livret de règles', await rulesBooklet()]] : [
     ['00_Livret_de_regles', 'Livret de règles', await rulesBooklet()],
     ['01_Enveloppe_1_Acte_I', 'Enveloppe 1', await envelope(1)],
@@ -311,6 +316,10 @@ export async function buildPrint() {
     ['04_Materiel_a_decouper', 'Matériel à découper', await materialBooklet()],
     ['05_Livret_de_solution_NE_PAS_OUVRIR', 'Livret de solution', await solutionBooklet()]
   ];
+  // Champ absent de case.json : on s'arrête avant de toucher aux PDF existants.
+  const bad = books.flatMap(([file, , html]) => missingFields(html).map((m) => `${file} : ${m}`));
+  if (bad.length) throw new Error('Champs manquants dans les pages à imprimer :\n  ' + bad.join('\n  '));
+  if (!only) for (const f of fs.readdirSync(OUT)) if (f.endsWith('.pdf')) fs.rmSync(path.join(OUT, f));
   const browser = await chromium.launch();
   const pg = await browser.newPage({ viewport: { width: Math.round((210 - 26) * 96 / 25.4), height: 1000 } });
   const result = [];

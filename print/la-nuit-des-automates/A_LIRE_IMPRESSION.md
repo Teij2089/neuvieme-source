@@ -9,9 +9,9 @@ Adresse de l’application : https://teij2089.github.io/neuvieme-source/la-nuit-
 - **02_Enveloppe_2_Acte_II.pdf** — 16 page(s)
 - **03_Enveloppe_3_Acte_III.pdf** — 16 page(s)
 - **04_Materiel_a_decouper.pdf** — 6 page(s)
-- **05_Livret_de_solution_NE_PAS_OUVRIR.pdf** — 18 page(s) (à garder fermé jusqu’à la fin)
+- **05_Livret_de_solution_NE_PAS_OUVRIR.pdf** — 19 page(s) (à garder fermé jusqu’à la fin)
 
-Sans le livret de solution : 57 pages. Avec : 75 pages.
+Sans le livret de solution : 57 pages. Avec : 76 pages.
 
 ## Réglages de l’imprimante
 
