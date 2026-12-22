@@ -1,6 +1,6 @@
 # La Neuvième Source
 
-Six enquêtes indépendantes, avec la même application. On choisit l'enquête sur l'écran d'accueil. Elles se jouent entièrement en ligne, sur les téléphones ; les PDF ne sont qu'une option papier.
+Sept enquêtes indépendantes, avec la même application. On choisit l'enquête sur l'écran d'accueil. Elles se jouent entièrement en ligne, sur les téléphones ; les PDF ne sont qu'une option papier.
 
 | N° | Enquête | Adresse | Dossier à imprimer |
 |---|---|---|---|
@@ -10,8 +10,13 @@ Six enquêtes indépendantes, avec la même application. On choisit l'enquête s
 | 4 | **La Nuit des Automates** — Une enquête au musée Lacombe | https://teij2089.github.io/neuvieme-source/la-nuit-des-automates/ | `print/la-nuit-des-automates/` |
 | 5 | **Hors antenne** — Une enquête à Radio Valcroze | https://teij2089.github.io/neuvieme-source/hors-antenne/ | `print/hors-antenne/` |
 | 6 | **Neige noire** — Une enquête à l’Hôtel du Grand Védrel | https://teij2089.github.io/neuvieme-source/neige-noire/ | `print/neige-noire/` |
+| 7 | **Vin d’honneur** — Un mariage au château de Malbrune | https://teij2089.github.io/neuvieme-source/vin-d-honneur/ | `print/vin-d-honneur/` |
 
 Chaque dossier `print/…` contient un fichier `A_LIRE_IMPRESSION.md` : réglages de l'imprimante et préparation de la boîte.
+
+## Enquête 7 — Vin d’honneur
+
+Le château de Malbrune, domaine viticole fictif posé sur une île. Samedi 30 octobre 2027, on y marie la fille de la maison ; une crue ferme le seul pont, invités et personnel sont bloqués. Au matin, le parrain du marié est retrouvé mort au pied de la tour de l’Horloge. L’enquête se joue le dimanche, de 14 h à la réouverture du pont, à 18 h. Même format et mêmes mécaniques que l’enquête 6 : 1 à 4 joueurs, 3 h 30 à 4 h, 3 actes, 40 pièces, 11 énigmes, 7 suspects. Conception complète (elle donne la solution) : `episodes/vin-d-honneur/conception.md`.
 
 ## Enquête 6 — Neige noire
 
@@ -70,7 +75,7 @@ Ne sont pas ajoutés, parce qu'ils demanderaient des preuves nouvelles et change
 Chaque enquête est protégée par un code d'accès (un par kit, format `MOT-1234`) et un code maître ouvre toutes les enquêtes. Au premier lancement, l'application demande le code ; elle s'en souvient ensuite sur ce téléphone. Les liens et QR des kits continuent de marcher : le code est demandé, puis l'écran visé s'ouvre. Seul un code débloque une enquête, l'épisode 1 compris : une sauvegarde ne suffit pas. Une partie commencée après un vrai déblocage reprend telle quelle. Une ancienne partie, commencée avant les codes, est conservée et reprend dès que le code est entré.
 
 - Les codes en clair sont dans `access-codes.local.json`, **jamais versionné** (dépôt public). Le dépôt ne contient que leurs empreintes PBKDF2 (`access.json`), recalculées par `node src/build/access-codes.mjs`.
-- Le code est imprimé dans le livret de règles (`ONLY=regles EPISODE=n BASE_URL=… node src/build/print.mjs`). Ces livrets de règles ne sont pas versionnés non plus, pour que le code ne soit pas lisible sur GitHub. Exception : l’enquête 6 (`"codeInRules": false` dans `episodes.json`) imprime un livret **sans code**, qui renvoie au guide de l’hôte du kit ; ce livret est versionné.
+- Le code est imprimé dans le livret de règles (`ONLY=regles EPISODE=n BASE_URL=… node src/build/print.mjs`). Ces livrets de règles ne sont pas versionnés non plus, pour que le code ne soit pas lisible sur GitHub. Exception : les enquêtes 6 et 7 (`"codeInRules": false` dans `episodes.json`) impriment un livret **sans code**, qui renvoie au guide de l’hôte du kit ; ces livrets sont versionnés.
 - C'est une barrière contre les curieux, pas un coffre-fort : l'application est statique, et quelqu'un de très motivé peut la contourner.
 
 ## Mises à jour sur les téléphones
@@ -189,6 +194,6 @@ BASE_URL=https://exemple/ node src/build/check-print.mjs   # décode et vérifie
 npm run serve                      # aperçu sur http://localhost:8080/
 ```
 
-Toutes les commandes du dossier `src/build/` choisissent l'enquête avec la variable `EPISODE` (`1` par défaut, `2` pour La Servante, `3` pour Le Dernier Ferry, `4` pour La Nuit des Automates, `5` pour Hors antenne, `6` pour Neige noire). Les enquêtes sont listées dans `episodes.json`.
+Toutes les commandes du dossier `src/build/` choisissent l'enquête avec la variable `EPISODE` (`1` par défaut, `2` pour La Servante, `3` pour Le Dernier Ferry, `4` pour La Nuit des Automates, `5` pour Hors antenne, `6` pour Neige noire, `7` pour Vin d’honneur). Les enquêtes sont listées dans `episodes.json`.
 
 `case.json` est la seule source de l'enquête 1. Pour l'enquête 2, les sources sont dans `episodes/la-servante/src/`, et `node episodes/la-servante/make-case.mjs` les assemble dans `episodes/la-servante/case.json`. Les enquêtes 3 et 4 suivent le même principe avec `episodes/le-dernier-ferry/make-case.mjs` et `episodes/la-nuit-des-automates/make-case.mjs`. Ses mécaniques nouvelles sont décrites dans `episodes/le-dernier-ferry/src/ext.mjs`. Celles des enquêtes 1 et 2 sont dans `episodes/neuvieme-source-ext.mjs` et `episodes/la-servante/ext.mjs` (champ `ext` de `episodes.json`). Le moteur commun est dans `src/app/features.js` et `src/app/features-plus.js` (autopsie, carnet codé, deuxième corps, reconstitution jouée, procès). L'application publiée se trouve dans `docs/` (GitHub Pages). Le contenu des actes II et III, de la tablette, de la messagerie et de l'épilogue y est chiffré en AES-GCM : on ne peut pas le lire avant d'avoir trouvé le code correspondant.
