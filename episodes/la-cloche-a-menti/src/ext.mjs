@@ -155,7 +155,7 @@ export const autopsy = [
       { id: 'cou', x: 270, y: 350, label: 'Le cou', key: true, item: 'cle', lines: [L('colbert', 'Une ficelle, et une clé au bout. Usée comme un galet. Il la touchait souvent. Trouvez ce qu’elle ouvre.')] },
       { id: 'dos', x: 520, y: 390, label: 'Le dos de l’habit', key: true, sets: ['paille_dos'], lines: [L('colbert', 'De la paille, plein le dos. Et une trace bleue à l’épaule. Il a voyagé, votre homme. Couché.')] },
       { id: 'mains', x: 640, y: 320, label: 'Les mains', key: true, sets: ['mains_cire'], lines: [L('colbert', 'De la cire sur les doigts. Pas de brûlure de corde. S’il s’était raccroché à une cloche de deux tonnes, il n’aurait plus de paumes.')] },
-      { id: 'jambes', x: 760, y: 380, label: 'Les jambes', lines: [L('colbert', 'Pas une fracture. Quinze mètres de chute, et pas une fracture ? J’ai vu des miracles, mais jamais chez les morts.')] },
+      { id: 'jambes', x: 770, y: 335, label: 'Les jambes', lines: [L('colbert', 'Pas une fracture. Quinze mètres de chute, et pas une fracture ? J’ai vu des miracles, mais jamais chez les morts.')] },
       { id: 'poche', x: 460, y: 300, label: 'La poche', lines: [L('colbert', 'Un quignon de pain ? Non, des miettes. Et une chaîne de montre, coupée. Quelqu’un était pressé.')] }
     ] }
 ];
