@@ -8,6 +8,8 @@ body { margin: 0; font-family: 'Inter', sans-serif; color: #111; -webkit-print-c
 .piece { break-inside: auto; }
 .grid tr, .kv tr, .form-grid tr, .plate, .frame, .qa p, .ticket { break-inside: avoid; }
 h2, h3, h4 { break-after: avoid; }
+/* Comme à l'écran : on ne coupe pas un mot en deux dans une colonne étroite (« Poste », « Page »). */
+.sheet .grid { overflow-wrap: normal; word-break: normal; }
 .cols { columns: 2; }
 .plates { grid-template-columns: 1fr 1fr; }
 .plates .plate:first-child { grid-column: 1 / -1; }
