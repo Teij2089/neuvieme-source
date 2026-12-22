@@ -1,6 +1,6 @@
 # La Neuvième Source
 
-Dix enquêtes indépendantes, avec la même application. On choisit l'enquête sur l'écran d'accueil. Elles se jouent entièrement en ligne, sur les téléphones ; les PDF ne sont qu'une option papier.
+Onze enquêtes indépendantes, avec la même application. On choisit l'enquête sur l'écran d'accueil. Elles se jouent entièrement en ligne, sur les téléphones ; les PDF ne sont qu'une option papier.
 
 | N° | Enquête | Adresse | Dossier à imprimer |
 |---|---|---|---|
@@ -14,6 +14,7 @@ Dix enquêtes indépendantes, avec la même application. On choisit l'enquête s
 | 8 | **Cent jours de nuit** — Une enquête à la station Orsel | https://teij2089.github.io/neuvieme-source/cent-jours-de-nuit/ | `print/cent-jours-de-nuit/` |
 | 9 | **Sous silence** — Une enquête à bord du sous-marin la Mélusine | https://teij2089.github.io/neuvieme-source/sous-silence/ | `print/sous-silence/` |
 | 10 | **La cloche a menti** — Une enquête au monastère de Roquevent | https://teij2089.github.io/neuvieme-source/la-cloche-a-menti/ | `print/la-cloche-a-menti/` |
+| 11 | **Minuit n’aura pas lieu** — Un réveillon au palais Orphéa | https://teij2089.github.io/neuvieme-source/minuit-n-aura-pas-lieu/ | `print/minuit-n-aura-pas-lieu/` |
 
 Chaque dossier `print/…` contient un fichier `A_LIRE_IMPRESSION.md` : réglages de l'imprimante et préparation de la boîte.
 
@@ -90,6 +91,12 @@ Comme l’enquête 8, elle se déclare dans `episodes/sous-silence/episode.json`
 Roquevent, monastère fictif posé au sommet d’un rocher de cent quarante mètres : on n’y monte que dans un panier, au bout d’un câble. Dans la nuit du samedi 14 au dimanche 15 octobre 2028, la tempête coupe douze personnes du monde, et le vieux sonneur est retrouvé mort au pied du clocher. L’enquête se joue le dimanche, de 14 h au dernier panier, à 18 h. Même format : 1 à 4 joueurs, 3 h 30 à 4 h, 14 ans et plus, 3 actes, 40 pièces, 11 énigmes, 7 suspects, et les mécaniques de l’enquête 5. Adresse : https://teij2089.github.io/neuvieme-source/la-cloche-a-menti/ ; dossier à imprimer : `print/la-cloche-a-menti/`. Conception complète (elle donne la solution) : `episodes/la-cloche-a-menti/conception.md`.
 
 Comme les enquêtes 8 et 9, elle se déclare dans `episodes/la-cloche-a-menti/episode.json`, et son livret de règles est imprimé sans code. Commandes : `npm run build:ep10`, `validate:ep10`, `test:ep10`, `print:ep10`.
+
+## Enquête 11 — Minuit n’aura pas lieu
+
+Palais Orphéa, salle de bal fictive : une coupole de verre, une piste qui tourne, une lune qui descend du plafond à minuit. Le dimanche 31 décembre 2028, neuf cents personnes voient Monsieur Minuit compter jusqu’à zéro pour les enfants ; vingt minutes plus tard, on le retrouve mort. Les portes sont fermées, six cents masques sont bloqués à l’intérieur. L’enquête se joue le soir même, de 20 h à minuit. Même format : 1 à 4 joueurs, 3 h 30 à 4 h, 14 ans et plus, 3 actes, 40 pièces, 11 énigmes, 7 suspects, et les mécaniques de l’enquête 5. Adresse : https://teij2089.github.io/neuvieme-source/minuit-n-aura-pas-lieu/ ; dossier à imprimer : `print/minuit-n-aura-pas-lieu/`. Conception complète (elle donne la solution) : `episodes/minuit-n-aura-pas-lieu/conception.md`.
+
+Elle se déclare dans `episodes/minuit-n-aura-pas-lieu/episode.json`, et son livret de règles est imprimé sans code. Commandes : `npm run build:ep11`, `validate:ep11`, `test:ep11`, `print:ep11`.
 
 ## Codes d'accès
 
@@ -215,6 +222,6 @@ BASE_URL=https://exemple/ node src/build/check-print.mjs   # décode et vérifie
 npm run serve                      # aperçu sur http://localhost:8080/
 ```
 
-Toutes les commandes du dossier `src/build/` choisissent l'enquête avec la variable `EPISODE` (`1` par défaut, `2` pour La Servante, `3` pour Le Dernier Ferry, `4` pour La Nuit des Automates, `5` pour Hors antenne, `6` pour Neige noire, `7` pour Vin d’honneur, `8` pour Cent jours de nuit, `9` pour Sous silence, `10` pour La cloche a menti). Les enquêtes sont listées dans `episodes.json`.
+Toutes les commandes du dossier `src/build/` choisissent l'enquête avec la variable `EPISODE` (`1` par défaut, `2` pour La Servante, `3` pour Le Dernier Ferry, `4` pour La Nuit des Automates, `5` pour Hors antenne, `6` pour Neige noire, `7` pour Vin d’honneur, `8` pour Cent jours de nuit, `9` pour Sous silence, `10` pour La cloche a menti, `11` pour Minuit n’aura pas lieu). Les enquêtes sont listées dans `episodes.json`.
 
 `case.json` est la seule source de l'enquête 1. Pour l'enquête 2, les sources sont dans `episodes/la-servante/src/`, et `node episodes/la-servante/make-case.mjs` les assemble dans `episodes/la-servante/case.json`. Les enquêtes 3 et 4 suivent le même principe avec `episodes/le-dernier-ferry/make-case.mjs` et `episodes/la-nuit-des-automates/make-case.mjs`. Ses mécaniques nouvelles sont décrites dans `episodes/le-dernier-ferry/src/ext.mjs`. Celles des enquêtes 1 et 2 sont dans `episodes/neuvieme-source-ext.mjs` et `episodes/la-servante/ext.mjs` (champ `ext` de `episodes.json`). Le moteur commun est dans `src/app/features.js` et `src/app/features-plus.js` (autopsie, carnet codé, deuxième corps, reconstitution jouée, procès). L'application publiée se trouve dans `docs/` (GitHub Pages). Le contenu des actes II et III, de la tablette, de la messagerie et de l'épilogue y est chiffré en AES-GCM : on ne peut pas le lire avant d'avoir trouvé le code correspondant.
