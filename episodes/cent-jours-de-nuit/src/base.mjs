@@ -197,7 +197,6 @@ export const timeline = [
 export const ui = {
   storage: 'cj', brand: ['Cent jours', 'de nuit'],
   deviceCode: 'TEL',
-  codeWhere: 'Le code est imprimé dans le guide de l’hôte de ton kit.',
   goal: 'Identifier qui a tué Adrien Vasselin, son complice, la manière, le lieu, l’heure, le mobile et la mise en scène, avant 18 h, coupure de la liaison satellite.',
   audio: 'Enregistrements', video: null,
   emblem: '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="#5fd0b0" stroke-width="4"/><path d="M20,48 Q40,22 60,44 T100,36" fill="none" stroke="#5fd0b0" stroke-width="5" opacity=".8"/><path d="M14,84 Q60,74 106,84" fill="none" stroke="#ece8e0" stroke-width="4"/><rect x="44" y="58" width="32" height="16" rx="3" fill="none" stroke="#ece8e0" stroke-width="4"/><path d="M50,74 v8 M70,74 v8" stroke="#ece8e0" stroke-width="4"/><circle cx="52" cy="66" r="2.5" fill="#f4c542"/><circle cx="60" cy="66" r="2.5" fill="#f4c542"/><circle cx="68" cy="66" r="2.5" fill="#f4c542"/></svg>',
