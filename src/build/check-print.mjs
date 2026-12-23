@@ -21,7 +21,7 @@ const MM = 96 / 25.4;
 const errors = [];
 const err = (m) => { errors.push(m); console.error('✗ ' + m); };
 
-const screens = new Set(['', 'tablet', 'mail', 'board', 'team', 'audio', 'video', 'accuse', 'scan', 'role', 'phone', 'map', 'items', 'frise', 'carnet', 'news', 'rules', 'reco', 'second', 'dna', 'plan3d', 'walk', 'ar', 'chief', 'crack']);
+const screens = new Set(['', 'tablet', 'mail', 'board', 'team', 'audio', 'video', 'accuse', 'scan', 'role', 'phone', 'map', 'items', 'frise', 'carnet', 'news', 'rules', 'reco', 'second', 'dna', 'plan3d', 'walk', 'ar', 'chief', 'crack', 'taps', 'objs', 'banks']);
 function routeOk(url) {
   if (!url.startsWith(BASE)) return false;
   const h = url.slice(BASE.length);
@@ -120,6 +120,18 @@ else {
       }
     }
     console.log(`✓ ${f} : ${pages.length} pages, ${found} QR décodés dans le PDF`);
+  }
+  // Codes serrés sur une planche : une grande fenêtre peut en contenir deux et n'en lire aucun. Deuxième passe, plus fine.
+  if ([...htmlUrls].some((u) => !pdfUrls.has(u))) {
+    const W = Math.round(34 * PXMM), STEP = Math.round(9 * PXMM); const tile = new PNG({ width: W, height: W });
+    for (const pg of fs.readdirSync(tmp).filter((x) => x.endsWith('.png')).sort((a, b) => b.startsWith('04_') - a.startsWith('04_') || b.localeCompare(a))) { // d'abord les planches à découper
+      if ([...htmlUrls].every((u) => pdfUrls.has(u))) break;
+      const png = PNG.sync.read(fs.readFileSync(path.join(tmp, pg)));
+      for (let ty = 0; ty < png.height - STEP; ty += STEP) for (let tx = 0; tx < png.width - STEP; tx += STEP) {
+        tile.data.fill(255); PNG.bitblt(png, tile, tx, ty, Math.min(W, png.width - tx), Math.min(W, png.height - ty), 0, 0);
+        const r = decode(tile); if (r && htmlUrls.has(r.data)) pdfUrls.add(r.data);
+      }
+    }
   }
   for (const u of htmlUrls) if (!pdfUrls.has(u)) err(`QR ${u} non retrouvé dans les PDF`);
   fs.rmSync(tmp, { recursive: true, force: true });

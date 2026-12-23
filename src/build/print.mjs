@@ -269,6 +269,11 @@ function plusSolution() {
   for (const C of Ch) out.push(`<h2>${esc(C.title)} — les bonnes réponses</h2><ol>${C.questions.map((q) => `<li><i>${rich(q.q)}</i><br>${rich(q.opts.find((o) => o.ok).t)}</li>`).join('')}</ol>`);
   if (Wk) out.push(`<h2>${esc(Wk.title)}</h2><ul>${Wk.tests.map((T) => `<li><b>${esc(T.title)}</b> — ${rich(T.goal === false ? T.koText : T.okText || '')}</li>`).join('')}</ul>`);
   for (const K of Kr) out.push(`<h2>${esc(K.title)} — les bonnes interruptions</h2><ol>${K.steps.map((st) => `<li><i>« ${rich(st.lie)} »</i><br>${[...new Set([].concat(st.proof).map((pp) => esc((K.deck.find((d) => d[0] === pp) || [pp, pp])[1])))].join(' ou ')}</li>`).join('')}</ol>`);
+  // Mécaniques de l'épisode 15. Les ajouts en ligne des épisodes 1 à 14 (retro-six.mjs) ne sont pas dans leurs dossiers imprimés.
+  const spk = (l) => (C.suspects.find((x) => x.id === l.sp) || {}).name || l.sp;
+  if ((X.taps || []).length) out.push(`<h2>Écoutes téléphoniques : les phrases clés</h2><ul>${X.taps.map((t) => { const l = (t.lines || C.pieces.find((x) => x.id === t.piece).content.lines)[t.key]; return `<li><b>${esc(t.title)}</b> — ${esc(spk(l))} : « ${rich(l.t)} »<br>${rich(t.why)}</li>`; }).join('')}</ul>`);
+  if ((X.objects3d || []).length) out.push(`<h2>Preuves en 3D : ce qu’il fallait voir</h2>${X.objects3d.map((o) => `<h3>${esc(o.name)}</h3><ul>${o.marks.map((m) => `<li><b>${esc(m.label)}</b>${m.key ? ' (essentiel)' : ''} — ${rich(m.text)}</li>`).join('')}</ul>`).join('')}`);
+  for (const b of X.banks || []) { const c = C.pieces.find((x) => x.id === b.piece).content; out.push(`<h2>${esc(b.title || c.title)} — les lignes suspectes</h2><ul>${Object.entries(b.bad).map(([i, w]) => `<li><b>${rich(c.rows[i][0])}, ${rich(c.rows[i][1])}</b> — ${rich(w)}</li>`).join('')}</ul>`); }
   return out.length ? page(`<h1>Les nouvelles mécaniques, réponses</h1>${out.join('')}`, 'sol-page') : '';
 }
 
