@@ -23,8 +23,8 @@ Dépôt : Teij2089/neuvieme-source — Site en ligne : https://teij2089.github.i
 | N° | Titre | Slug | Décor | Version |
 |----|-------|------|-------|---------|
 | 1 | La Neuvième Source | (racine) | Le mystère fondateur | — |
-| 2 | La Servante | la-servante | Drame domestique | — |
-| 3 | Le Dernier Ferry | le-dernier-ferry | Un ferry, traversée fatale | — |
+| 2 | La Servante | la-servante | Théâtre de la Licorne | — |
+| 3 | Le Dernier Ferry | le-dernier-ferry | Criée de Port-Ennor, le ferry comme heure limite | — |
 | 4 | La Nuit des Automates | la-nuit-des-automates | Automates et mécanismes | — |
 | 5 | Hors antenne | hors-antenne | Studio radio/TV | — |
 | 6 | Neige noire | neige-noire | Neige, huis clos hivernal | — |
