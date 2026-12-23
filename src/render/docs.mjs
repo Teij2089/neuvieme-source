@@ -97,7 +97,7 @@ const renderers = {
       ${c.addr.map((a) => `<div class="t-c">${rich(a)}</div>`).join('')}
       <div class="t-sep"></div>${c.dt ? `<div class="t-c">${rich(c.dt)}</div><div class="t-sep"></div>` : ''}
       ${c.lines.map(([l, v]) => `<div class="t-line"><span>${rich(l)}</span><span>${rich(v)}</span></div>`).join('')}
-      <div class="t-sep"></div>${c.total ? `<div class="t-line t-total"><span>TOTAL EUR</span><span>${rich(c.total)}</span></div><div class="t-sep"></div>` : ''}
+      <div class="t-sep"></div>${c.total ? `<div class="t-line t-total"><span>${esc(c.totalLabel || 'TOTAL EUR')}</span><span>${rich(c.total)}</span></div><div class="t-sep"></div>` : ''}
       ${c.pay.map((a) => `<div class="t-c">${rich(a)}</div>`).join('')}
       <div class="t-sep"></div>${c.footer.map((a) => `<div class="t-c small">${rich(a)}</div>`).join('')}
       <div class="t-barcode" aria-hidden="true"></div>
@@ -115,7 +115,7 @@ const renderers = {
       <div class="bk-holder">${rich(c.holder)}<br>${rich(c.account)}</div>
       ${TABLE(c.cols, c.rows, 'grid bk')}
       ${c.handNote ? `<div class="margin-note hand">${rich(c.handNote)}</div>` : ''}
-      <p class="small">${rich(c.footer)}</p>
+      ${c.footer ? `<p class="small">${rich(c.footer)}</p>` : ''}
     </div>`;
   },
   invoice(c) {

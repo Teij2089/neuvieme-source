@@ -308,7 +308,10 @@ if (fs.existsSync(dataJs)) {
   const d = fs.readFileSync(dataJs, 'utf8');
   const pub = d.replace(/"locked":\{[\s\S]*?\},"(ui|accusation)"/, '"$1"');
   ok(pub.length < d.length, 'Bloc chiffré repéré dans data.js');
-  for (const z of C.puzzles.filter((x) => !['choice', 'multi'].includes(x.input))) ok(!pub.includes(`"${z.answer}"`), `Réponse de ${z.id} lisible dans data.js`);
+  // Les empreintes des codes d'accès sont rangées par numéro d'épisode : on les retire avant de chercher les réponses.
+  const bare = pub.replace(/"episodes":\{[^}]*\}/, '').replace(/"episodes":\[[^\]]*\]/, '');
+  ok(bare.length < pub.length, 'Listes d’épisodes retirées avant la recherche des réponses');
+  for (const z of C.puzzles.filter((x) => !['choice', 'multi'].includes(x.input))) ok(!bare.includes(`"${z.answer}"`), `Réponse de ${z.id} lisible dans data.js`);
   for (const p of C.pieces.filter((x) => x.act > 1)) ok(!pub.includes(plain(p.title).slice(0, 40)), `Titre de ${p.id} lisible en clair`);
   for (const s of [...C.meta.secrets, 'Escalier. Ouvre.', 'NB_2026-11-13_seg3']) ok(!pub.includes(s), `Indice verrouillé lisible en clair : ${s}`);
   for (const n of X.news.filter((x) => x.act > 1)) ok(!pub.includes(n.claims[1].t.slice(0, 30)), `JT de l’acte ${n.act} lisible en clair`);

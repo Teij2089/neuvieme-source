@@ -9,6 +9,7 @@ import { renderPiece } from '../render/docs.mjs';
 import { illustration, portrait } from '../render/illustrations.mjs';
 import { rich, frTypo, escapeHtml as esc } from '../render/typo.mjs';
 import { pathToFileURL } from 'node:url';
+import { RETRO6 } from '../../episodes/retro-six.mjs';
 
 const OUT = EP.docs;
 const OTHER = EPISODES.filter((e) => e.slug && e.slug !== EP.slug).map((e) => e.slug); // sous-dossiers des autres épisodes, à préserver
@@ -21,11 +22,14 @@ const UI = C.ui || {};
 
 // Extensions de jeu (voix, chrono, rôles, téléphone, carte, scènes, labo, journal TV, frise, confrontations, film).
 // Épisode 3 : dans case.json ; épisodes 1 et 2 : fichier séparé déclaré dans episodes.json, leur case.json reste intact.
-const EXT = C.ext || (EP.ext ? (await import(pathToFileURL(path.join(ROOT, EP.ext)).href)).default : null);
+const EXT0 = C.ext || (EP.ext ? (await import(pathToFileURL(path.join(ROOT, EP.ext)).href)).default : null);
+// Écoutes, preuves en 3D et relevés bancaires ajoutés aux épisodes 1 à 14 (episodes/retro-six.mjs) : leurs dossiers imprimés ne changent pas.
+const EXT = EXT0 && RETRO6[EP.num] ? { ...EXT0, ...RETRO6[EP.num], voices: { ...EXT0.voices, ...RETRO6[EP.num].voices } } : EXT0;
 const ill = (o) => (o && o.ill ? illustration(o.ill, o.params || {}) : '');
 const ty = (s) => (s == null ? s : frTypo(String(s)));
 const lines = (ls) => ls && ls.map((l) => ({ sp: l.sp, t: rich(l.t) }));
 const variants = (o) => (o.variants ? { variants: o.variants.map((v) => ({ if: v.if, lines: lines(v.lines), text: v.text != null ? rich(v.text) : undefined })) } : {});
+const pieceOf = (id) => { const p = C.pieces.find((x) => x.id === id); if (!p) throw new Error('Pièce introuvable pour une écoute ou un relevé : ' + id); return p; };
 const EXT_OUT = {
   scenes: (s) => ({ id: s.id, act: s.act || 1, place: s.place, title: ty(s.title), svg: ill(s), w: s.w, h: s.h, dark: !!s.dark, beam: s.beam || 0, timed: s.timed || 0, retimed: s.retimed || 0, intro: ty(s.intro), closed: ty(s.closed), maxZoom: s.maxZoom,
     hot: s.hot.map((h) => ({ id: h.id, x: h.x, y: h.y, r: h.r, zoom: h.zoom || 1, label: ty(h.label), text: rich(h.text), item: h.item || null, sets: h.sets || [] })) }),
@@ -61,6 +65,11 @@ const EXT_OUT = {
   crack: (k) => ({ id: k.id, act: k.act || 1, suspect: k.suspect, title: ty(k.title), intro: rich(k.intro), sets: k.sets || [], bonus: k.bonus || 0, missPts: k.missPts || 0, missMin: k.missMin || 0,
     deck: k.deck.map(([id, label]) => [id, ty(label)]), early: lines(k.early), late: lines(k.late), confession: lines(k.confession),
     steps: k.steps.map((st) => ({ pre: st.pre, pre_t: rich(st.pre_t), lie: rich(st.lie), window: st.window, proof: st.proof, bad: lines(st.bad) })) }),
+  // Une écoute, un relevé peuvent reprendre le texte exact d'une pièce (piece) : une seule source, aucune divergence.
+  taps: (t) => ({ id: t.id, act: t.act || 1, when: t.when, piece: t.piece || null, title: ty(t.title), date: ty(t.date), dur: ty(t.dur || ''), from: ty(t.from), to: ty(t.to), legal: rich(t.legal || 'Conversation enregistrée sur autorisation d’un juge.'), lines: lines(t.lines || pieceOf(t.piece).content.lines), ask: rich(t.ask), key: t.key, why: rich(t.why), sets: t.sets || [] }),
+  objects3d: (o) => ({ id: o.id, act: o.act || 1, when: o.when, item: o.item || null, piece: o.piece || null, name: ty(o.name), intro: rich(o.intro), view: o.view, open: !!o.open, parts: o.parts, decals: o.decals || [], marks: o.marks.map((m) => ({ id: m.id, p: m.p, n: m.n, zoom: m.zoom || 1, label: ty(m.label), text: rich(m.text), key: m.key !== false, sets: m.sets || [] })) }),
+  banks: (b) => { const c = pieceOf(b.piece).content; return { id: b.id, act: b.act || pieceOf(b.piece).act, piece: b.piece, title: ty(b.title || c.title), bank: ty(c.bank), holder: ty(c.holder), cols: c.cols.map(ty), intro: rich(b.intro), ask: rich(b.ask), okText: rich(b.okText), sets: b.sets || [],
+    rows: c.rows.map((r, i) => ({ c: r.map((x) => rich(String(x).replaceAll('**', ''))), bad: i in b.bad, why: rich(b.bad[i] || (b.fine || {})[i] || '') })) }; },
   confront: (c) => ({ id: c.id, act: c.act || 1, a: c.a, b: c.b, title: ty(c.title), intro: rich(c.intro), outro: rich(c.outro), tooEarly: c.tooEarly,
     rounds: c.rounds.map((r) => ({ a: rich(r.a), b: rich(r.b), opts: r.opts.map((o) => ({ t: rich(o.t), ok: !!o.ok, requires: o.requires || null, sets: o.sets || [], reply: (o.reply || []).map((x) => ({ sp: x.sp, t: rich(x.t), contra: !!x.contra })) })) })) })
 };
@@ -79,7 +88,7 @@ function extFor(act) {
   if (!EXT) return null;
   const o = {};
   for (const [k, fn] of Object.entries(EXT_OUT)) {
-    const list = (EXT[k] || []).filter((x) => (x.act || 1) === act);
+    const list = (EXT[k] || []).filter((x) => (x.act || (k === 'banks' ? pieceOf(x.piece).act : 1)) === act); // un relevé suit l'acte de sa pièce
     if (list.length) o[k] = list.map(fn).map((x) => { if (x._reveal) { x.claims.forEach((c, i) => { c.false = x._reveal[i]; }); delete x._reveal; } return x; });
   }
   // Le journal télévisé publié avec l'acte I garde ses réponses secrètes (seul le hash est public).
@@ -177,7 +186,7 @@ function build() {
   const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const data = {
     release: PKG.version,
-    version: sha256(JSON.stringify(C) + JSON.stringify(EXT) + EP.slug + JSON.stringify(loadAccess()) + ['app.js', 'features.js', 'features-plus.js', 'features-five.js', 'net.js', 'app.css', 'index.html', 'sw.js', 'fonts.css'].map((f) => fs.readFileSync(path.join(ROOT, 'src/app', f), 'utf8')).join('') + fs.readFileSync(path.join(ROOT, 'src/render/docs.css'), 'utf8')).slice(0, 10),
+    version: sha256(JSON.stringify(C) + JSON.stringify(EXT) + EP.slug + JSON.stringify(loadAccess()) + ['app.js', 'features.js', 'features-plus.js', 'features-five.js', 'features-six.js', 'net.js', 'app.css', 'index.html', 'sw.js', 'fonts.css'].map((f) => fs.readFileSync(path.join(ROOT, 'src/app', f), 'utf8')).join('') + fs.readFileSync(path.join(ROOT, 'src/render/docs.css'), 'utf8')).slice(0, 10),
     kdfIter: KDF_ITER,
     salt: SALT,
     meta: C.meta.title && { title: C.meta.title, subtitle: C.meta.subtitle, tagline: C.meta.tagline, setting: C.meta.setting, playerRole: C.meta.playerRole, disclaimer: C.meta.disclaimer, players: C.meta.players, duration: C.meta.duration },
@@ -201,7 +210,7 @@ function build() {
     access: loadAccess(), // empreintes des codes d'accès, jamais les codes
     episodes: EPISODES.map((e) => ({ num: e.num, title: e.title, subtitle: e.subtitle, storage: e.storage || null, current: e.num === EP.num, href: (EP.slug ? '../' : './') + (e.slug ? e.slug + '/' : '') })),
     accusation: { intro: rich(C.accusation.intro), questions: accQ.map((q) => ({ id: q.id, text: q.text, points: q.points, choices: q.choices, hash: accHash(SALT, q.id, q.answer) })) },
-    screens: { TABLETTE: '#/tablet', MAIL: '#/mail', TABLEAU: '#/board', ACC: '#/accuse', AUD: '#/audio', VID: '#/video', REG: '#/rules', EQUIPE: '#/team', SCAN: '#/scan', ENV2: '#/z/acte2', ENV3: '#/z/acte3', GO: '#/', ...(EXT ? { TEL: '#/phone', CARTE: '#/map', FRISE: '#/frise', CARNET: '#/carnet', LABO: '#/items', ROLE: '#/role', JT2: '#/news/2', JT3: '#/news/3', ADN: '#/dna', PLAN3D: '#/plan3d', MARCHE: '#/walk' } : {}), ...(UI.deviceCode ? { [UI.deviceCode]: '#/tablet' } : {}) }
+    screens: { TABLETTE: '#/tablet', MAIL: '#/mail', TABLEAU: '#/board', ACC: '#/accuse', AUD: '#/audio', VID: '#/video', REG: '#/rules', EQUIPE: '#/team', SCAN: '#/scan', ENV2: '#/z/acte2', ENV3: '#/z/acte3', GO: '#/', ...(EXT ? { TEL: '#/phone', CARTE: '#/map', FRISE: '#/frise', CARNET: '#/carnet', LABO: '#/items', ROLE: '#/role', JT2: '#/news/2', JT3: '#/news/3', ADN: '#/dna', PLAN3D: '#/plan3d', MARCHE: '#/walk', ECOUTE: '#/taps', OBJET3D: '#/objs', RELEVE: '#/banks' } : {}), ...(UI.deviceCode ? { [UI.deviceCode]: '#/tablet' } : {}) }
   };
   // Les réponses en clair ne doivent jamais apparaître dans le code public.
   const pub = JSON.stringify({ ...data, locked: undefined });
@@ -217,7 +226,7 @@ function build() {
   fs.writeFileSync(path.join(OUT, 'app.css'), css);
   const appJs = fs.readFileSync(path.join(ROOT, 'src/app/app.js'), 'utf8');
   if (!appJs.includes('/*@FEATURES@*/')) throw new Error('Marqueur /*@FEATURES@*/ absent de app.js');
-  fs.writeFileSync(path.join(OUT, 'app.js'), appJs.replace('/*@FEATURES@*/', () => fs.readFileSync(path.join(ROOT, 'src/app/features.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'src/app/features-plus.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'src/app/features-five.js'), 'utf8')));
+  fs.writeFileSync(path.join(OUT, 'app.js'), appJs.replace('/*@FEATURES@*/', () => fs.readFileSync(path.join(ROOT, 'src/app/features.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'src/app/features-plus.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'src/app/features-five.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'src/app/features-six.js'), 'utf8')));
   fs.copyFileSync(path.join(ROOT, 'src/app/net.js'), path.join(OUT, 'net.js'));
   // Bibliothèques QR (génération et lecture) regroupées en un seul fichier, servi hors ligne.
   esbuild.buildSync({ entryPoints: [path.join(ROOT, 'src/vendor/entry.js')], bundle: true, minify: true, format: 'iife', outfile: path.join(OUT, 'vendor.js'), logLevel: 'silent', legalComments: 'none' });

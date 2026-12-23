@@ -82,7 +82,7 @@ test('Code maître : il ouvre l’épisode 13 et tous les autres', async () => {
   const errors = []; const p = await lockedPhone(errors, BASE);
   await p.waitForSelector('#acc'); await enter(p, T_MASTER.toLowerCase()); await p.waitForSelector('text=Créer une partie');
   const all = await p.evaluate(() => window.NS_DATA.episodes.map((e) => new URL(e.href, location.href).href));
-  assert.equal(all.length, 14); assert.equal(new Set(all).size, 14);
+  assert.equal(all.length, 15); assert.equal(new Set(all).size, 15);
   for (const u of all) { await p.goto(u); await p.waitForSelector('text=Créer une partie'); }
   assert.deepEqual(errors, []);
 });

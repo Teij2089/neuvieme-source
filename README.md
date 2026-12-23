@@ -1,6 +1,6 @@
 # La Neuvième Source
 
-Quatorze enquêtes indépendantes, avec la même application. On choisit l'enquête sur l'écran d'accueil. Elles se jouent entièrement en ligne, sur les téléphones ; les PDF ne sont qu'une option papier.
+Quinze enquêtes indépendantes, avec la même application. On choisit l'enquête sur l'écran d'accueil. Elles se jouent entièrement en ligne, sur les téléphones ; les PDF ne sont qu'une option papier.
 
 | N° | Enquête | Adresse | Dossier à imprimer |
 |---|---|---|---|
@@ -18,6 +18,7 @@ Quatorze enquêtes indépendantes, avec la même application. On choisit l'enqu�
 | 12 | **Le sens de la marche** — Une nuit à bord du Nocturne | https://teij2089.github.io/neuvieme-source/le-sens-de-la-marche/ | `print/le-sens-de-la-marche/` |
 | 13 | **Un souffle de trop** — Une enquête à la base du lac des Songes | https://teij2089.github.io/neuvieme-source/un-souffle-de-trop/ | `print/un-souffle-de-trop/` |
 | 14 | **En double aveugle** — Une enquête au laboratoire Valombre | https://teij2089.github.io/neuvieme-source/en-double-aveugle/ | `print/en-double-aveugle/` |
+| 15 | **Personne n’a sonné** — Une enquête à l’hôpital de la Miséricorde | https://teij2089.github.io/neuvieme-source/personne-n-a-sonne/ | `print/personne-n-a-sonne/` |
 
 Chaque dossier `print/…` contient un fichier `A_LIRE_IMPRESSION.md` : réglages de l'imprimante et préparation de la boîte.
 
@@ -118,6 +119,20 @@ Elle se déclare dans `episodes/un-souffle-de-trop/episode.json`, et son livret 
 Le laboratoire Valombre, à Montcerny, fabrique un médicament que 212 malades essaient sans savoir s’ils reçoivent le vrai. Le jeudi 14 novembre 2030, le pharmacien qui gardait ce secret est retrouvé mort dans la zone stérile. L’alarme a tout verrouillé jusqu’à 6 h. D’après les machines, il était sorti à 23 h 10, et deux témoins l’ont vu passer. L’enquête se joue la même nuit, de 2 h à 6 h, heure où les portes s’ouvrent et où les médicaments partent au feu. Même format : 1 à 4 joueurs, 3 h 30 à 4 h, 14 ans et plus, 3 actes, 41 pièces, 11 énigmes, 7 suspects, et les mécaniques de l’enquête 5. Adresse : https://teij2089.github.io/neuvieme-source/en-double-aveugle/ ; dossier à imprimer : `print/en-double-aveugle/`. Conception complète (elle donne la solution) : `episodes/en-double-aveugle/conception.md`.
 
 Elle se déclare dans `episodes/en-double-aveugle/episode.json`, et son livret de règles est imprimé sans code. Commandes : `npm run build:ep14`, `validate:ep14`, `test:ep14`, `print:ep14`.
+
+## Enquête 15 — Personne n’a sonné
+
+L’hôpital de la Miséricorde, à Valdorne, un vendredi de décembre 2031, à quatre heures du matin. Les chambres vont de 9 à 14, mais il n’y a pas de 13. À 3 h 12, la sonnette de la chambre 12 s’allume ; à 3 h 14, la malade est retrouvée morte dans son lit, bien bordée. L’infirmière de nuit était seule avec elle. L’enquête se joue la même nuit, de 4 h à 8 h, heure où l’équipe de jour arrive et où l’on lave les sols. Même format : 1 à 4 joueurs, 3 h 30 à 4 h, 14 ans et plus, 3 actes, 41 pièces, 11 énigmes, 7 suspects, et les mécaniques de l’enquête 5. Adresse : https://teij2089.github.io/neuvieme-source/personne-n-a-sonne/ ; dossier à imprimer : `print/personne-n-a-sonne/`. Conception complète (elle donne la solution) : `episodes/personne-n-a-sonne/conception.md`.
+
+Elle ajoute 3 mécaniques :
+
+27. **les écoutes téléphoniques** : une juge autorise l’écoute de certains appels. On écoute, on lit la transcription, et on relève la phrase qui compte ;
+28. **les preuves en 3D** : on prend un objet en main, on le tourne, on zoome ; certains détails ne se voient que de dos ou de tout près ;
+29. **le relevé bancaire** : on coche les lignes qui ne vont pas ; le total des lignes cochées se calcule tout seul.
+
+Les enquêtes 1 à 14 les reçoivent aussi (`episodes/retro-six.mjs`), sans changement d’histoire, de solution ni de PDF : une écoute et un objet en 3D chacune, et un relevé à analyser dans les enquêtes 3 à 10, qui avaient déjà une pièce bancaire.
+
+Elle se déclare dans `episodes/personne-n-a-sonne/episode.json`, et son livret de règles est imprimé sans code. Commandes : `npm run build:ep15`, `validate:ep15`, `test:ep15`, `print:ep15`.
 
 ## Codes d'accès
 
@@ -243,6 +258,6 @@ BASE_URL=https://exemple/ node src/build/check-print.mjs   # décode et vérifie
 npm run serve                      # aperçu sur http://localhost:8080/
 ```
 
-Toutes les commandes du dossier `src/build/` choisissent l'enquête avec la variable `EPISODE` (`1` par défaut, `2` pour La Servante, `3` pour Le Dernier Ferry, `4` pour La Nuit des Automates, `5` pour Hors antenne, `6` pour Neige noire, `7` pour Vin d’honneur, `8` pour Cent jours de nuit, `9` pour Sous silence, `10` pour La cloche a menti, `11` pour Minuit n’aura pas lieu, `12` pour Le sens de la marche, `13` pour Un souffle de trop, `14` pour En double aveugle). Les enquêtes sont listées dans `episodes.json`.
+Toutes les commandes du dossier `src/build/` choisissent l'enquête avec la variable `EPISODE` (`1` par défaut, `2` pour La Servante, `3` pour Le Dernier Ferry, `4` pour La Nuit des Automates, `5` pour Hors antenne, `6` pour Neige noire, `7` pour Vin d’honneur, `8` pour Cent jours de nuit, `9` pour Sous silence, `10` pour La cloche a menti, `11` pour Minuit n’aura pas lieu, `12` pour Le sens de la marche, `13` pour Un souffle de trop, `14` pour En double aveugle, `15` pour Personne n’a sonné). Les enquêtes sont listées dans `episodes.json`.
 
 `case.json` est la seule source de l'enquête 1. Pour l'enquête 2, les sources sont dans `episodes/la-servante/src/`, et `node episodes/la-servante/make-case.mjs` les assemble dans `episodes/la-servante/case.json`. Les enquêtes 3 et 4 suivent le même principe avec `episodes/le-dernier-ferry/make-case.mjs` et `episodes/la-nuit-des-automates/make-case.mjs`. Ses mécaniques nouvelles sont décrites dans `episodes/le-dernier-ferry/src/ext.mjs`. Celles des enquêtes 1 et 2 sont dans `episodes/neuvieme-source-ext.mjs` et `episodes/la-servante/ext.mjs` (champ `ext` de `episodes.json`). Le moteur commun est dans `src/app/features.js` et `src/app/features-plus.js` (autopsie, carnet codé, deuxième corps, reconstitution jouée, procès). L'application publiée se trouve dans `docs/` (GitHub Pages). Le contenu des actes II et III, de la tablette, de la messagerie et de l'épilogue y est chiffré en AES-GCM : on ne peut pas le lire avant d'avoir trouvé le code correspondant.

@@ -502,7 +502,7 @@
     const now = Date.now();
     setView(`<h1>Scellés et labo</h1><p class="small mut">Objets relevés sur les lieux, prélèvements de l’IML, documents saisis. Envoyez une pièce au labo : le résultat arrive après un vrai délai (${[...new Set(X('lab').map((l) => l.delay))].sort((a, b) => a - b).join(', ')} min). Pendant ce temps, enquêtez !</p>
       ${ids.length ? `<ul class="list">${ids.map((i) => { const it = item(i); const lb = labFor(i); const r = G.lab[i]; return `<li class="card itemcard"><h3>${esc(it.name)}</h3>${it.svg ? `<div class="zoomable ill">${it.svg}</div>` : ''}<p>${it.desc}</p><p class="small mut">Relevé par ${esc(pname(G.items[i].a))} · ${storyTime(G.items[i].t)}</p>
-        ${lb ? (r ? (r.ready <= now ? `<div class="labres"><b>🧪 Résultat du labo — ${esc(lb.title)}</b><p>${lb.result}</p></div>` : `<p class="pill warn">🧪 Au labo — résultat dans <span data-until="${r.ready}"></span></p>`) : `<button class="btn primary" data-lab="${i}">Envoyer au labo (${lb.delay} min)</button>`) : ''}</li>`; }).join('')}</ul>` : '<p class="mut">Aucun scellé pour l’instant. Examinez les lieux depuis la carte.</p>'}`, 'Scellés et labo');
+        ${lb ? (r ? (r.ready <= now ? `<div class="labres"><b>🧪 Résultat du labo — ${esc(lb.title)}</b><p>${lb.result}</p></div>` : `<p class="pill warn">🧪 Au labo — résultat dans <span data-until="${r.ready}"></span></p>`) : `<button class="btn primary" data-lab="${i}">Envoyer au labo (${lb.delay} min)</button>`) : ''} ${sixItemBtn(i)}</li>`; }).join('')}</ul>` : '<p class="mut">Aucun scellé pour l’instant. Examinez les lieux depuis la carte.</p>'}`, 'Scellés et labo');
     $$('[data-lab]').forEach((b) => b.onclick = () => { emit('lab', { item: b.dataset.lab }); toast('Envoyé au labo.'); });
   };
 

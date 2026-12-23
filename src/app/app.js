@@ -892,7 +892,7 @@
     const pendingReq = G.requests.filter((r) => r.p === id && !r.done && r.a !== DEV.id && !canRead(id, r.a));
     setView(`<h1 class="sr">${esc(id)} — ${p.title}</h1>
       ${pendingReq.length ? `<div class="notmine"><b>${esc(pendingReq.map((r) => pname(r.a)).join(', '))}</b> vous demande cette pièce.</div>` : ''}
-      <div class="paper-wrap">${p.html}</div>
+      <div class="paper-wrap">${p.html}</div>${sixPieceBtns(id)}
       <div class="share card"><h3>Partager</h3><div class="row">
         ${others.length ? `<button class="btn primary" id="give">Transmettre à…</button>` : '<span class="small mut">Toute l’équipe a accès à cette pièce.</span>'}
         ${!G.shown.has(id) && Object.keys(G.players).length > 1 ? '<button class="btn" id="show">Montrer à toute l’équipe</button>' : ''}
@@ -1503,6 +1503,12 @@
       case 'chief': return views.chief(arg);
       case 'walk': return views.walk();
       case 'crack': return views.crack(arg);
+      case 'taps': return views.taps();
+      case 'tap': return views.tap(arg);
+      case 'objs': return views.objs();
+      case 'obj3d': return views.obj3d(arg);
+      case 'banks': return views.banks();
+      case 'bank': return views.bank(arg);
       case 'settings': return views.settings();
       default: return views.home();
     }

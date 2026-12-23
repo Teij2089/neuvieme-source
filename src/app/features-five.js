@@ -24,7 +24,7 @@
   const m2hm = (m) => { const t = Math.round(m); return `${String(Math.floor(t / 60) % 24).padStart(2, '0')} h ${String(((t % 60) + 60) % 60).padStart(2, '0')}`; };
   function travelMin(W, a, b) { if (a === b) return 0; const t = W.travel || {}; return (t[a] || {})[b] ?? (t[b] || {})[a] ?? null; }
 
-  function fiveInit(g) { Object.assign(g, { dna: null, arSeen: {}, chiefAns: {}, chiefGain: 0, walk: null, wcast: {}, crack: {}, planHits: {} }); }
+  function fiveInit(g) { Object.assign(g, { dna: null, arSeen: {}, chiefAns: {}, chiefGain: 0, walk: null, wcast: {}, crack: {}, planHits: {} }); sixInit(g); }
   function foldFive(g, e, name, feed) {
     const d = e.d || {};
     switch (e.k) {
@@ -103,7 +103,7 @@
         } else { s.miss++; s.log.push({ st: s.step, ok: false, by: e.a, p: d.p, timing: right ? timing : 'wrong' }); if (K.missPts && !g.chrono) g.penaltyPts += K.missPts; if (K.missMin && g.chrono) g.costs.push({ t: e.t, min: K.missMin, why: K.title }); }
         return true;
       }
-      default: return false;
+      default: return foldSix(g, e, name, feed);
     }
   }
   const spNameG = (id) => (suspect(id) || {}).name || id;
@@ -385,12 +385,12 @@
     for (const C of X('chief').filter((c) => (c.act || 1) <= G.act && messages().some((m) => m.chief === c.id))) { const n = Object.keys(G.chiefAns[C.id] || {}).length; out.push(li('#/chief/' + C.id, '📞', esc(C.title), `${n}/${C.questions.length} réponses`, n < C.questions.length ? 'attend votre rapport' : '')); }
     const W = walkData(); if (W && (W.act || 1) <= G.act) out.push(li('#/walk', '🚶', esc(W.title), 'Chacun son personnage, chacun son téléphone'));
     for (const K of X('crack').filter((k) => (k.act || 1) <= G.act)) out.push(li('#/crack/' + K.id, '🎥', esc(K.title), (G.crack[K.id] || {}).done ? 'Aveu obtenu' : 'Interrogatoire vidéo en direct'));
-    return out.join('');
+    return out.join('') + sixHub();
   }
   function fiveDrawer() {
     const e = []; const P = planData(); if (P && (P.act || 1) <= G.act) e.push(['#/plan3d', '🏢', 'Plan 3D']);
     const W = walkData(); if (W && (W.act || 1) <= G.act) e.push(['#/walk', '🚶', 'Reconstitution (téléphones)']);
-    return e;
+    return [...e, ...sixDrawer()];
   }
   function fiveScore() {
     const parts = []; const B = XD.bonus || {}; const Dn = dnaData();
@@ -398,11 +398,12 @@
     if (G.chiefGain) parts.push(['Rapport au commissariat', G.chiefGain]);
     for (const K of X('crack')) { const s = G.crack[K.id]; if (s && s.done && K.bonus) parts.push([`${K.title} : aveu obtenu`, Math.max(0, K.bonus - s.miss)]); }
     const W = walkData(); if (W && !W.auto && G.walk && B.walk && W.tests.filter((T) => T.goal).every((T) => G.walk.best[T.id])) parts.push(['Reconstitution avec les téléphones', B.walk]);
-    return parts;
+    return [...parts, ...sixScore()];
   }
   function fiveErrors(add) {
     const Dn = dnaData(); if (Dn && G.dna) { const c = Dn.candidates.find((x) => x.id === G.dna.s); if (c && !c.match) add('dna', 'bad', `L’unique test ADN a été fait sur ${c.name} : ce n’était pas la bonne personne.`); else add('dna', 'ok', 'Le test ADN visait la bonne personne.'); } else if (Dn) add('dna', 'bad', 'Le test ADN express n’a jamais été utilisé.');
     for (const C of X('chief')) C.questions.forEach((q, i) => { const a = (G.chiefAns[C.id] || {})[i]; if (a && !a.ok) add('chief:' + C.id, 'bad', `Au commissariat, vous aviez répondu : « ${strip(q.opts[a.o].t).slice(0, 90)} ».`); });
     for (const A of X('ar')) { const miss = A.hot.filter((h) => h.key && !(G.arSeen[A.id] || {})[h.id]); if (miss.length) add('ar:' + A.id, 'bad', `Jamais vu en réalité augmentée : ${miss.map((h) => h.label).join(', ')}.`); }
     for (const K of X('crack')) { const s = G.crack[K.id]; if (s && s.miss) add('crack:' + K.id, 'info', `${K.title} : ${s.miss} interruption(s) ratée(s) avant l’aveu.`); }
+    sixErrors(add);
   }
