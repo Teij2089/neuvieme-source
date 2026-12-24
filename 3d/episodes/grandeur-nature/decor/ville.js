@@ -1,66 +1,9 @@
-// Merlevent au cinquantième. Tout est écrit en mètres réels, puis réduit : une seule ville pour la maquette de l'atelier,
+// Merlevent au cinquantième. Tout est écrit en mètres réels (bourg.js), puis réduit : une seule ville pour la maquette de l'atelier,
 // la carte, la marche, la reconstitution, le film et la photo. x vers l'est, z vers le sud, y en hauteur.
 import * as THREE from 'three';
+import { K, W, H, D2R, clamp, lerp, sst, hash, vn, ground, ht, street, HOUSES, SNOWZ, SITE, P, R } from './bourg.js';
+export * from './bourg.js';
 const N = window.NS3D;
-export const K = 1 / 50; // échelle de la maquette
-const D2R = Math.PI / 180; const clamp = (x, a, b) => Math.min(b, Math.max(a, x)); const lerp = (a, b, t) => a + (b - a) * t; const sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j; const a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return lerp(lerp(hash(i, j), hash(i + 1, j), a), lerp(hash(i, j + 1), hash(i + 1, j + 1), a), b); };
-
-export const W = 150, H = 100; // la table : 3 m × 2 m
-export const CAMERA = [72, 30.4, -44.9]; export const TOWER = [2, 22.5, -18];
-// Relief : ville basse au sud, place de l'église au milieu, ville haute au nord, piton du belvédère au nord-est.
-const PROF = [[50, 0.4], [44, 0.6], [36, 0.8], [28, 2.2], [18, 5.2], [8, 7.8], [-2, 9.4], [-12, 10], [-26, 10.4], [-36, 12.2], [-50, 15]];
-export function ground(x, z) {
-  let y = PROF[PROF.length - 1][1]; for (let i = 0; i < PROF.length - 1; i++) { const [a, ya] = PROF[i], [b, yb] = PROF[i + 1]; if (z <= a && z >= b) { const t = (a - z) / (a - b); y = lerp(ya, yb, t * t * (3 - 2 * t) * 0.6 + t * 0.4); break; } } if (z > 50) y = 0.4;
-  y += 2.2 * sst(-44, -72, x) * sst(20, -30, z); y += 1.6 * sst(34, 70, x) * sst(40, -10, z);
-  const d = Math.hypot((x - 76) / 13.5, (z + 48) / 13); y = lerp(y, 29, sst(1.5, 0.72, d)); return y;
-}
-const flat = [[2, -5, 17, 8], [-9, -18, 15, 7], [-44, -20, 13, 8]]; // places planes
-export function ht(x, z) { let y = ground(x, z); for (const [cx, cz, rx, rz] of flat) { const d = Math.max(Math.abs(x - cx) / rx, Math.abs(z - cz) / rz); y = lerp(ground(cx, cz), y, sst(0.8, 1.35, d)); } return y; }
-
-// Rues : [points], largeur
-export const STREETS = [
-  [[[-60, 36], [-38, 36], [-14, 36], [12, 35.5], [34, 33]], 5.4], // rue Basse
-  [[[16, 34], [16.5, 22], [16, 10], [15.5, 0], [12, -6]], 4.6], // rue du Puits
-  [[[-14, 35], [-17, 24], [-15, 13], [-14, 3], [-8, -5]], 4.2], // Grande-Rue
-  [[[-14, -6], [-28, -11], [-36, -12], [-52, -13], [-64, -24]], 3.8], // rue de l'École et chemin des Essarts
-  [[[12, -7], [20, -12], [32, -20], [46, -27], [58, -34], [66, -40]], 3.4], // route du Belvédère
-  [[[36, 26], [36.5, 14], [35.5, 4], [32, -6], [22, -11]], 2.6], // venelle derrière l'atelier
-  [[[-14, -10], [-20, -22], [-25, -28]], 2.6] // montée du cimetière
-];
-const segD = (px, pz, a, b) => { const vx = b[0] - a[0], vz = b[1] - a[1]; const t = clamp(((px - a[0]) * vx + (pz - a[1]) * vz) / (vx * vx + vz * vz), 0, 1); return Math.hypot(px - a[0] - vx * t, pz - a[1] - vz * t); };
-export function street(x, z) { let m = 9; for (const [pts, w] of STREETS) for (let i = 0; i < pts.length - 1; i++) m = Math.min(m, segD(x, z, pts[i], pts[i + 1]) - w / 2); const px = Math.max(Math.abs(x - 2) - 14, Math.abs(z + 4) - 6.5); return Math.min(m, px); }
-
-// Bâtiments : id, x, z, largeur (façade), profondeur, étages, orientation (° : 0 = façade au sud), murs, toit, options
-const P = ['#e8dcc4', '#dcc9a8', '#e3cfc0', '#d8d3c4', '#c9b79a', '#e6d6b4', '#d4bfa8', '#cfd0c6']; const R = ['#8a4a34', '#7d4230', '#94543a', '#6f4a3c', '#85523c', '#5e5550']; const S = ['#4f6d5e', '#7a3a33', '#46607a', '#8a7142', '#5d5a52', '#6d7f56'];
-export const HOUSES = [
-  { id: 'mairie', x: -25, z: -4, w: 12, d: 10, f: 3, r: 90, wall: '#e9e0cc', roof: '#5b6067', hip: 1, flag: 1, lit: 0 },
-  { id: 'cafe', x: -4, z: 9.5, w: 10, d: 8, f: 2, r: 180, wall: '#d9b98c', roof: R[0], shop: '#7a2f2a', awn: '#9c3b34', lit: 2 },
-  { id: 'pharmacie', x: 8.4, z: 20.4, w: 8, d: 7, f: 2, r: 90, wall: '#e4e0d2', roof: R[1], shop: '#2f6b4a', cross: 1, lit: 0 },
-  { id: 'naima', x: 8, z: 4.6, w: 7, d: 6.4, f: 2, r: 90, wall: '#e2c7b4', roof: R[2], sh: '#46607a', lit: 1, mina: 1 },
-  { id: 'ecole', x: -44, z: -20, w: 18, d: 8, f: 1, r: 0, wall: '#ddc9a0', roof: '#7a5140', bell: 1, lit: 1, tall: 1 },
-  { id: 'genevieve', x: -42, z: 4, w: 9, d: 7, f: 2, r: 60, wall: '#dfd6c6', roof: R[5], sh: '#5b2a35', lit: 0 },
-  { id: 'lambert', x: 52, z: 10, w: 8, d: 7, f: 2, r: -90, wall: '#d6cbb2', roof: R[3], sh: '#5d5a52', lit: 0 },
-  { id: 'fulbert', x: 24, z: -21, w: 6, d: 5.6, f: 1, r: 20, wall: '#e6d9bf', roof: R[4], sh: '#6d7f56', lit: 1 },
-  { id: 'ernest', x: -60, z: 20, w: 12, d: 9, f: 3, r: 70, wall: '#c9c6bd', roof: '#6b6a66', hip: 1, lit: 1, plain: 1 },
-  { id: 'ferme', x: -66, z: -34, w: 13, d: 7, f: 1, r: 25, wall: '#cbb893', roof: '#6f5a48', lit: 1, barn: 1 },
-  // Rue Basse, côté impair : les six maisons du dossier
-  { id: 'n1', x: -51, z: 42.4, w: 7, d: 6, f: 2, r: 180, wall: P[1], roof: R[0], sh: S[1], lit: 0, no: 1 },
-  { id: 'n3', x: -40.6, z: 42.4, w: 8.5, d: 6, f: 2, r: 180, wall: P[3], roof: R[3], sh: S[2], lit: 0, no: 3 },
-  { id: 'n5', x: -30.6, z: 42.4, w: 6.3, d: 6, f: 2, r: 180, wall: P[4], roof: R[2], sh: S[3], lit: 0, no: 5 },
-  { id: 'n7', x: -21, z: 42.4, w: 8, d: 6, f: 2, r: 180, wall: '#d99a5b', roof: '#a3452e', sh: '#2e6f86', lit: 4, no: 7 },
-  { id: 'n9', x: -9.4, z: 42.4, w: 10, d: 6, f: 2, r: 180, wall: P[0], roof: R[1], sh: S[0], lit: 0, no: 9 },
-  { id: 'n11', x: 1.2, z: 42.4, w: 5.7, d: 6, f: 2, r: 180, wall: P[6], roof: R[4], sh: S[5], lit: 0, no: 11 }
-];
-// Maisons sans histoire (elles en ont une, mais pas ici)
-const FILL = [[-52, 29.6, 8, 6, 2, 0], [-41, 29.2, 7, 6, 2, 0], [-30, 28.6, 8, 6.5, 2, 4], [-26, 17, 7, 6.5, 2, 82], [-25, 8, 7, 6, 2, 88], [-6, 20.5, 7.5, 6, 2, -92], [-7, 29, 5.5, 4.6, 1, 0], [4, 27, 8, 6.4, 2, 0], [25, 27.5, 7.6, 6.4, 2, 180], [27, 18, 7, 6, 2, -90], [46, 25, 8, 7, 2, -80], [45, -4, 7, 6.4, 2, -110], [56, -6, 7, 6, 1, -120], [62, 24, 8, 7, 2, -90], [60, 40, 9, 7, 2, 180], [44, 40.5, 8, 6.5, 2, 180], [20, 42, 7.5, 6, 2, 180], [31, 42, 7, 6, 2, 180], [-62, 4, 8, 7, 2, 75], [-54, -4, 7, 6.4, 2, 10], [-60, -14, 7, 6, 1, 20], [-32, -31, 6.4, 6, 1, 50], [-8, -35, 7.4, 6.4, 1, 10], [5, -37, 7, 6, 1, 0], [18, -34, 7.4, 6.2, 1, -8], [32, -38, 7, 6, 1, -14], [34, -8, 6.4, 6, 1, -66], [-47, -38, 8, 6.4, 1, 24], [70, 8, 7.4, 6.4, 1, -90], [-70, 38, 7, 6.4, 2, 90]];
-FILL.forEach(([x, z, w, d, f, r], i) => HOUSES.push({ id: 'h' + i, x, z, w, d, f, r, wall: P[i % P.length], roof: R[(i * 3 + 1) % R.length], sh: S[(i * 5) % S.length], lit: [0, 1, 0, 2, 1, 0, 1][i % 7], fill: 1 }));
-
-export const SNOWZ = 14; // limite de la neige tamisée : tout ce qui est au sud est resté nu
-export const PLACES = {
-  belvedere: [69.6, -42.4], eglise: [2, -9.4], cimetiere: [-26, -32.4], ecole: [-41, -13.6], atelier: [16.6, 6.6], cour: [31.7, 5.5], pharmacie: [13.6, 17.6], cafe: [-4, 3.6], mairie: [-17, -3.6], ferme: [-60.6, -28.6], naima: [12.6, 3], n7: [-21, 37.6], genevieve: [-37.6, 7], lambert: [46.4, 9.6], ernest: [-54, 22], fulbert: [21, -17], place: [6, -2], barriere: [27, -17.2]
-};
 const FLOOR = 2.9;
 
 export function house(b, o, st) {
@@ -148,27 +91,28 @@ function lamp(b, x, z, on) { const y = ht(x, z); b.cyl('iron', 0.07, 0.12, 3.6, 
 // Halos de lumière posés au sol : un dégradé additionné, sans coût de lampe.
 let HALO = null; export function halo(x, z, r, color, a = 0.5, lift = 0.35) { if (!HALO) HALO = N.canvasTex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 2, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.42)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }); const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: HALO, color, transparent: true, opacity: a, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); m.rotation.x = -Math.PI / 2; m.position.set(x, ht(x, z) + lift, z); m.userData.ghost = true; m.renderOrder = 3; return m; }
 
-/* La ville entière. st : { snowZ : neige jusqu'à cette ligne, lamps, church:{lit,clock,bent}, no7, figures:{id:[x,z,angle]}, defs, marks, low } */
+/* La ville entière. st : { snowZ : neige jusqu'à cette ligne, lamps, church:{lit,clock,bent}, no7, basse (false : côté impair démoli), figures:{id:[x,z,angle]}, defs, marks, low } */
 export function town(st = {}) {
   st = { snowZ: SNOWZ, lamps: true, church: {}, no7: true, ...st }; const G = new THREE.Group(); const real = new THREE.Group(); G.add(real); const b = new N.Builder({ uv: K });
-  terrain(b, st); for (const o of HOUSES) if (o.id !== 'n7' || st.no7) house(b, o, st); if (st.church !== false) church(b, st, st.church); workshop(b, st);
-  // Terrain vague à la place du n° 7 (ville vraie, après la démolition)
-  if (!st.no7) { for (let i = 0; i < 22; i++) b.box('ministone', [0.5 + hash(i, 1) * 0.9, 0.4, 0.5 + hash(i, 2) * 0.7], { at: [-21 + (hash(i, 3) - 0.5) * 7, ht(-21, 42) + 0.1, 42.4 + (hash(i, 4) - 0.5) * 5], rot: [hash(i, 5) * 40, hash(i, 6) * 90, 0], color: '#9a8f80', bevel: 0.05 }); }
+  terrain(b, st); for (const o of HOUSES) if (!(o.no && (st.basse === false || (o.id === 'n7' && !st.no7)))) house(b, o, st); if (st.church !== false) church(b, st, st.church); workshop(b, st);
+  // Terrain vague à la place des maisons démolies (ville vraie). basse:false : plus rien du côté impair.
+  if (st.basse === false) for (const o of HOUSES.filter((x) => x.no && x.id !== 'n7')) for (let i = 0; i < 7; i++) b.box('ministone', [0.4 + hash(i, o.no) * 0.6, 0.3, 0.4 + hash(i, o.no + 3) * 0.5], { at: [o.x + (hash(i, o.no + 5) - 0.5) * o.w, ht(o.x, 42) + 0.06, 42.4 + (hash(i, o.no + 7) - 0.5) * 4.6], rot: [hash(i, 5) * 40, hash(i, 6) * 90, 0], color: '#9a8f80', bevel: 0.05 });
+  if (!st.no7 || st.basse === false) { for (let i = 0; i < 22; i++) b.box('ministone', [0.5 + hash(i, 1) * 0.9, 0.4, 0.5 + hash(i, 2) * 0.7], { at: [-21 + (hash(i, 3) - 0.5) * 7, ht(-21, 42) + 0.1, 42.4 + (hash(i, 4) - 0.5) * 5], rot: [hash(i, 5) * 40, hash(i, 6) * 90, 0], color: '#9a8f80', bevel: 0.05 }); }
   LAMPS.forEach(([x, z]) => lamp(b, x, z, st.lamps));
   // Lavoir, fontaine, monument, cimetière, belvédère
   b.at([-11.5, ht(-11.5, 29.6), 30.4], 0, () => { b.box('ministone', [5, 1.2, 3.4], { at: [0, 0.2, 0], color: '#a79c88', bevel: 0.05 }); b.box('gloss', [4, 0.1, 2.4], { at: [0, 0.78, 0], color: '#3e5560', bevel: 0 }); for (const s of [-1, 1]) for (const t of [-1, 1]) b.box('wood', [0.2, 2.2, 0.2], { at: [s * 2.3, 1.7, t * 1.5], color: '#5f452d', bevel: 0 }); for (const s of [-1, 1]) b.box('tiles', [5.8, 0.16, 2.3], { at: [0, 3.1, s * 0.95], rot: [s * 26, 0, 0], color: '#7d4b38', bevel: 0.03 }); });
   b.at([4, ht(4, -3), -3], 0, () => { b.cyl('ministone', 1.9, 2.0, 0.8, { at: [0, 0.4, 0], color: '#a79c88', seg: 12 }); b.cyl('ice', 1.6, 1.6, 0.1, { at: [0, 0.8, 0], color: '#bcd6e8', seg: 12 }); b.cyl('ministone', 0.24, 0.34, 2.2, { at: [0, 1.4, 0], color: '#9b907c', seg: 8 }); b.ball('ministone', 0.36, { at: [0, 2.7, 0], color: '#9b907c', seg: 8 }); if (st.snowZ > -3) b.ball('powder', 0.36, { at: [0, 2.86, 0], color: '#f3f6fb', seg: 8 }); });
   b.at([-26, ht(-26, -37), -37.4], 0, () => { const w = 13, d = 7.6; for (const [x, z, a, c] of [[0, -d / 2, w, 0.4], [-w / 2, 0, 0.4, d], [w / 2, 0, 0.4, d], [-4, d / 2, 5, 0.4], [4, d / 2, 5, 0.4]]) b.box('ministone', [a, 2.4, c], { at: [x, 0, z], color: '#a79c88', bevel: 0.05 }); for (let i = 0; i < 15; i++) { const x = -5 + (i % 5) * 2.5, z = -2.2 + Math.floor(i / 5) * 2.1; if (i % 3) { b.box('ministone', [0.8, 1.2, 0.24], { at: [x, 0.7, z], color: '#8f8a80', bevel: 0.08 }); } else { b.box('iron', [0.12, 1.5, 0.12], { at: [x, 0.8, z], color: '#33302c', bevel: 0 }); b.box('iron', [0.7, 0.12, 0.12], { at: [x, 1.15, z], color: '#33302c', bevel: 0 }); } b.box('ministone', [0.9, 0.2, 1.4], { at: [x, 0.16, z + 0.8], color: '#a29b8d', bevel: 0.04 }); } });
-  b.at([0, 0, 0], 0, () => { const y = ht(70, -43); for (let i = 0; i < 9; i++) { const a = (150 + i * 14) * D2R; const x = 74.5 + Math.cos(a) * 9.4, z = -47.4 + -Math.sin(a) * -9.4; if (Math.abs(x) < 74.6 && Math.abs(z) < 49.6) { b.box('ministone', [0.36, 1.1, 0.36], { at: [x, ht(x, z) + 0.5, z], color: '#a79c88', bevel: 0.03 }); } } b.box('wood', [2.2, 0.16, 0.7], { at: [71.5, y + 0.6, -48], rot: [0, 30, 0], color: '#7a5a3a', bevel: 0.03 }); b.box('wood', [0.16, 2.2, 0.16], { at: [66.4, ht(66.4, -46) + 1, -46.6], color: '#5f452d', bevel: 0 }); b.box('wood', [1.9, 0.6, 0.12], { at: [66.4, ht(66.4, -46) + 1.8, -46.5], rot: [0, 16, 0], color: '#8a6a45', bevel: 0.02 }); });
+  if (SITE.piton) b.at([0, 0, 0], 0, () => { const y = ht(70, -43); for (let i = 1; i < 9; i++) { const a = (150 + i * 14) * D2R; const x = 74.5 + Math.cos(a) * 9.4, z = -47.4 + -Math.sin(a) * -9.4; if (Math.abs(x) < 74.6 && Math.abs(z) < 49.6) { b.box('ministone', [0.36, 1.1, 0.36], { at: [x, ht(x, z) + 0.5, z], color: '#a79c88', bevel: 0.03 }); } } b.box('wood', [2.2, 0.16, 0.7], { at: [71.5, y + 0.6, -48], rot: [0, 30, 0], color: '#7a5a3a', bevel: 0.03 }); b.box('wood', [0.16, 2.2, 0.16], { at: [66.4, ht(66.4, -46) + 1, -46.6], color: '#5f452d', bevel: 0 }); b.box('wood', [1.9, 0.6, 0.12], { at: [66.4, ht(66.4, -46) + 1.8, -46.5], rot: [0, 16, 0], color: '#8a6a45', bevel: 0.02 }); });
   // Barrière de la route du Belvédère
   b.at([30, ht(30, -18.6), -18.8], -35, () => { b.box('satin', [0.3, 1.2, 0.3], { at: [-2, 0.6, 0], color: '#d8d3c6', bevel: 0.02 }); for (let i = 0; i < 5; i++) b.box('satin', [0.9, 0.16, 0.1], { at: [-1.5 + i * 0.9, 1.05, 0], color: i % 2 ? '#e9e4d8' : '#b3382f', bevel: 0 }); });
   // Arbres
   const T = [[-70, -8, 7], [-72, 10, 6], [-68, -46, 8], [-56, -44, 7], [-52, -46, 6], [-38, -45, 7], [-14, -46, 8], [-2, -46, 6], [12, -46, 7], [24, -46, 8], [40, -46, 7], [48, -40, 6], [54, -46, 5], [60, -24, 6], [66, -20, 7], [70, -10, 6], [72, 20, 6], [70, 34, 7], [52, 32, 6], [38, 12, 5], [40, 0, 5.4], [-34, 14, 5], [-34, 20, 6], [-70, 24, 6], [-14, -42, 5], [58, 2, 5]]; T.forEach(([x, z, h]) => tree(b, x, z, h, z < st.snowZ)); [[-8, 1.5, 6], [12, 1.5, 6], [-10, -11.4, 5.4], [-48, -8.4, 5], [22, 36.8, 5], [-34, 32, 5]].forEach(([x, z, h]) => tree(b, x, z, h, false, true));
   if (st.extra) st.extra(b); real.add(b.build({ name: 'ville' })); real.scale.setScalar(K);
   // Halos
-  const hal = new THREE.Group(); hal.name = 'halos'; if (st.lamps) LAMPS.forEach(([x, z]) => hal.add(halo(x, z, 6.4, '#ffb35c', st.haloA ?? 0.42))); hal.add(halo(15.8, 5, 7, '#ffb35c', (st.haloA ?? 0.42) * 0.9)); if (st.no7) hal.add(halo(-21, 37.2, 4.2, '#ffae50', (st.haloA ?? 0.42) * 0.9)); hal.add(halo(-4, 3.4, 5, '#ffae50', (st.haloA ?? 0.42) * 0.8)); real.add(hal);
-  // Figurines : 3,4 cm
-  const figs = {}; for (const [id, [x, z, a = 0, y = null]] of Object.entries(st.figures || {})) { const f = N.miniFigure((st.defs || {})[id] || {}, (id === 'mina' ? 1.25 : 1.72) * (st.big || 1)); f.position.set(x, (y ?? ht(x, z)) + (z < st.snowZ ? 0.18 : 0), z); f.rotation.y = a * D2R; f.userData.id = id; real.add(f); figs[id] = f; }
+  const hal = new THREE.Group(); hal.name = 'halos'; if (st.lamps) LAMPS.forEach(([x, z]) => hal.add(halo(x, z, 6.4, '#ffb35c', st.haloA ?? 0.42))); hal.add(halo(15.8, 5, 7, '#ffb35c', (st.haloA ?? 0.42) * 0.9)); if (st.no7 && st.basse !== false) hal.add(halo(-21, 37.2, 4.2, '#ffae50', (st.haloA ?? 0.42) * 0.9)); hal.add(halo(-4, 3.4, 5, '#ffae50', (st.haloA ?? 0.42) * 0.8)); real.add(hal);
+  // Figurines : 3,4 cm. La neige est tombée après elles : elles en ont jusqu'aux chevilles, sauf celle qu'on a posée dessus (4e valeur).
+  const figs = {}; for (const [id, [x, z, a = 0, pose = false]] of Object.entries(st.figures || {})) { const f = N.miniFigure((st.defs || {})[id] || {}, (id === 'mina' ? 1.25 : 1.72) * (st.big || 1)); f.position.set(x, ht(x, z) + (z < st.snowZ ? (pose ? 0.25 : 0.04) : 0), z); f.rotation.y = a * D2R; f.userData.id = id; real.add(f); figs[id] = f; }
   G.userData = { real, figs, halos: hal, ht }; return G;
 }
 export const at = (x, z, up = 0) => [x * K, (ht(x, z) + up) * K, z * K];

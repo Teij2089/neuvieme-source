@@ -110,6 +110,18 @@
   const CLASSIC_ACC = 'ns-access-v1'; const accRead0 = accRead;
   accRead = function () { const m = accRead0(); try { const c = JSON.parse(localStorage.getItem(CLASSIC_ACC)); if (c && c.all) m.all = 1; } catch { /* illisible */ } return m; };
 
+  // ---------- Mémoire entre enquêtes : ce que ce téléphone a vécu dans « La Neuvième Source » compte ici aussi (lecture seule) ----------
+  const CLASSIC_MEM = 'ns-memory-v1'; const memDetect0 = memDetect;
+  memDetect = function () {
+    const out = memDetect0(); let c = {}; try { c = JSON.parse(localStorage.getItem(CLASSIC_MEM)) || {}; } catch { /* illisible */ }
+    for (const [k, v] of Object.entries(c)) if (/^ep\d+$/.test(k) && v && typeof v === 'object') out['epc' + k.slice(2)] = v;
+    for (const e of (XD.memory || {}).eps || []) {
+      const k = 'ep' + e.ep; if (out[k] || !e.storage) continue;
+      try { const g = JSON.parse(localStorage.getItem(e.storage + '-game-v1')); const acc = ((g && g.log) || []).filter((x) => x.k === 'accuse' && x.d && x.d.res).sort((a, b) => a.t - b.t); if (g && g.log && g.log.length) out[k] = { played: true, solved: acc.some((x) => x.d.res.qui), wrong: [...new Set(acc.filter((x) => !x.d.res.qui).map((x) => x.d.ans.qui))], src: 'partie' }; } catch { /* partie illisible */ }
+    }
+    return out;
+  };
+
   // ---------- Le service worker du jeu d'origine a pu ranger cette page à la place de la sienne : on la lui rend ----------
   async function repairClassic3() {
     if (!window.caches || !/\/3d\//.test(location.pathname)) return;

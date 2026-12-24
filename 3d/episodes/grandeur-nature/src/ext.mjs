@@ -47,10 +47,10 @@ export const chrono = {
 
 // ---------- Mémoire entre épisodes ----------
 // Les enquêtes du jeu d'origine sont lues sur le téléphone, sans jamais y écrire (clés « c1 », « c2 »…).
-const CLASSIC = [['La Neuvième Source', 1], ['La Nuit des Automates', 4], ['Personne n’a sonné', 15], ['La Dame du pont huit', 16]];
+const CLASSIC = [['La Neuvième Source', 1, 'ns'], ['La Nuit des Automates', 4, 'na'], ['Personne n’a sonné', 15, 'ps'], ['La Dame du pont huit', 16, 'dp']];
 export const memory = {
   intro: 'Vous venez d’un autre dossier ? Ici, on en a entendu parler. Si vous l’avez joué sur ce téléphone, c’est rempli tout seul ; sinon, indiquez-le ici. Ce n’est pas obligatoire.',
-  eps: CLASSIC.map(([t, n]) => ({ ep: 'c' + n, title: `« La Neuvième Source », épisode ${n} — ${t}` })),
+  eps: CLASSIC.map(([t, n, storage]) => ({ ep: 'c' + n, storage, title: `« La Neuvième Source », épisode ${n} — ${t}` })),
   bonus: [{ if: 'epc16:clean', min: 10 }]
 };
 export const search = { min: 15, pts: 5 };

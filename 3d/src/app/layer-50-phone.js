@@ -16,7 +16,7 @@
     if (P.w.figs.length > 1) P.w.figs.forEach((q, i) => { q.on = i === who; }); else P.w.talk(0, who === 0); if (who >= 0) S3.touched = performance.now();
   }
   function says3(k, txt) { const P = UI3.phone; if (!P) return; P.turn = k; P.until = Date.now() + Math.min(8000, 900 + strip(txt || '').length * 42); S3.woke = performance.now(); }
-  const speakers3 = (lines) => [...new Set((lines || []).map((l) => l.sp).filter((x) => x && x !== 'sys' && !['moi', 'enq', 'joueur'].includes(x)))];
+  const speakers3 = (lines) => [...new Set((lines || []).map((l) => l.sp).filter((x) => x && !['sys', 'narr', 'moi', 'enq', 'joueur'].includes(x)))];
 
   // ---------- Interrogatoire ----------
   // « tell » dans les données : la réplique est arrangée. La figurine a un tic ; à l'équipe de savoir le lire.

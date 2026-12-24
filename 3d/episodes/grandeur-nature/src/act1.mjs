@@ -159,12 +159,12 @@ export default [
     content: {
       masthead: 'L’Écho du Haut-Jura', date: 'Mardi 11 janvier 2033', issue: '1,40 €', kicker: 'MERLEVENT', headline: 'Rue Basse : la dernière maison est tombée',
       standfirst: 'Le 7 a été démoli hier matin. Du côté impair, il ne reste plus rien.',
-      photo: { img: 'rue-basse', alt: 'La rue Basse sous la neige : un grand terrain vide entre deux maisons.', caption: 'Hier, 11 h. À la place du 7, un tas de pierres et une boîte aux lettres.' },
+      photo: { img: 'rue-basse', alt: 'La rue Basse sous la neige : des maisons d’un côté, un grand terrain vide de l’autre.', caption: 'Hier, 11 h. À la place du 7, un tas de pierres et une boîte aux lettres.' },
       byline: 'De notre correspondante, C. Vuez',
       paras: [
         'Cela a pris quarante minutes. **Ernest Perrodin, 68 ans, menuisier**, avait tout fait dans cette maison : l’escalier, les volets, les lits. Il a regardé la pelle mécanique en silence, debout dans la neige, avec sa porte sous le bras.',
         'Le terrain glissait. La commune a racheté six maisons, au prix décidé par le Fonds : **1 900 euros le mètre carré**. « C’est la même règle pour tout le monde », rappelle la maire, Geneviève Tournier.',
-        'Dans la vitrine de la rue du Puits, pourtant, le 7 est encore debout. Avec de la lumière. Blanche Aubertin refuse de l’enlever de sa maquette. « Je l’enlèverai quand on m’aura expliqué », dit-elle. Expliqué quoi ? Elle n’a pas voulu le dire.'
+        'Dans la vitrine de la rue du Puits, pourtant, toute la rue Basse est encore debout. Au 7, il y a même de la lumière. Blanche Aubertin refuse d’y toucher. « J’enlèverai les maisons quand on m’aura expliqué », dit-elle. Expliqué quoi ? Elle n’a pas voulu le dire.'
       ],
       sidebar: { h: 'Dimanche 23 janvier, 11 h', paras: ['Blanche Aubertin invite les anciens de la rue Basse à l’atelier. Il y aura du gâteau. « Je rends les maisons », annonce-t-elle. On n’en saura pas plus.'] }
     },

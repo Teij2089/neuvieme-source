@@ -8,7 +8,7 @@ const N = window.NS3D; const D2R = Math.PI / 180;
 
 // Les figurines telles qu'on les trouve sur la table. « cour » : la version de 22 h 35.
 const POSEES = { s4: [2.6, -8.8, 10], s1: [-26, -32.2, 160], s3: [-41, -13.4, 0], s6: [-60.4, -28.4, 60], s7: [16.4, 7.4, 90], s2: [13.8, 17.8, 200], mina: [12.4, 3, 90] };
-const table = (o = {}) => ({ church: { lit: !!o.lit, clock: o.clock || [22, 45], bent: !!o.bent }, figures: { ...POSEES, ...(o.soir ? { s5: [31.7, 5.5, -90] } : { s5: [69.6, -42.4, 200] }) }, defs: GENS });
+const table = (o = {}) => ({ church: { lit: !!o.lit, clock: o.clock || [22, 45], bent: !!o.bent }, figures: { ...POSEES, ...(o.soir ? { s5: [31.7, 5.5, -90] } : { s5: [69.6, -42.4, 200, true] }) }, defs: GENS });
 
 // ---------- L'atelier ----------
 export function atelier(p = {}) {
@@ -21,7 +21,7 @@ export function atelier(p = {}) {
     the: { p: [-2.62, 0.62, -0.28], n: [0.8, 0.9, 0.5], dist: 0.62 }, cour: { p: [cour[0], cour[1] + 0.02, cour[2]], n: [0.9, 0.75, 0.35], dist: 0.2, cone: -0.2, skin: 0.03 }, lampe: { p: [-3.4, 1.08, 0.1], n: [1, 0.35, 0.35], dist: 0.8 }
   } : {
     marche: { p: [0.72, 0.36, -1.74], n: [0.75, 1, 0.02], dist: 1.35, cone: -0.1 }, pieds: { p: [0.03, 0.02, -1.7], n: [-0.7, 1, -0.02], dist: 1.45, skin: 0.08, cone: -0.1 },
-    presse: { p: [1.93, 0.55, -2.03], n: [-0.45, 0.75, 1], dist: 0.8 }, fil: { p: [0.2, TABLE + 0.1, -1.1], n: [0.35, 0.85, -0.75], dist: 0.6, cone: -0.35, skin: 0.09 },
+    presse: { p: [1.93, 0.55, -2.03], n: [-0.45, 0.75, 1], dist: 0.8 }, fil: { p: [0.17, TABLE + 0.3, -0.92], n: [0.3, 0.9, -0.62], dist: 0.42, cone: -0.35, skin: 0.09 },
     the: { p: [-2.62, 0.62, -0.28], n: [0.8, 0.9, 0.5], dist: 0.62 }, balai: { p: [3.2, 0.24, 1.35], n: [-1, 0.6, 0.25], dist: 0.95 },
     neige: { p: onModel(-24, 14, 5), n: [-0.1, 0.75, 1], dist: 1.05 }, cour: { p: [cour[0], cour[1], cour[2]], n: [0.7, 1, 0.35], dist: 0.17, cone: -0.2, skin: 0.03 },
     tiroir: { p: [-0.14, 1.12, -2.4], n: [0.1, 0.25, 1], dist: 0.7 }, lampe: { p: [-3.4, 1.08, 0.1], n: [1, 0.35, 0.35], dist: 0.8 }, porte: { p: [RX - 0.05, 1.05, -0.24], n: [-1, 0.15, 0.1], dist: 0.8 }
@@ -44,7 +44,8 @@ export function ville(p = {}) {
 // ---------- La maquette dans l'état de cette nuit-là : c'est elle qu'on photographie ----------
 const SOMBRE = '#070a12';
 export function maquette(p = {}) {
-  const scene = new THREE.Scene(); const T = V.town({ no7: true, lamps: true, haloA: 0.46, church: { lit: false, clock: [22, 45], bent: false }, figures: p.figures === false ? {} : { ...POSEES }, defs: GENS }); scene.add(T);
+  const scene = new THREE.Scene(); const T = V.town({ no7: true, lamps: true, haloA: 0.46, church: { lit: false, clock: [22, 45], bent: false }, figures: p.figures === false ? {} : { ...POSEES, ...(p.soir ? { s5: [31.7, 5.5, -90] } : {}) }, defs: GENS }); scene.add(T);
+  scene.background = N.canvasTex(8, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1d294a'); g.addColorStop(0.45, '#38486e'); g.addColorStop(1, '#0a0f1c'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
   const b = new N.Builder(); b.box('varnish', [3.2, 0.06, 2.2], { at: [0, -0.075, 0], color: '#3a2415', bevel: 0.014 }); scene.add(b.build({ name: 'plateau', cast: false })); nuitBleue(scene, 0.62); const w = new THREE.PointLight('#ffb766', 0.55, 2.2, 2); w.position.set(0.5, 0.9, 0.7); scene.add(w);
   // L'axe de l'appareil : posé au ras du belvédère, tourné vers la ville basse.
   const C = V.CAMERA.map((v) => v * V.K); const t = V.TOWER.map((v) => v * V.K); const d = new THREE.Vector3(t[0] - C[0], 0, t[2] - C[2]).applyAxisAngle(new THREE.Vector3(0, 1, 0), 10.5 * D2R); d.y = -0.10; d.normalize(); const L = 1.4; const T0 = [C[0] + d.x * L, C[1] + d.y * L, C[2] + d.z * L]; const back = d.clone().negate();
