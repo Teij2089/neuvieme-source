@@ -47,7 +47,7 @@ export class Stage {
     if (!w) { w = make(); w.key = key; this.cache.set(key, w); if (w.env !== null) { w.scene.environment = environment(this.renderer, w.env || 'warm'); w.scene.environmentIntensity = w.envI ?? 0.5; } this.trim(key); }
     else { this.cache.delete(key); this.cache.set(key, w); }
     const change = this.world !== w; if (change && this.world && this.world.leave) this.world.leave();
-    this.world = w; this.key = key; this.asleep = false; this.hs = []; this.focusId = null; this.move = null; this.back = null; this.split = null; this.free = null; this.onDrag = null; if (change) { this.tweens = []; if (w.enter) w.enter(); }
+    this.world = w; this.key = key; this.asleep = false; this.hs = []; this.focusId = null; this.move = null; this.back = null; this.split = null; this.free = null; this.onDrag = null; this.onWheel = null; if (change) { this.tweens = []; if (w.enter) w.enter(); }
     this.renderer.toneMappingExposure = w.exposure || 1; this.renderer.setClearColor(w.bg || '#0a0908', 1);
     this.view(view || w.view, change ? 0 : 500); this.drawHot(); this.invalidate(true); return w;
   }
@@ -111,7 +111,7 @@ export class Stage {
     });
     const up = (e) => { const had = P.delete(e.pointerId); if (!had) return; if (P.size < 2) { pinch = 0; mid = null; } if (this.onDrag) this.onDrag('end', e); if (e.type === 'pointerup' && moved < 9 && now() - t0 < 500 && !this.asleep) this.tap(e.clientX, e.clientY); };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-    el.addEventListener('wheel', (e) => { if (this.asleep || this.lim.lock) return; e.preventDefault(); this.move = null; this.zoom(Math.exp(clamp(e.deltaY, -120, 120) * 0.0016)); }, { passive: false });
+    el.addEventListener('wheel', (e) => { if (this.asleep) return; if (this.onWheel) { e.preventDefault(); this.onWheel(e.deltaY); return; } if (this.lim.lock) return; e.preventDefault(); this.move = null; this.zoom(Math.exp(clamp(e.deltaY, -120, 120) * 0.0016)); }, { passive: false });
     el.addEventListener('dblclick', () => { if (!this.asleep && !this.lim.lock && !this.onDrag && this.cur && !this.back) this.view(this.cur, 500); });
   }
   key3(e) { const k = { ArrowLeft: [24, 0], ArrowRight: [-24, 0], ArrowUp: [0, 18], ArrowDown: [0, -18] }[e.key]; if (k) { this.turn(k[0], k[1]); return true; } if (e.key === '+' || e.key === '=') { this.zoom(0.85); return true; } if (e.key === '-') { this.zoom(1.18); return true; } return false; }
@@ -133,7 +133,7 @@ export class Stage {
   }
   // ---------- Points d'observation et étiquettes ----------
   // hot : [{ id, p, n?, label, html?, cls?, title?, always?, near?, in? }]
-  //   near : ne se montre qu'à moins de « near » mètres ; in : se montre aussi quand on s'est approché du point « in ».
+  //   then : appartient au second décor du rideau ; near : ne se montre qu'à moins de « near » mètres ; in : se montre aussi quand on s'est approché du point « in ».
   setHot(list, cb) { this.hs = list.map((h) => ({ ...h, v: new V(...h.p), nn: h.n ? new V(...h.n).normalize() : null, on: false, occ: false })); this.onHot = cb || null; this.drawHot(); this.occlude = 0; this.invalidate(); }
   drawHot() {
     if (!this.layer) return; this.layer.innerHTML = this.hs.map((h, i) => `<button type="button" class="hs ${h.cls || ''}" data-h="${i}" data-id="${h.id}" style="visibility:hidden" aria-label="${String(h.title || h.label || h.id).replace(/"/g, '&quot;')}">${h.html || '<i></i>'}</button>`).join('');
@@ -143,9 +143,9 @@ export class Stage {
     const v = new V(), d = new V(); const a = this.area(); let far = 0; const cam = this.cam.position; const check = this.occlude && now() > this.occlude; if (check) this.occlude = 0;
     for (const h of this.hs) {
       if (!h.el) continue; v.copy(h.v).project(this.cam); let sx, sy; if (this.clip) { sx = this.clip.x + ((v.x + 1) / 2) * this.clip.w; sy = this.clip.y + ((1 - v.y) / 2) * this.clip.h; } else { sx = ((v.x + 1) / 2) * this.w; sy = ((1 - v.y) / 2) * this.h; }
-      let on = v.z < 1 && sx > a.x + 4 && sx < a.x + a.w - 4 && sy > a.y + 4 && sy < a.y + a.h - 4; if (on && h.nn && !h.always) { d.copy(cam).sub(h.v).normalize(); on = d.dot(h.nn) > (h.cone ?? 0.08); }
+      let on = v.z < 1 && sx > a.x + 4 && sx < a.x + a.w - 4 && sy > a.y + 4 && sy < a.y + a.h - 4; if (on && h.nn && !h.always) { d.copy(cam).sub(h.v).normalize(); on = d.dot(h.nn) > (h.cone ?? 0.08); } const sp = h.then && this.split; if (on && sp && sx < this.split.x * this.w) on = false;
       const mine = h.in && h.in === this.focusId; if (on && h.near && !mine && !h.off && h.v.distanceTo(cam) > h.near) { if (!this.focusId) far++; on = false; }
-      if (check && on && !h.always && this.world) { d.copy(h.v).sub(cam); const L = d.length(); this.ray.set(cam, d.normalize()); this.ray.far = Math.max(0.01, L - (h.skin || Math.max(0.03, L * 0.03))); const hit = this.ray.intersectObject(this.world.scene, true).find((x) => x.object.visible && !x.object.userData.ghost && !['glass', 'ice'].includes(x.object.name)); this.ray.far = Infinity; h.occ = !!hit; }
+      if (check && on && !h.always && this.world) { d.copy(h.v).sub(cam); const L = d.length(); this.ray.set(cam, d.normalize()); this.ray.far = Math.max(0.01, L - (h.skin || Math.max(0.03, L * 0.03))); const hit = this.ray.intersectObject(sp ? this.split.world.scene : this.world.scene, true).find((x) => x.object.visible && !x.object.userData.ghost && !['glass', 'ice'].includes(x.object.name)); this.ray.far = Infinity; h.occ = !!hit; }
       h.sx = sx; h.sy = sy; const show = on && !h.off && (!this.focusId || mine || h.stay); h.on = on && !h.occ; const s = h.el.style; s.visibility = show ? 'visible' : 'hidden'; if (show) { s.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`; h.el.classList.toggle('occ', h.occ); }
     }
     this.far = far;

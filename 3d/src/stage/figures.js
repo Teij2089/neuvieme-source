@@ -92,6 +92,10 @@ export function figure(f = {}, o = {}) {
 // k = 0 : bras le long du corps ; k = 1 : la main au visage (il remonte ses lunettes).
 export function pose(G, k) { const a = G.userData.arm, f = G.userData.fore; if (!a) return; const m = (x, y) => x + (y - x) * k; a.rotation.set(m(-0.16, -0.62) , 0, m(0.2, 0.5)); f.rotation.set(m(-0.3, -2.12), 0, m(-0.12, -0.92)); }
 
+// Figurine par défaut, pour un personnage que l'épisode n'a pas décrit.
+const SPARE = [['#5b6a7d', 'short', '#4b3a2b', 'clair'], ['#7b2f3a', 'bob', '#1d1613', 'mat'], ['#4e6a4c', 'crown', '#b8b2a6', 'rose'], ['#c98a3a', 'braid', '#7a4526', 'pale'], ['#33506b', 'messy', '#2a211a', 'brun'], ['#6a4f7d', 'updo', '#c9c2b8', 'rose'], ['#8a5a33', 'short', '#8d8478', 'clair'], ['#3a6a6a', 'long', '#5a3a22', 'mat']];
+export const figFor = (i = 0) => { const [coat, hair, hairC, skin] = SPARE[((i % SPARE.length) + SPARE.length) % SPARE.length]; return { base: 'round', coat, hair, hairC, skin, scarf: SPARE[(i + 3) % SPARE.length][0] }; };
+
 // Version légère, d'un seul tenant, pour peupler la maquette.
 export function miniFigure(f, scale) { const g = figure(f, { low: true }); g.scale.setScalar(scale); g.traverse((o) => { if (o.isMesh) { o.castShadow = true; } }); return g; }
 void mat;

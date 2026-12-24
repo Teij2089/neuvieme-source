@@ -13,8 +13,10 @@ export const OUT3 = path.join(ROOT, 'docs', '3d');
 export const APP = JSON.parse(fs.readFileSync(path.join(DIR3, 'app.json'), 'utf8'));
 
 // Un épisode = un dossier 3d/episodes/<slug>/ avec son episode.json (num, slug, title, subtitle, storage, accessHash).
-export const EPISODES3 = fs.readdirSync(path.join(DIR3, 'episodes'), { withFileTypes: true }).filter((d) => d.isDirectory())
-  .map((d) => path.join(DIR3, 'episodes', d.name, 'episode.json')).filter((f) => fs.existsSync(f))
+// NS3D_EPISODES : autre dossier d'épisodes (essais).
+const EPDIR = process.env.NS3D_EPISODES || path.join(DIR3, 'episodes');
+export const EPISODES3 = fs.readdirSync(EPDIR, { withFileTypes: true }).filter((d) => d.isDirectory())
+  .map((d) => path.join(EPDIR, d.name, 'episode.json')).filter((f) => fs.existsSync(f))
   .map((f) => ({ ...JSON.parse(fs.readFileSync(f, 'utf8')), dir: path.dirname(f) })).sort((a, b) => a.num - b.num);
 
 export function episode3(key) {

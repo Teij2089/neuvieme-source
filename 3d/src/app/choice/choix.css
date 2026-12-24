@@ -1,0 +1,12 @@
+/* Écran de choix */
+.choix #veil3 { opacity: 1; background: linear-gradient(rgba(10, 8, 6, 0) 40%, rgba(10, 8, 6, .82) 66%); }
+.choix.no3d #veil3 { background: radial-gradient(ellipse at 50% -20%, #2a2418 0%, #0d0c0b 60%); }
+.choix main { max-width: 620px; padding-top: 0; }
+.scene3 { height: 46vh; min-height: 250px; pointer-events: none; }
+.no3d .scene3 { height: 1rem; min-height: 0; }
+.choix main { pointer-events: none; } .choix main > * { pointer-events: auto; } .choix .scene3 { pointer-events: none; }
+.carte3 { background: rgba(18, 16, 14, .93); border: 1px solid #3a332a; border-radius: 18px; padding: 1rem 1.1rem 1.2rem; text-align: center; box-shadow: 0 18px 50px rgba(0, 0, 0, .5); }
+.ep3 h1 { font-size: 1.9rem; margin: .1rem 0 .1rem; } .ep3 > p { margin: .35rem 0 .7rem; } .ep3 label { font-weight: 500; font-size: .9rem; } .ep3 input { text-align: center; }
+.cad3 { font-size: 1.5rem; } .infos3 { display: flex; gap: .4rem; justify-content: center; flex-wrap: wrap; } .ep3 .btn + .btn, #accmsg + .btn { margin-top: .5rem; } #accmsg { min-height: 1.3em; margin: .5rem 0; }
+.puces3 { display: flex; gap: .5rem; justify-content: center; margin-bottom: .6rem; } .puces3 button { min-width: 46px; min-height: 46px; border-radius: 50%; border: 1px solid #4a4132; background: #211c16; cursor: pointer; } .puces3 [aria-pressed="true"] { border-color: var(--acc); background: #33270f; }
+@media (min-width: 900px) { .choix main { max-width: none; display: grid; grid-template-columns: 1fr 460px; gap: 2rem; padding: 0 2.5rem 0 0; min-height: calc(100vh - 62px); align-items: center; } .scene3 { height: calc(100vh - 62px); } .choix #veil3 { background: linear-gradient(90deg, rgba(10, 8, 6, 0) 40%, rgba(10, 8, 6, .7) 80%); } }
