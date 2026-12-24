@@ -11,6 +11,7 @@ export const GENS = {
   blanche: { base: 'round', coat: '#6f86a8', hair: 'bun', hairC: '#e9e4da', skin: 'rose', skirt: true, apron: '#efe6d2', scarf: '#c9d3df', glasses: '#8a7a5a' },
   mina: { base: 'round', coat: '#d95f4a', hair: 'bob', hairC: '#1d1613', skin: 'mat', short: true, legs: '#4a5f8a', scarf: '#f0c14b' },
   vauthier: { base: 'square', coat: '#1f2d46', hair: 'updo', hairC: '#7a4a2a', skin: 'clair', scarf: '#1f2d46' },
+  faivre: { base: 'square', coat: '#27374f', hair: 'bob', hairC: '#8a5a34', skin: 'rose', hat: 'cap', hatC: '#27374f', scarf: '#e9e4da' },
   malzac: { base: 'round', coat: '#dfe8ea', coat2: '#3d6d72', hair: 'crown', hairC: '#8d8d88', skin: 'clair', glasses: '#333', beard: '#a5a198', build: 1.1 },
   dargent: { base: 'round', coat: '#eef2f2', coat2: '#2f5f86', hair: 'bun', hairC: '#2a1c14', skin: 'brun', glasses: '#2f5f86' },
   josiane: { base: 'round', coat: '#8f2f3a', hair: 'curly', hairC: '#b5632f', skin: 'rose', apron: '#f3ead6', build: 1.12 },
