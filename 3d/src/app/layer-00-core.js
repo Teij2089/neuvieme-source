@@ -43,6 +43,8 @@
   };
   if (window.ResizeObserver) { const ro = new ResizeObserver(() => { measure3(); inset3(); }); ['.topbar', '#netbar', '#tabbar'].forEach((s) => { const e = $(s); if (e) ro.observe(e); }); }
   window.addEventListener('resize', () => { measure3(); inset3(); });
+  // L'écran 3D ne défile jamais ; un ancien navigateur peut le pousser en suivant le curseur ou le lecteur d'écran : on le remet droit.
+  main.addEventListener('scroll', () => { if (main.scrollTop && document.body.classList.contains('v3')) main.scrollTop = 0; });
 
   // ---------- Volet de texte ----------
   // o : { id, title, sub, hud (HTML au-dessus de la scène), open (ouvert d'office) }

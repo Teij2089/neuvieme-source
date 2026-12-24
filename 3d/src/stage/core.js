@@ -105,27 +105,33 @@ export class Stage {
     const el = this.canvas; const P = new Map(); let moved = 0, t0 = 0, pinch = 0, mid = null; el.style.touchAction = 'none';
     const turn = (dx, dy) => { const r = this.rig; const k = 0.26 * clamp(r.dist / (this.lim.dist[1] || 1), 0.35, 1); r.yaw -= dx * k; r.pitch += dy * k * 0.8; r.vy = -dx * k; r.vp = dy * k * 0.8; this.limit(); this.touched = now(); this.invalidate(); };
     this.turn = turn; const two = () => { const [a, b] = [...P.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; moved = 99; };
-    el.addEventListener('pointerdown', (e) => { if (this.asleep || (this.lim.lock && !this.onDrag)) { P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; t0 = now(); return; } try { el.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } P.set(e.pointerId, [e.clientX, e.clientY]); this.move = null; this.rig.vy = this.rig.vp = 0; if (P.size === 1) { moved = 0; t0 = now(); if (this.onDrag) this.onDrag('start', e); } if (P.size === 2) two(); });
+    el.addEventListener('pointerdown', (e) => { if (this.asleep || (this.lim.lock && !this.onDrag)) { P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; t0 = now(); return; } try { el.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } P.set(e.pointerId, [e.clientX, e.clientY]); this.held = true; this.move = null; this.rig.vy = this.rig.vp = 0; if (P.size === 1) { moved = 0; t0 = now(); if (this.onDrag) this.onDrag('start', e); } if (P.size === 2) two(); });
     // Un doigt posé sur un point, puis déplacé, fait tourner la scène comme partout ailleurs.
     const L = this.layer, H = new Map(); if (L) {
       L.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('.hs')) H.set(e.pointerId, [e.clientX, e.clientY]); });
-      L.addEventListener('pointermove', (e) => { const h = H.get(e.pointerId); if (!h || this.asleep || Math.hypot(e.clientX - h[0], e.clientY - h[1]) < 9) return; H.delete(e.pointerId); if (this.lim.lock && !this.onDrag) return; try { el.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } P.set(e.pointerId, [e.clientX, e.clientY]); this.move = null; this.rig.vy = this.rig.vp = 0; moved = 99; if (P.size === 1 && this.onDrag) this.onDrag('start', e); if (P.size === 2) two(); });
+      L.addEventListener('pointermove', (e) => { const h = H.get(e.pointerId); if (!h || this.asleep || Math.hypot(e.clientX - h[0], e.clientY - h[1]) < 9) return; H.delete(e.pointerId); if (this.lim.lock && !this.onDrag) return; try { el.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } P.set(e.pointerId, [e.clientX, e.clientY]); this.held = true; this.move = null; this.rig.vy = this.rig.vp = 0; moved = 99; if (P.size === 1 && this.onDrag) this.onDrag('start', e); if (P.size === 2) two(); });
       for (const t of ['pointerup', 'pointercancel']) L.addEventListener(t, (e) => H.delete(e.pointerId));
     }
     el.addEventListener('pointermove', (e) => {
       const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; moved += Math.abs(dx) + Math.abs(dy); if (this.asleep) return;
       if (this.onDrag && P.size === 1) { this.onDrag('move', e, dx, dy); return; } if (this.lim.lock) return;
       if (P.size === 1) { if (moved > 5) turn(dx, dy); }
-      else if (P.size === 2) { const [a, b] = [...P.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (pinch) this.zoom(pinch / Math.max(8, d)); pinch = d; if (mid) this.pan(m[0] - mid[0], m[1] - mid[1]); mid = m; }
+      else if (P.size === 2) { const [a, b] = [...P.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (pinch) this.zoomAt(pinch / Math.max(8, d), m[0], m[1]); pinch = d; if (mid) this.pan(m[0] - mid[0], m[1] - mid[1]); mid = m; }
     });
-    const up = (e) => { const had = P.delete(e.pointerId); if (!had) return; if (P.size < 2) { pinch = 0; mid = null; } if (this.onDrag) this.onDrag('end', e); if (e.type === 'pointerup' && moved < 9 && now() - t0 < 500 && !this.asleep) this.tap(e.clientX, e.clientY); };
+    // L'élan ne sert qu'au doigt qui s'envole : un doigt qui s'arrête arrête la scène.
+    const up = (e) => { const had = P.delete(e.pointerId); if (!had) return; if (P.size < 2) { pinch = 0; mid = null; } this.held = P.size > 0; if (!this.held && now() - (this.touched || 0) > 70) this.rig.vy = this.rig.vp = 0; if (this.onDrag) this.onDrag('end', e); if (e.type === 'pointerup' && moved < 9 && now() - t0 < 500 && !this.asleep) this.tap(e.clientX, e.clientY); };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-    el.addEventListener('wheel', (e) => { if (this.asleep) return; if (this.onWheel) { e.preventDefault(); this.onWheel(e.deltaY); return; } if (this.lim.lock) return; e.preventDefault(); this.move = null; this.zoom(Math.exp(clamp(e.deltaY, -120, 120) * 0.0016)); }, { passive: false });
+    el.addEventListener('wheel', (e) => { if (this.asleep) return; if (this.onWheel) { e.preventDefault(); this.onWheel(e.deltaY); return; } if (this.lim.lock) return; e.preventDefault(); this.move = null; this.zoomAt(Math.exp(clamp(e.deltaY, -120, 120) * 0.0016), e.clientX, e.clientY); }, { passive: false });
     el.addEventListener('dblclick', () => { if (!this.asleep && !this.lim.lock && !this.onDrag && this.cur && !this.back) this.view(this.cur, 500); });
   }
   key3(e) { const k = { ArrowLeft: [24, 0], ArrowRight: [-24, 0], ArrowUp: [0, 18], ArrowDown: [0, -18] }[e.key]; if (k) { this.turn(k[0], k[1]); return true; } if (e.key === '+' || e.key === '=') { this.zoom(0.85); return true; } if (e.key === '-') { this.zoom(1.18); return true; } return false; }
   limit() { const r = this.rig, l = this.lim; if (l.yaw) r.yaw = clamp(r.yaw, l.yaw[0], l.yaw[1]); r.pitch = clamp(r.pitch, l.pitch[0], l.pitch[1]); r.dist = clamp(r.dist, l.dist[0], l.dist[1]); }
   zoom(k) { this.rig.dist *= k; this.limit(); this.touched = now(); this.invalidate(); }
+  // Le zoom vise l'endroit que montrent les doigts ; en reculant, on retrouve peu à peu le cadrage de départ.
+  zoomAt(k, x, y) {
+    const r = this.rig, l = this.lim, d0 = r.dist; this.zoom(k); if (!l.pan || r.dist === d0) return;
+    if (r.dist < d0) { const a = this.area(), g = d0 / r.dist - 1; this.pan(-g * (x - a.x - a.w / 2), -g * (y - a.y - a.h / 2)); } else if (d0 < this.fitD) r.t.lerp(l.home, Math.min(1, (r.dist - d0) / (this.fitD - d0)));
+  }
   pan(dx, dy) {
     const l = this.lim; if (!l.pan) return; const k = (this.rig.dist * 2 * Math.tan((this.fov * D2R) / 2)) / this.area().h; const right = new V().setFromMatrixColumn(this.cam.matrixWorld, 0), up = new V().setFromMatrixColumn(this.cam.matrixWorld, 1); const t = this.rig.t; t.addScaledVector(right, -dx * k).addScaledVector(up, dy * k);
     ['x', 'y', 'z'].forEach((ax, i) => { t[ax] = clamp(t[ax], l.home[ax] - l.pan[i], l.home[ax] + l.pan[i]); }); this.invalidate();
@@ -138,15 +144,17 @@ export class Stage {
     if (hit) { let o = hit.object; while (o && !o.userData.pick) o = o.parent; if (o) id = typeof o.userData.pick === 'function' ? o.userData.pick(hit) : o.userData.pick; }
     if (this.onPick && this.onPick(id, hit, x, y)) return;
     // Un point d'observation tout proche du doigt compte aussi.
-    const near = this.hs.filter((h) => h.on && !h.off).map((h) => [h, Math.hypot(h.sx - x, h.sy - y)]).sort((a, b) => a[1] - b[1])[0]; if (near && near[1] < 34 && this.onHot) this.onHot(near[0].id);
+    const h = this.closest(x, y); if (h && this.onHot) this.onHot(h.id);
   }
+  // Deux points voisins se recouvrent un peu : c'est le plus proche du doigt qui répond.
+  closest(x, y, ok) { const l = this.hs.filter((h) => h.on && !h.off && (!ok || ok(h))).map((h) => [h, Math.hypot(h.sx - x, h.sy - y)]).sort((a, b) => a[1] - b[1])[0]; return l && l[1] < 34 ? l[0] : null; }
   // ---------- Points d'observation et étiquettes ----------
   // hot : [{ id, p, n?, label, html?, cls?, title?, always?, near?, in? }]
   //   then : appartient au second décor du rideau ; near : ne se montre qu'à moins de « near » mètres ; in : se montre aussi quand on s'est approché du point « in ».
   setHot(list, cb) { this.hs = list.map((h) => ({ ...h, v: new V(...h.p), nn: h.n ? new V(...h.n).normalize() : null, on: false, occ: false })); this.onHot = cb || null; this.drawHot(); this.occlude = 0; this.invalidate(); }
   drawHot() {
     if (!this.layer) return; this.layer.innerHTML = this.hs.map((h, i) => `<button type="button" class="hs ${h.cls || ''}" data-h="${i}" data-id="${h.id}" style="visibility:hidden" aria-label="${String(h.title || h.label || h.id).replace(/"/g, '&quot;')}">${h.html || '<i></i>'}</button>`).join('');
-    this.layer.querySelectorAll('.hs').forEach((b) => { const h = this.hs[+b.dataset.h]; h.el = b; b.onclick = (e) => { e.stopPropagation(); if (this.onHot) this.onHot(h.id); }; });
+    this.layer.querySelectorAll('.hs').forEach((b) => { const h = this.hs[+b.dataset.h]; h.el = b; b.onclick = (e) => { e.stopPropagation(); const t = !h.html && (e.clientX || e.clientY) ? this.closest(e.clientX, e.clientY, (x) => !x.html) : null; if (this.onHot) this.onHot((t || h).id); }; });
   }
   place() {
     const v = new V(), d = new V(); const a = this.area(); let far = 0; const cam = this.cam.position;
@@ -170,7 +178,7 @@ export class Stage {
   tick(t) {
     if (this.asleep || !this.world || this.lost || document.visibilityState === 'hidden') return; const T = now(); const r = this.rig; let busy = false;
     if (this.move) { const m = this.move; const k = ease(clamp((T - m.t0) / m.ms, 0, 1)); r.yaw = m.from.yaw + (m.to.yaw - m.from.yaw) * k; r.pitch = m.from.pitch + (m.to.pitch - m.from.pitch) * k; r.dist = m.from.dist + (m.to.dist - m.from.dist) * k; r.t.lerpVectors(m.from.t, m.to.t, k); busy = true; if (T - m.t0 >= m.ms) { this.move = null; if (m.done) m.done(); } }
-    else if (Math.abs(r.vy) + Math.abs(r.vp) > 0.02 && T - (this.touched || 0) > 20) { r.yaw += r.vy; r.pitch += r.vp; r.vy *= 0.91; r.vp *= 0.88; this.limit(); busy = true; }
+    else if (!this.held && !this.still && Math.abs(r.vy) + Math.abs(r.vp) > 0.02 && T - (this.touched || 0) > 20) { r.yaw += r.vy; r.pitch += r.vp; r.vy *= 0.91; r.vp *= 0.88; this.limit(); busy = true; }
     if (this.tweens.length) { const live = []; for (const w of this.tweens) { const k = clamp((T - w.t0) / w.ms, 0, 1); w.f(ease(k), k); if (k < 1) live.push(w); else if (w.done) w.done(); } this.tweens = live.concat(this.tweens.filter((x) => x.t0 > T)); busy = true; }
     this.hide(T);
     // Ambiance (neige, feu, balancement) : 24 images par seconde, et plus rien après une minute sans toucher l'écran.

@@ -133,6 +133,7 @@ export function serializer(C, ep, illus = {}) {
     const a = C.acts.find((x) => x.id === n);
     const p = { act: n, title: a.title, envelope: a.envelope, intro: rich(a.intro), objectives: a.objectives.map(rich), pieces: C.pieces.filter((x) => x.act === n).map(pieceOut), puzzles: C.puzzles.filter((x) => x.act === n).map(puzzleOut), interro: interroFor(n) };
     if (n > 1) p.ext = extFor(n);
+    if (n === 3) p.truth = C.meta.truthCode; // pas de livret de solution : l'équipe qui abandonne à l'acte III peut se faire raconter la vérité
     return p;
   }
   function epilogue() {

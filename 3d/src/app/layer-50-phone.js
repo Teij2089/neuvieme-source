@@ -42,8 +42,14 @@
     const C = chiefOf(id); if (!C || (C.act || 1) > G.act) return go('#/hub'); const A = G.chiefAns[id] || {}; const n = Object.keys(A).length; const w = phone3({ ids: [C.from], live: '☏ En ligne', tone: 'cold', who: `<span class="pil3"><b>${esc(C.fromName)}</b></span>` }, () => V0.chief(id)); if (!w) return; const seen = UI3.logs = UI3.logs || {}; const k = 'chief-' + id; if (seen[k] !== n) { const q = C.questions[n]; says3(0, q ? q.q : 'Merci.'); } seen[k] = n;
   };
   views.tap = (id) => { const T = tapOf(id); const ids = T ? speakers3(T.lines) : []; phone3({ ids, live: '● Écoute', tone: 'night' }, () => V0.tap(id)); };
+  // Un tri refusé se dit, et les cases déjà cochées le restent.
+  function news0(act) {
+    V0.news(act); const f = $('#nf'); if (!f) return; const k = +act || G.act; const st = G.news[k] || {}; const P = UI3.tri || (UI3.tri = {}); const fb = $('#fb');
+    if (st.tries && !st.ok) { $$('input[name=cl]', f).forEach((i) => { i.checked = (P[k] || []).includes(i.value); }); fb.textContent = 'Le tri n’est pas juste. Vérifiez chaque affirmation pièce en main.'; fb.className = 'feedback bad'; }
+    f.addEventListener('change', () => { P[k] = $$('input[name=cl]:checked', f).map((i) => i.value); fb.textContent = ''; });
+  }
   views.news = (act) => {
-    const N = newsOf(+act || G.act); if (!N) return go('#/hub'); const id = speakers3(N.lines)[0]; const w = phone3({ ids: [id], live: '● Édition spéciale', tone: 'cold', who: `<span class="pil3"><b>${esc(N.channel)}</b></span><span class="pil3">${esc(N.anchor)}</span>` }, () => V0.news(act)); if (!w) return; const t = $('.tv-ticker'); if (t) { t.classList.add('tick3'); $('#call3').appendChild(t); }
+    const N = newsOf(+act || G.act); if (!N) return go('#/hub'); const id = speakers3(N.lines)[0]; const w = phone3({ ids: [id], live: '● Édition spéciale', tone: 'cold', who: `<span class="pil3"><b>${esc(N.channel)}</b></span><span class="pil3">${esc(N.anchor)}</span>` }, () => news0(act)); if (!w) return; const t = $('.tv-ticker'); if (t) { t.classList.add('tick3'); $('#call3').appendChild(t); }
   };
 
   // ---------- Appels passés et reçus : on voit qui parle ----------

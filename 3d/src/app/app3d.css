@@ -11,7 +11,7 @@ body.app3d { background-image: none; overflow-x: hidden; }
 .vhero #veil3 { opacity: 1; background: radial-gradient(ellipse at 50% 30%, rgba(12, 10, 8, .5), rgba(8, 7, 6, .9)); }
 .no3d #stage3, .no3d #fade3, .no3d #hot3 { display: none; }
 .no3d #veil3 { opacity: 1; background: radial-gradient(ellipse at 50% -20%, #2a2418 0%, #0d0c0b 60%); }
-#hot3 { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+#hot3 { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; overflow: clip; }
 .app3d main { position: relative; z-index: 3; }
 .app3d .topbar { background: rgba(14, 12, 10, .84); }
 .app3d .tabbar { background: rgba(14, 12, 10, .92); grid-template-columns: repeat(6, 1fr); }
@@ -23,7 +23,7 @@ body.app3d { background-image: none; overflow-x: hidden; }
 .suspect-head .ph .i3 { aspect-ratio: 4/5; object-fit: cover; }
 
 /* Scène plein écran */
-.v3 main { position: fixed; top: var(--top3); bottom: var(--bot3); left: 0; right: 0; max-width: none; margin: 0; padding: 0; overflow: hidden; pointer-events: none; }
+.v3 main { position: fixed; top: var(--top3); bottom: var(--bot3); left: 0; right: 0; max-width: none; margin: 0; padding: 0; overflow: hidden; overflow: clip; pointer-events: none; }
 .v3 main > * { pointer-events: auto; }
 .v3-hud { position: absolute; top: 0; left: 0; right: 0; padding: .45rem .6rem; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; justify-content: center; pointer-events: none !important; }
 .v3-hud:empty { display: none; }

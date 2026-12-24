@@ -15,6 +15,8 @@ const RULES = [
   ["const ACC_MIG = 'ns-access-mig2';", "const ACC_MIG = 'ns3d-access-mig2';"],
   ["const MEMK = 'ns-memory-v1';", "const MEMK = 'ns3d-memory-v1';"],
   ["const key = 'ns-upd-' + v.version;", "const key = 'ns3d-upd-' + v.version;"],
+  // Pas de kit imprimé ici.
+  ["'Tape le code d’accès imprimé dans ton kit.'", "'Tape le code d’accès.'"],
   // « ?v= » : le service worker du jeu d'origine, s'il contrôle encore la page, laisse passer ces adresses vers le réseau.
   ["fetch('version.json?t=' + Date.now()", "fetch('version.json?v=' + Date.now()"],
   // Écrans ajoutés par la couche 3D : un appel, un message ou un scellé, face à face.

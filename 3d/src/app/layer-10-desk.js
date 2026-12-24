@@ -74,6 +74,14 @@
       .replace('N’ouvrez une enveloppe que lorsque l’application affiche son <b>signal</b>. Chacun appuie sur « Je suis prêt » ; quand toute l’équipe l’est, un compte à rebours s’affiche partout et vous ouvrez l’enveloppe ensemble.', 'L’enveloppe de l’acte suivant est scellée sur votre bureau. Résolvez son énigme : le <b>signal</b> s’affiche chez tous. Chacun appuie sur « Je suis prêt » et l’équipe ouvre l’enveloppe ensemble.')
       .replace('et reçoit les pièces portant son symbole', 'et trouve sur son bureau les pièces portant son symbole') }; V0.rules(); UI3.next = null;
   };
+  // Aucun livret de solution ici : à l'acte III, une équipe bloquée peut se faire raconter la vérité (son code voyage dans l'acte III, chiffré).
+  views.truth = () => {
+    if (L.epi) return go('#/epilogue'); const code = (L.acts[3] || {}).truth; if (G.act < 3 || !code) return go('#/accuse');
+    setView(`<h1>Révéler la vérité</h1><div class="notmine"><p>Vous abandonnez l’enquête. L’épilogue et le film racontent tout : qui, comment, pourquoi. Il n’y aura plus rien à chercher dans cette partie.</p></div><p class="small mut">Avant cela : chaque énigme a encore ses indices, et une accusation rejetée n’arrête pas la partie.</p><div class="row" style="margin-top:1rem"><a class="btn primary" href="#/accuse">Continuer l’enquête</a><button type="button" class="btn danger" id="trgo">Raconter la vérité</button></div>`, 'Vérité');
+    $('#trgo').onclick = async () => { if (!(await confirmDlg(teamSize() > 1 ? 'Révéler la vérité à toute l’équipe ?' : 'Révéler la vérité ?', 'Révéler'))) return; L.epi = await decryptBlob(D.locked.epiTruth, code); emit('truth', { code: norm(code) }); go('#/epilogue'); };
+  };
+  views.scan = () => { V0.scan(); const t = $('.mut', main); if (t) t.textContent = 'Visez le QR code affiché sur le téléphone de votre coéquipier : Équipe → Relier un téléphone.'; const h = $('h1', main); if (h) h.textContent = 'Scanner une invitation'; };
+  views.code = () => go('#/scan');
   views.settings = () => {
     V0.settings(); const v = $('.vers', main); const d = document.createElement('div'); d.className = 'card'; const cur = DEV.q3 || 'auto';
     d.innerHTML = `<label for="q3">Affichage 3D</label><select id="q3">${[['auto', 'Automatique (conseillé)'], ['low', 'Économie : moins fin, plus fluide'], ['high', 'Fin : toute la netteté de l’écran'], ['off', 'Sans 3D : tout en listes']].map(([k, l]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${l}</option>`).join('')}</select><p class="small mut">Changer ce réglage ne perd rien : la partie est la même.${UI3.error ? ' La 3D n’a pas pu démarrer sur ce téléphone.' : ''}</p>`;

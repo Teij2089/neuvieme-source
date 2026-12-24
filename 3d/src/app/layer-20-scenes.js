@@ -57,8 +57,13 @@
     const at = (e) => { const a = S3.area(); T.x = Math.max(0.02, Math.min(0.98, (e.clientX - a.x) / a.w)); T.y = Math.max(0.02, Math.min(0.98, (e.clientY - a.y) / a.h)); T.used = true; S3.touched = performance.now(); S3.invalidate(); };
     const drag = (k, e) => { if (k !== 'end') at(e); }; if (!S3.focusId) S3.onDrag = drag;
     const beam = () => { const a = S3.area(); const hit = S3.cast(a.x + T.x * a.w, a.y + T.y * a.h)[0]; const d = hit ? hit.distance : 2.4; const dir = S3.ray.ray.direction; w.aim.copy(S3.cam.position).addScaledVector(dir, Math.min(3.4, d)); };
+    // Le regard suit doucement le faisceau, au même rythme sur tous les téléphones : il tourne et glisse un peu de côté, pour que chaque recoin vienne sous la lampe.
+    // Une fois arrivé, il s'arrête, et plus rien n'est redessiné.
+    const K = w.look || { yaw: 30, pitch: 16, side: 0.5 }; let last = 0; const keep = (x, l) => (l ? Math.max(l[0], Math.min(l[1], x)) : x);
     S3.onFrame = () => {
-      if (T.look || S3.focusId || S3.move) return; const r = S3.rig; const dy = v.yaw - (T.x - 0.5) * 2 * 46 - r.yaw, dp = v.pitch + (T.y - 0.5) * -14 - r.pitch; if (Math.abs(dy) + Math.abs(dp) > 0.12) { r.yaw += dy * 0.075; r.pitch += dp * 0.075; S3.limit(); S3.invalidate(); } beam();
+      if (T.look || S3.focusId || S3.move) return; const r = S3.rig, l = S3.lim, n = performance.now(); const u = (T.x - 0.5) * 2; const yaw = keep(v.yaw - u * K.yaw, l.yaw), a = (yaw * Math.PI) / 180;
+      const dy = yaw - r.yaw, dp = keep(v.pitch - (T.y - 0.5) * K.pitch, l.pitch) - r.pitch, dt = new V(l.home.x + Math.cos(a) * u * K.side, l.home.y, l.home.z - Math.sin(a) * u * K.side).sub(r.t);
+      if (Math.abs(dy) + Math.abs(dp) + dt.length() * 40 > 0.12) { const k = S3.still ? 1 : 1 - Math.pow(0.925, Math.max(1, Math.min(6, (n - last) / 16.7))); r.yaw += dy * k; r.pitch += dp * k; r.t.addScaledVector(dt, k); S3.invalidate(); } last = n; beam();
     };
     if (!S3.focusId) { beam(); S3.invalidate(); }
     const check = () => {

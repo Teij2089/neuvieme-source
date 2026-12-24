@@ -2328,7 +2328,7 @@
     const msg = $('#accmsg');
     $('#accf').onsubmit = async (ev) => {
       ev.preventDefault(); const btn = $('#accf button'); const v = $('#acc').value;
-      if (!normCode(v)) { msg.textContent = 'Tape le code d’accès imprimé dans ton kit.'; return; }
+      if (!normCode(v)) { msg.textContent = 'Tape le code d’accès.'; return; }
       btn.disabled = true; msg.textContent = 'Vérification…';
       let r = null; try { r = await accCheck(v); } catch { r = null; }
       btn.disabled = false;
@@ -3224,6 +3224,8 @@
   };
   if (window.ResizeObserver) { const ro = new ResizeObserver(() => { measure3(); inset3(); }); ['.topbar', '#netbar', '#tabbar'].forEach((s) => { const e = $(s); if (e) ro.observe(e); }); }
   window.addEventListener('resize', () => { measure3(); inset3(); });
+  // L'écran 3D ne défile jamais ; un ancien navigateur peut le pousser en suivant le curseur ou le lecteur d'écran : on le remet droit.
+  main.addEventListener('scroll', () => { if (main.scrollTop && document.body.classList.contains('v3')) main.scrollTop = 0; });
 
   // ---------- Volet de texte ----------
   // o : { id, title, sub, hud (HTML au-dessus de la scène), open (ouvert d'office) }
@@ -3389,6 +3391,14 @@
       .replace('N’ouvrez une enveloppe que lorsque l’application affiche son <b>signal</b>. Chacun appuie sur « Je suis prêt » ; quand toute l’équipe l’est, un compte à rebours s’affiche partout et vous ouvrez l’enveloppe ensemble.', 'L’enveloppe de l’acte suivant est scellée sur votre bureau. Résolvez son énigme : le <b>signal</b> s’affiche chez tous. Chacun appuie sur « Je suis prêt » et l’équipe ouvre l’enveloppe ensemble.')
       .replace('et reçoit les pièces portant son symbole', 'et trouve sur son bureau les pièces portant son symbole') }; V0.rules(); UI3.next = null;
   };
+  // Aucun livret de solution ici : à l'acte III, une équipe bloquée peut se faire raconter la vérité (son code voyage dans l'acte III, chiffré).
+  views.truth = () => {
+    if (L.epi) return go('#/epilogue'); const code = (L.acts[3] || {}).truth; if (G.act < 3 || !code) return go('#/accuse');
+    setView(`<h1>Révéler la vérité</h1><div class="notmine"><p>Vous abandonnez l’enquête. L’épilogue et le film racontent tout : qui, comment, pourquoi. Il n’y aura plus rien à chercher dans cette partie.</p></div><p class="small mut">Avant cela : chaque énigme a encore ses indices, et une accusation rejetée n’arrête pas la partie.</p><div class="row" style="margin-top:1rem"><a class="btn primary" href="#/accuse">Continuer l’enquête</a><button type="button" class="btn danger" id="trgo">Raconter la vérité</button></div>`, 'Vérité');
+    $('#trgo').onclick = async () => { if (!(await confirmDlg(teamSize() > 1 ? 'Révéler la vérité à toute l’équipe ?' : 'Révéler la vérité ?', 'Révéler'))) return; L.epi = await decryptBlob(D.locked.epiTruth, code); emit('truth', { code: norm(code) }); go('#/epilogue'); };
+  };
+  views.scan = () => { V0.scan(); const t = $('.mut', main); if (t) t.textContent = 'Visez le QR code affiché sur le téléphone de votre coéquipier : Équipe → Relier un téléphone.'; const h = $('h1', main); if (h) h.textContent = 'Scanner une invitation'; };
+  views.code = () => go('#/scan');
   views.settings = () => {
     V0.settings(); const v = $('.vers', main); const d = document.createElement('div'); d.className = 'card'; const cur = DEV.q3 || 'auto';
     d.innerHTML = `<label for="q3">Affichage 3D</label><select id="q3">${[['auto', 'Automatique (conseillé)'], ['low', 'Économie : moins fin, plus fluide'], ['high', 'Fin : toute la netteté de l’écran'], ['off', 'Sans 3D : tout en listes']].map(([k, l]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${l}</option>`).join('')}</select><p class="small mut">Changer ce réglage ne perd rien : la partie est la même.${UI3.error ? ' La 3D n’a pas pu démarrer sur ce téléphone.' : ''}</p>`;
@@ -3458,8 +3468,13 @@
     const at = (e) => { const a = S3.area(); T.x = Math.max(0.02, Math.min(0.98, (e.clientX - a.x) / a.w)); T.y = Math.max(0.02, Math.min(0.98, (e.clientY - a.y) / a.h)); T.used = true; S3.touched = performance.now(); S3.invalidate(); };
     const drag = (k, e) => { if (k !== 'end') at(e); }; if (!S3.focusId) S3.onDrag = drag;
     const beam = () => { const a = S3.area(); const hit = S3.cast(a.x + T.x * a.w, a.y + T.y * a.h)[0]; const d = hit ? hit.distance : 2.4; const dir = S3.ray.ray.direction; w.aim.copy(S3.cam.position).addScaledVector(dir, Math.min(3.4, d)); };
+    // Le regard suit doucement le faisceau, au même rythme sur tous les téléphones : il tourne et glisse un peu de côté, pour que chaque recoin vienne sous la lampe.
+    // Une fois arrivé, il s'arrête, et plus rien n'est redessiné.
+    const K = w.look || { yaw: 30, pitch: 16, side: 0.5 }; let last = 0; const keep = (x, l) => (l ? Math.max(l[0], Math.min(l[1], x)) : x);
     S3.onFrame = () => {
-      if (T.look || S3.focusId || S3.move) return; const r = S3.rig; const dy = v.yaw - (T.x - 0.5) * 2 * 46 - r.yaw, dp = v.pitch + (T.y - 0.5) * -14 - r.pitch; if (Math.abs(dy) + Math.abs(dp) > 0.12) { r.yaw += dy * 0.075; r.pitch += dp * 0.075; S3.limit(); S3.invalidate(); } beam();
+      if (T.look || S3.focusId || S3.move) return; const r = S3.rig, l = S3.lim, n = performance.now(); const u = (T.x - 0.5) * 2; const yaw = keep(v.yaw - u * K.yaw, l.yaw), a = (yaw * Math.PI) / 180;
+      const dy = yaw - r.yaw, dp = keep(v.pitch - (T.y - 0.5) * K.pitch, l.pitch) - r.pitch, dt = new V(l.home.x + Math.cos(a) * u * K.side, l.home.y, l.home.z - Math.sin(a) * u * K.side).sub(r.t);
+      if (Math.abs(dy) + Math.abs(dp) + dt.length() * 40 > 0.12) { const k = S3.still ? 1 : 1 - Math.pow(0.925, Math.max(1, Math.min(6, (n - last) / 16.7))); r.yaw += dy * k; r.pitch += dp * k; r.t.addScaledVector(dt, k); S3.invalidate(); } last = n; beam();
     };
     if (!S3.focusId) { beam(); S3.invalidate(); }
     const check = () => {
@@ -3696,8 +3711,14 @@
     const C = chiefOf(id); if (!C || (C.act || 1) > G.act) return go('#/hub'); const A = G.chiefAns[id] || {}; const n = Object.keys(A).length; const w = phone3({ ids: [C.from], live: '☏ En ligne', tone: 'cold', who: `<span class="pil3"><b>${esc(C.fromName)}</b></span>` }, () => V0.chief(id)); if (!w) return; const seen = UI3.logs = UI3.logs || {}; const k = 'chief-' + id; if (seen[k] !== n) { const q = C.questions[n]; says3(0, q ? q.q : 'Merci.'); } seen[k] = n;
   };
   views.tap = (id) => { const T = tapOf(id); const ids = T ? speakers3(T.lines) : []; phone3({ ids, live: '● Écoute', tone: 'night' }, () => V0.tap(id)); };
+  // Un tri refusé se dit, et les cases déjà cochées le restent.
+  function news0(act) {
+    V0.news(act); const f = $('#nf'); if (!f) return; const k = +act || G.act; const st = G.news[k] || {}; const P = UI3.tri || (UI3.tri = {}); const fb = $('#fb');
+    if (st.tries && !st.ok) { $$('input[name=cl]', f).forEach((i) => { i.checked = (P[k] || []).includes(i.value); }); fb.textContent = 'Le tri n’est pas juste. Vérifiez chaque affirmation pièce en main.'; fb.className = 'feedback bad'; }
+    f.addEventListener('change', () => { P[k] = $$('input[name=cl]:checked', f).map((i) => i.value); fb.textContent = ''; });
+  }
   views.news = (act) => {
-    const N = newsOf(+act || G.act); if (!N) return go('#/hub'); const id = speakers3(N.lines)[0]; const w = phone3({ ids: [id], live: '● Édition spéciale', tone: 'cold', who: `<span class="pil3"><b>${esc(N.channel)}</b></span><span class="pil3">${esc(N.anchor)}</span>` }, () => V0.news(act)); if (!w) return; const t = $('.tv-ticker'); if (t) { t.classList.add('tick3'); $('#call3').appendChild(t); }
+    const N = newsOf(+act || G.act); if (!N) return go('#/hub'); const id = speakers3(N.lines)[0]; const w = phone3({ ids: [id], live: '● Édition spéciale', tone: 'cold', who: `<span class="pil3"><b>${esc(N.channel)}</b></span><span class="pil3">${esc(N.anchor)}</span>` }, () => news0(act)); if (!w) return; const t = $('.tv-ticker'); if (t) { t.classList.add('tick3'); $('#call3').appendChild(t); }
   };
 
   // ---------- Appels passés et reçus : on voit qui parle ----------
