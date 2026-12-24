@@ -8,7 +8,7 @@ export const puzzles = [
     'Blanche Aubertin posait chaque figurine là où se trouvait la personne, en vrai. Comparez la place des figurines et les déclarations. Quelles sont les deux seules personnes qui se trouvent là où elles le disent ?', 'multi', 'aime,fulbert', ['A05', 'A06'],
     'A05 et A06, ligne par ligne : la maire dit « chez moi », sa figurine est au cimetière ; le géomètre dit « au lit », elle marche dans la rue ; Zélie dit « au café », elle est à l’école ; Naïma dit « à la maison », elle est à la ferme ; Ernest dit « couché », il est devant la vitrine. Seuls Fulbert Josse (l’église) et Aimé Chastain (le belvédère) sont à la place qu’ils disent.',
     [['A05', 'Au cimetière'], ['A05', 'Au belvédère'], ['A06', 'Je remontais l’horloge'], ['A06', 'Au belvédère, de 22 h 30']],
-    'Fulbert Josse et Aimé Chastain. Les cinq autres vous mentent. Cela n’en fait pas des coupables : cela en fait des habitants. Vous savez maintenant lire les figurines, et donc le carnet aux numéros.',
+    'Fulbert Josse et Aimé Chastain. Les cinq autres vous mentent. Cela n’en fait pas des coupables : cela en fait des habitants. Vous savez maintenant lire les figurines. Si vous trouvez un carnet plein de numéros, vous saurez le lire aussi.',
     ['Prenez-les une par une : où est la figurine, et que dit la personne ?', 'Geneviève Tournier dit « chez moi ». Sa figurine est au cimetière : barrez-la.', 'Il reste une église, et une montagne.'],
     { choices: SUS }),
   R('geant', 1, 'Église à reconnaître', 'Le géant',

@@ -10,7 +10,7 @@ export default [
       meta: [['Date', 'Samedi 22 janvier 2033, 8 h 30'], ['Rédactrice', 'Adjudante Ninon FAIVRE'], ['Lieu', 'Atelier de Mme AUBERTIN, 4, rue du Puits']],
       paras: [
         'À **23 h 41**, une voix appelle le 17. Elle ne dit pas son nom. À 23 h 52, nous sommes sur place.',
-        'La porte de la rue est fermée, **au verrou, de l’intérieur**. La porte de la cour n’est pas fermée à clé. Nous entrons par là. Il n’y a pas d’autre entrée.',
+        'La porte de la rue est fermée, **au verrou, de l’intérieur**. Nous passons par la cour : le portail de la venelle est resté entrouvert, et la porte n’est pas fermée à clé. Il n’y a pas d’autre entrée.',
         'Blanche AUBERTIN, 79 ans, est au pied de sa maquette. Elle est morte. À côté d’elle, **un escabeau en aluminium, couché**. Tous les soirs, elle montait sur un escabeau pour faire tomber de la fausse neige sur le bourg.',
         'Rien n’est volé. Nous concluons à une chute. À son âge, on ne monte plus sur un escabeau.',
         'La commune démontera la maquette **aujourd’hui, à 17 h**, pour la sécurité du public. La demande du secrétariat de mairie est arrivée à 7 h 50.'
