@@ -15,7 +15,7 @@ body.app3d { background-image: none; overflow-x: hidden; }
 .app3d main { position: relative; z-index: 3; }
 .app3d .topbar { background: rgba(14, 12, 10, .84); }
 .app3d .tabbar { background: rgba(14, 12, 10, .92); grid-template-columns: repeat(6, 1fr); }
-.app3d .brand { font-size: 1.05rem; }
+.app3d .brand { font-size: 1.05rem; flex: 1 1 0; min-width: min-content; } .app3d .actbadge { min-width: 0; overflow: hidden; text-overflow: ellipsis; } @media (max-width: 374px) { .ac3.eq3 { display: none; } }
 .vtext main, .vhero main { min-height: 60vh; }
 .vhero .card, .vhero .choice-grid button, .vhero .opt { background: rgba(21, 19, 17, .86); }
 .links3 { margin: 1.1rem 0 .2rem; }

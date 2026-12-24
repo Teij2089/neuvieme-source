@@ -1,7 +1,7 @@
 // Service worker de l'application 3D : jeu complet hors ligne.
 // La page et le numéro de version sont toujours redemandés au réseau d'abord. Il ne touche qu'à ses propres caches
 // et à ses propres adresses (son dossier et la bibliothèque commune ../lib, ../fonts, ../icons).
-const VERSION = 'ccfe32fb71';
+const VERSION = '8e6f020b59';
 const NAME = 'ns3d-choix';
 const CACHE = NAME + '-' + VERSION;
 const FILES = ["./","app.css","choix.js","fonts/caveat-latin-400-normal.woff2","fonts/caveat-latin-700-normal.woff2","fonts/courier-prime-latin-400-normal.woff2","fonts/courier-prime-latin-700-normal.woff2","fonts/inter-latin-400-normal.woff2","fonts/inter-latin-600-normal.woff2","fonts/inter-latin-700-normal.woff2","fonts/libre-baskerville-latin-400-italic.woff2","fonts/libre-baskerville-latin-400-normal.woff2","fonts/libre-baskerville-latin-700-normal.woff2","fonts/oswald-latin-400-normal.woff2","fonts/oswald-latin-600-normal.woff2","fonts/special-elite-latin-400-normal.woff2","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","index.html","lib/stage.js","lib/tex/cork.webp","lib/tex/fabric.webp","lib/tex/leather.webp","lib/tex/metal.webp","lib/tex/paper.webp","lib/tex/planks.webp","lib/tex/plaster.webp","lib/tex/snow.webp","lib/tex/stone.webp","lib/tex/tiles.webp","lib/tex/wood.webp","lib/vendor.js","manifest.webmanifest"];

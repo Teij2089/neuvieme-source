@@ -28,6 +28,8 @@ export async function build(out = OUT3) {
   const common = short(stage, vendor, css, ...readAll([...tex, ...icons, ...fonts, ...ENGINE_FILES, ...LAYER_FILES, S('app/index.html'), S('app/sw.js'), ...ls(S('app/choice')), S('build/serialize.mjs'), S('build/engine.mjs')]), JSON.stringify([APP, access]), JSON.stringify(EPISODES3.map(({ dir, ...e }) => e)));
   const parts = []; for (const ep of EPISODES3) { const dec = fs.existsSync(path.join(ep.dir, 'decor/index.js')) ? await bundle(path.join(ep.dir, 'decor/index.js'), [threeGlobal]) : ''; const il = path.join(ep.dir, 'illus.mjs'); parts.push({ ep, dec, C: loadCase3(ep), illus: fs.existsSync(il) ? (await import(pathToFileURL(il).href)).default : {}, sig: short(dec, text(path.join(ep.dir, 'case.json')), ...readAll([...ls(path.join(ep.dir, 'images')), ...(fs.existsSync(il) ? [il] : [])])) }); }
   const version = short(common, ...parts.map((p) => p.sig));
+  // Chaque adresse porte la version, polices comprises : le service worker du jeu d'origine, qui voit passer la première visite, ne garde alors rien d'ici.
+  const cssV = css.replaceAll('.woff2', '.woff2?v=' + version);
 
   rmrf(out); for (const d of ['', 'lib/tex', 'fonts', 'icons']) mkdirp(path.join(out, d));
   const put = (rel, body) => { mkdirp(path.dirname(path.join(out, rel))); fs.writeFileSync(path.join(out, rel), body); };
@@ -40,11 +42,11 @@ export async function build(out = OUT3) {
   const js = engineJs(); const net = netJs(); const size = {};
   for (const { ep, dec, C, illus } of parts) {
     const data = serializer(C, ep, illus)({ release: APP.release, version, access, episodes: list(ep.num) }); const d = ep.slug + '/'; const ui = C.ui || {}; const brand = ui.brand || [ep.title, ''];
-    put(d + 'data.js', `window.NS_DATA=${JSON.stringify(data)};\n`); put(d + 'app.js', js); put(d + 'net.js', net); put(d + 'decor.js', dec); put(d + 'app.css', css);
+    put(d + 'data.js', `window.NS_DATA=${JSON.stringify(data)};\n`); put(d + 'app.js', js); put(d + 'net.js', net); put(d + 'decor.js', dec); put(d + 'app.css', cssV);
     put(d + 'index.html', fill(text(S('app/index.html')), { VERSION: version, TITLE: esc(`${C.meta.title} — ${APP.name}`), DESC: esc(ui.description || `${C.meta.title} — enquête policière coopérative en 3D, de 1 à 4 joueurs, chacun sur son téléphone.`), BRAND1: esc(brand[0]), BRAND2: esc(brand[1]) }));
     put(d + 'manifest.webmanifest', manifest(`${C.meta.title} — ${APP.name}`, C.meta.title, '../icons/')); put(d + 'version.json', JSON.stringify({ version, release: APP.release })); sw(d, 'ns3d-' + ep.slug, ['../lib/', '../fonts/', '../icons/'], []); size[ep.slug] = Math.round(fs.statSync(path.join(out, d, 'data.js')).size / 1024);
   }
-  put('app.css', css.replaceAll('../fonts/', 'fonts/') + '\n' + text(S('app/choice/choix.css'))); put('choix.js', text(S('app/choice/choix.js')));
+  put('app.css', cssV.replaceAll('../fonts/', 'fonts/') + '\n' + text(S('app/choice/choix.css'))); put('choix.js', text(S('app/choice/choix.js')));
   put('index.html', fill(text(S('app/choice/index.html')), { VERSION: version, TITLE: esc(`${APP.name} — ${APP.subtitle}`), DESC: esc(APP.description || APP.subtitle), BRAND1: esc(APP.brand[0]), BRAND2: esc(APP.brand[1]), LIST: JSON.stringify({ version, release: APP.release, access, episodes: EPISODES3.map((e) => ({ num: e.num, title: e.title, subtitle: e.subtitle, storage: e.storage, cover: e.cover, players: e.players, duration: e.duration, age: e.age, pitch: e.pitch, href: './' + e.slug + '/' })) }).replace(/</g, '\\u003c') }));
   put('manifest.webmanifest', manifest(`${APP.name} — ${APP.subtitle}`, APP.name, 'icons/')); put('version.json', JSON.stringify({ version, release: APP.release })); sw('', 'ns3d-choix', [], EPISODES3.map((e) => e.slug + '/'));
   return { version, size };

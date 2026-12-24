@@ -15,10 +15,16 @@ const RULES = [
   ["const ACC_MIG = 'ns-access-mig2';", "const ACC_MIG = 'ns3d-access-mig2';"],
   ["const MEMK = 'ns-memory-v1';", "const MEMK = 'ns3d-memory-v1';"],
   ["const key = 'ns-upd-' + v.version;", "const key = 'ns3d-upd-' + v.version;"],
+  // Barre du haut : les symboles des rôles suffisent, leurs noms élargiraient la page sur un téléphone.
+  ["`Acte ${ROMAN[G.act]} · ${esc(pl ? profLabel(pl.profile) : '—')}${conn ? ` · <span class=\"live\" title=\"Appareils reliés\">● ${conn}</span>` : ''}<span id=\"chronoTop\">${chronoTop()}</span>`", 'top3(pl, conn)'],
   // Pas de kit imprimé ici.
   ["'Tape le code d’accès imprimé dans ton kit.'", "'Tape le code d’accès.'"],
   // « ?v= » : le service worker du jeu d'origine, s'il contrôle encore la page, laisse passer ces adresses vers le réseau.
   ["fetch('version.json?t=' + Date.now()", "fetch('version.json?v=' + Date.now()"],
+  // Invitations : propres à l'application 3D (NS3., et non NS1.) et à une enquête (e). Le jeu d'origine n'ouvre donc jamais une partie 3D, ni l'inverse.
+  ["if (s.includes('NS1.')) { go('#/join/' + s.slice(s.indexOf('NS1.'))); return true; }", "classic3(s); if (s.includes('NS3.')) { go('#/join/' + s.slice(s.indexOf('NS3.'))); return true; }"],
+  ["if (!txt.includes('NS1.')) throw new Error('Ce QR code n’est pas une invitation.'); go('#/join/' + txt.slice(txt.indexOf('NS1.')));", "classic3(txt); if (!txt.includes('NS3.')) throw new Error('Ce QR code n’est pas une invitation.'); go('#/join/' + txt.slice(txt.indexOf('NS3.')));"],
+  ["NSNet.invite(GAME.gid, inviteId, { n: DEV.name })", "NSNet.invite(GAME.gid, inviteId, { n: DEV.name, e: EPN })"],
   // Écrans ajoutés par la couche 3D : un appel, un message ou un scellé, face à face.
   ["      default: return views.home();", "      case 'call': case 'msg': case 'item': return views[v](arg);\n      default: return views.home();"]
 ];
@@ -36,5 +42,8 @@ export function engineJs() {
   if (/['"]ns-(access|memory|upd)/.test(js.replace(/\/\/.*$/gm, '').replace(/CLASSIC_[A-Z]+ = 'ns-[a-z0-9-]+'/g, ''))) throw new Error('Moteur 3D : une clé de stockage du jeu d’origine est encore utilisée.');
   return js;
 }
-export const netJs = () => fs.readFileSync(base('net.js'), 'utf8');
+export function netJs() {
+  const js = fs.readFileSync(base('net.js'), 'utf8'); for (const k of ["'NS1.'", "'NA1.'"]) if (js.split(k).length !== 3) throw new Error(`Moteur 3D : ${k} attendu 2 fois dans src/app/net.js.`);
+  return js.replaceAll("'NS1.'", "'NS3.'").replaceAll("'NA1.'", "'NA3.'");
+}
 export const baseCss = () => ['fonts.css'].map((f) => fs.readFileSync(base(f), 'utf8')).join('\n') + '\n' + fs.readFileSync(path.join(ROOT, 'src/render/docs.css'), 'utf8') + '\n' + fs.readFileSync(base('app.css'), 'utf8');

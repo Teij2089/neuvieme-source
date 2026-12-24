@@ -59,9 +59,10 @@
   window.NS3D_CHOIX = { unlocked, check, get cur() { return cur; }, pick };
 
   // Mises à jour et jeu hors ligne : comme les épisodes. Une version neuve se charge si personne n'est en train d'écrire.
-  async function fresh() { if (location.protocol === 'file:') return; try { const r = await fetch('version.json?v=' + Date.now(), { cache: 'no-store' }); const v = await r.json(); if (!v.version || v.offline || v.version === D.version || sessionStorage.getItem('ns3d-upd-' + v.version)) return; if (document.activeElement && document.activeElement.tagName === 'INPUT') return; sessionStorage.setItem('ns3d-upd-' + v.version, '1'); const g = await navigator.serviceWorker?.getRegistration(); if (g) await g.update(); location.reload(); } catch { /* hors ligne */ } }
+  const typing = () => !!(document.activeElement && document.activeElement.tagName === 'INPUT') || !!($('#acc') && $('#acc').value);
+  async function fresh() { if (location.protocol === 'file:') return; try { const r = await fetch('version.json?v=' + Date.now(), { cache: 'no-store' }); const v = await r.json(); if (!v.version || v.offline || v.version === D.version || sessionStorage.getItem('ns3d-upd-' + v.version)) return; if (typing()) return; sessionStorage.setItem('ns3d-upd-' + v.version, '1'); const g = await navigator.serviceWorker?.getRegistration(); if (g) await g.update(); location.reload(); } catch { /* hors ligne */ } }
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
-  setTimeout(fresh, 1500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { fresh(); render(); } }); addEventListener('pageshow', (e) => { if (e.persisted) render(); });
+  setTimeout(fresh, 1500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { fresh(); if (!typing()) render(); } }); addEventListener('pageshow', (e) => { if (e.persisted) render(); });
   // Le service worker du jeu d'origine range parfois sous son adresse la dernière page ouverte : si c'est celle-ci, on lui rend la sienne.
   async function repair() {
     if (!window.caches || !/\/3d\//.test(location.pathname)) return;

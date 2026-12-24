@@ -1,16 +1,16 @@
-@font-face{font-family:'Inter';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:'Inter';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}
-@font-face{font-family:'Inter';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/inter-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:'Special Elite';font-weight:400;font-display:swap;src:url(fonts/special-elite-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:'Caveat';font-weight:400;font-display:swap;src:url(fonts/caveat-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:'Caveat';font-weight:700;font-display:swap;src:url(fonts/caveat-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:'Libre Baskerville';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/libre-baskerville-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:'Libre Baskerville';font-weight:400;font-style:italic;font-display:swap;src:url(fonts/libre-baskerville-latin-400-italic.woff2) format('woff2')}
-@font-face{font-family:'Libre Baskerville';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/libre-baskerville-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:'Courier Prime';font-weight:400;font-display:swap;src:url(fonts/courier-prime-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:'Courier Prime';font-weight:700;font-display:swap;src:url(fonts/courier-prime-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:'Oswald';font-weight:400;font-display:swap;src:url(fonts/oswald-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:'Oswald';font-weight:600;font-display:swap;src:url(fonts/oswald-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2?v=8e6f020b59) format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2?v=8e6f020b59) format('woff2')}
+@font-face{font-family:'Inter';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/inter-latin-700-normal.woff2?v=8e6f020b59) format('woff2')}
+@font-face{font-family:'Special Elite';font-weight:400;font-display:swap;src:url(fonts/special-elite-latin-400-normal.woff2?v=8e6f020b59) format('woff2')}
+@font-face{font-family:'Caveat';font-weight:400;font-display:swap;src:url(fonts/caveat-latin-400-normal.woff2?v=8e6f020b59) format('woff2')}
+@font-face{font-family:'Caveat';font-weight:700;font-display:swap;src:url(fonts/caveat-latin-700-normal.woff2?v=8e6f020b59) format('woff2')}
+@font-face{font-family:'Libre Baskerville';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/libre-baskerville-latin-400-normal.woff2?v=8e6f020b59) format('woff2')}
+@font-face{font-family:'Libre Baskerville';font-weight:400;font-style:italic;font-display:swap;src:url(fonts/libre-baskerville-latin-400-italic.woff2?v=8e6f020b59) format('woff2')}
+@font-face{font-family:'Libre Baskerville';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/libre-baskerville-latin-700-normal.woff2?v=8e6f020b59) format('woff2')}
+@font-face{font-family:'Courier Prime';font-weight:400;font-display:swap;src:url(fonts/courier-prime-latin-400-normal.woff2?v=8e6f020b59) format('woff2')}
+@font-face{font-family:'Courier Prime';font-weight:700;font-display:swap;src:url(fonts/courier-prime-latin-700-normal.woff2?v=8e6f020b59) format('woff2')}
+@font-face{font-family:'Oswald';font-weight:400;font-display:swap;src:url(fonts/oswald-latin-400-normal.woff2?v=8e6f020b59) format('woff2')}
+@font-face{font-family:'Oswald';font-weight:600;font-display:swap;src:url(fonts/oswald-latin-600-normal.woff2?v=8e6f020b59) format('woff2')}
 
 /* Styles des pièces : communs à l'application (écran) et au dossier imprimé (A4). Lisibles en noir et blanc. */
 .piece { color: #141414; font-family: 'Inter', system-ui, sans-serif; }
@@ -686,7 +686,7 @@ body.app3d { background-image: none; overflow-x: hidden; }
 .app3d main { position: relative; z-index: 3; }
 .app3d .topbar { background: rgba(14, 12, 10, .84); }
 .app3d .tabbar { background: rgba(14, 12, 10, .92); grid-template-columns: repeat(6, 1fr); }
-.app3d .brand { font-size: 1.05rem; }
+.app3d .brand { font-size: 1.05rem; flex: 1 1 0; min-width: min-content; } .app3d .actbadge { min-width: 0; overflow: hidden; text-overflow: ellipsis; } @media (max-width: 374px) { .ac3.eq3 { display: none; } }
 .vtext main, .vhero main { min-height: 60vh; }
 .vhero .card, .vhero .choice-grid button, .vhero .opt { background: rgba(21, 19, 17, .86); }
 .links3 { margin: 1.1rem 0 .2rem; }

@@ -90,7 +90,7 @@ export async function solve(p, id, answer = ans(id)) {
 export const solved = async (p, id, answer) => { await solve(p, id, answer); await p.waitForFunction((z) => !!window.NS_APP.G.solved[z], id); };
 export async function link(host, guest, base, name, profile) {
   await go(host, '#/team'); await tapEl(host, '#inv'); await host.waitForSelector('.qrbox svg', { state: 'attached' }); await host.evaluate(() => document.querySelector('#cpy').click()); await host.waitForTimeout(150);
-  const invite = await host.evaluate(() => navigator.clipboard.readText()); assert.match(invite, /\/3d\/[a-z0-9-]+\/#\/join\/NS1\./, 'l’invitation mène à cette enquête en 3D');
+  const invite = await host.evaluate(() => navigator.clipboard.readText()); assert.match(invite, /\/3d\/[a-z0-9-]+\/#\/join\/NS3\./, 'l’invitation mène à cette enquête en 3D');
   await guest.goto(base + invite.slice(invite.indexOf('#/'))); await guest.fill('#nm', name); await guest.click('#jf button'); await guest.waitForSelector('#ansTxt', { state: 'attached' });
   const answer = await guest.$eval('#ansTxt', (t) => t.value); await host.evaluate((a) => { document.querySelector('#ans-txt').value = a; }, answer); await tapEl(host, '#ans [data-use]'); await host.waitForSelector('text=Téléphone relié'); await host.click('#ok');
   if (profile === false) return; await guest.waitForSelector('#pf'); if (profile) await guest.check(`input[name=pf][value="${profile}"]`); await guest.click('#pf button');
@@ -140,7 +140,7 @@ export async function look(p, id, o = {}) {
 export const sheet = async (p, on = true) => { await p.evaluate((v) => { const s = document.querySelector('#sheet3'); if (s && s.classList.contains('open') !== v) document.querySelector('#grip3').click(); }, on); await p.waitForTimeout(30); };
 // Aucun texte cassé, rien qui déborde de l'écran.
 export async function clean(p, where) {
-  const r = await p.evaluate(() => ({ t: document.querySelector('#main').textContent, wide: document.documentElement.scrollWidth - innerWidth })); assert.doesNotMatch(r.t, /undefined|\[object|NaN|\{\{|\*\*/, where); assert.ok(r.t.trim().length > 20, where + ' : page vide'); assert.ok(r.wide <= 1, where + ' : déborde de l’écran (' + r.wide + ' px)');
+  const r = await p.evaluate(() => ({ t: document.querySelector('#main').textContent, wide: Math.max(document.documentElement.scrollWidth, document.querySelector('.topbar').scrollWidth) - document.documentElement.clientWidth })); assert.doesNotMatch(r.t, /undefined|\[object|NaN|\{\{|\*\*/, where); assert.ok(r.t.trim().length > 20, where + ' : page vide'); assert.ok(r.wide <= 1, where + ' : déborde de l’écran (' + r.wide + ' px)');
 }
 export const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 export const walkDir = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? walkDir(path.join(d, f.name)) : [path.join(d, f.name)])).sort();

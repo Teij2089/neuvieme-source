@@ -27,6 +27,12 @@
   // Neige, feu, lampe qui se balance : une minute après le dernier toucher, tout se fige, pour la batterie.
   document.addEventListener('pointerdown', () => { if (S3) S3.woke = performance.now(); }, { capture: true, passive: true });
 
+  // Barre du haut : acte, rôles en symboles (leur nom est sur le badge du bureau et dans l'équipe), téléphones reliés, heure.
+  function top3(pl, conn) {
+    const n = teamSize(), r = pl && n > 1 && ROLES.length ? rolesOf(pl.profile).map(roleDef).filter(Boolean) : []; const nom = esc(r.map((x) => x.name).join(' et '));
+    return `<span class="ac3${n > 1 ? ' eq3' : ''}">Acte </span>${ROMAN[G.act]}${n > 1 ? '' : ' ·'} ${!pl ? '—' : n <= 1 ? 'Solo' : r.length ? `<span role="img" aria-label="${nom}" title="${nom}">${r.map((x) => esc(x.icon)).join('')}</span>` : esc(profIcon(pl.profile))}${conn ? ` <span class="live" title="Appareils reliés">●${conn}</span>` : ''}<span id="chronoTop">${chronoTop()}</span>`;
+  }
+
   // ---------- Écrans ----------
   function mode3(m) { const b = document.body.classList; ['v3', 'vphone', 'vhero', 'vtext'].forEach((c) => b.toggle(c, c === m)); UI3.mode = m; if (UI3.ok && m === 'vtext') { S3.sleep(); S3.onPick = S3.onDrag = S3.onWheel = null; } measure3(); }
   function measure3() {

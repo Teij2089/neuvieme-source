@@ -131,12 +131,12 @@
       const { pc, dc } = makePc();
       await pc.setLocalDescription(await pc.createOffer());
       await gathered(pc);
-      const code = 'NS1.' + await pack({ g: gid, i: inviteId, m: meta, d: shrink(pc.localDescription.sdp) });
+      const code = 'NS3.' + await pack({ g: gid, i: inviteId, m: meta, d: shrink(pc.localDescription.sdp) });
       return { pc, dc, code };
     },
     async readInvite(code) {
       code = String(code).trim();
-      const k = code.indexOf('NS1.'); if (k < 0) throw new Error('Ce code n’est pas une invitation.');
+      const k = code.indexOf('NS3.'); if (k < 0) throw new Error('Ce code n’est pas une invitation.');
       return unpack(code.slice(k + 4).split(/[\s&#?]/)[0]);
     },
     // Invité : accepte l'invitation, renvoie { pc, dc, code } (code = réponse à montrer à l'hôte).
@@ -145,12 +145,12 @@
       await pc.setRemoteDescription(expand(inv.d, 'offer'));
       await pc.setLocalDescription(await pc.createAnswer());
       await gathered(pc);
-      const code = 'NA1.' + await pack({ i: inv.i, m: me, d: shrink(pc.localDescription.sdp) });
+      const code = 'NA3.' + await pack({ i: inv.i, m: me, d: shrink(pc.localDescription.sdp) });
       return { pc, dc, code };
     },
     async readAnswer(code) {
       code = String(code).trim();
-      const k = code.indexOf('NA1.'); if (k < 0) throw new Error('Ce code n’est pas une réponse d’enquêteur.');
+      const k = code.indexOf('NA3.'); if (k < 0) throw new Error('Ce code n’est pas une réponse d’enquêteur.');
       return unpack(code.slice(k + 4).split(/\s/)[0]);
     },
     async complete(pc, ans) { await pc.setRemoteDescription(expand(ans.d, 'answer')); }

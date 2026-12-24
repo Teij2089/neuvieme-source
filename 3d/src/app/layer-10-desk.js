@@ -5,7 +5,7 @@
     const a = L.acts[G.act] || { puzzles: [] }; const pl = me(); const t = now3(); const read = {};
     for (const n of [1, 2, 3]) if (n <= G.act) { const mine = D.index.filter((i) => i.act === n && canRead(i.id)); read[n] = `${mine.filter((i) => G.seen.has(i.id)).length}/${mine.length} lues`; }
     const N = newsOf(G.act); const rs = ROLES.length ? myRoles().map(roleDef).filter(Boolean) : []; const pos = { ...G.board.pos }; D.suspects.forEach((s, i) => { if (!pos[s.id] && !G.board.removed.has(s.id)) pos[s.id] = [40 + (i % 4) * 190, 40 + Math.floor(i / 4) * 150]; });
-    return { dusk: Math.min(1, Math.max(0.12, (t - 720) / 330)), clock: [Math.floor(t / 60) % 24, Math.floor(t % 60)], act: G.act, read, phoneClock: hhmm3(t), unread: unreadPhone(), phoneText: XD.phone && XD.phone.title, solved: a.puzzles.filter((z) => G.solved[z.id]).length, puzzles: a.puzzles.length, gate: !!gate3(), accuse: G.act === 3, items: Object.keys(G.items).length, tv: !!N, tvTitle: N ? strip(N.title) : '', name: DEV.name, badge: pl ? profIcon(pl.profile) : '', role: rs.map((r) => r.icon).join(' '), board: { pos, links: G.board.links, n: UI3.loaded || 0 } };
+    return { dusk: Math.min(1, Math.max(0.12, (t - 720) / 330)), clock: [Math.floor(t / 60) % 24, Math.floor(t % 60)], act: G.act, read, phoneClock: hhmm3(t), unread: unreadPhone(), phoneText: XD.phone && XD.phone.title, solved: a.puzzles.filter((z) => G.solved[z.id]).length, puzzles: a.puzzles.length, gate: !!gate3(), accuse: G.act === 3, items: Object.keys(G.items).length, team: teamSize() > 1, live: Net.connectedCount(), tv: !!N, tvTitle: N ? strip(N.title) : '', name: DEV.name, badge: pl ? profIcon(pl.profile) : '', role: rs.map((r) => r.icon).join(' '), board: { pos, links: G.board.links, n: UI3.loaded || 0 } };
   }
   function deskWorld3(o = {}) {
     if (!UI3.ok) return null; const pl = me(); const prof = pl ? pl.profile : 'solo'; const key = 'desk:' + prof + ':' + (GAME.gid || '');
@@ -15,14 +15,14 @@
   const chip3 = (t, n, hot) => `<span class="chip3${hot ? ' hot' : ''}">${t}${n != null && n !== '' ? `<b>${n}</b>` : ''}</span>`;
   // Où mène chaque objet du bureau
   function deskItems3() {
-    const s = deskState3(); const g = gate3(); const st = G.act; const newItems = Object.keys(G.items).filter((i) => labFor(i) && !G.lab[i]).length; const N = newsOf(st); const tools = plusHub().match(/<li/g); const reqs = myRequests().length;
+    const s = deskState3(); const g = gate3(); const st = G.act; const newItems = Object.keys(G.items).filter((i) => labFor(i) && !G.lab[i]).length; const N = newsOf(st); const tools = plusHub().match(/<li/g); const reqs = myRequests().length + Math.max(0, G.chat.filter((m) => m.a !== DEV.id).length - LOC.chatRead);
     return [
       ['clock', 'Horloge', chip3(hhmm3(now3())), () => toSheet3()], ['board', 'Tableau d’enquête', chip3('Tableau', Object.keys(G.board.links).length || null), '#/board'], ['suspects', 'Les suspects', chip3('Suspects', D.suspects.length), '#/suspects'],
       ['pieces', 'Vos pièces', chip3('Dossier', s.read[st] ? s.read[st].replace(' lues', '') : ''), '#/pieces'], ['phone', 'Téléphone de service', chip3('Téléphone', s.unread || null, s.unread), '#/phone'], ['puzzles', 'Énigmes', chip3('Énigmes', `${s.solved}/${s.puzzles}`), '#/puzzles'],
       ...(g ? [['gate', 'Enveloppe scellée : ' + strip(g.title), chip3('🔒 Acte ' + ROMAN[st + 1]), '#/z/' + g.id]] : st === 3 ? [['gate', 'Accusation finale', chip3('⚖ Accuser'), '#/accuse']] : []),
       ...(X('items').length ? [['items', 'Scellés et labo', chip3('Scellés', Object.keys(G.items).length || null, newItems), '#/items']] : []), ...(XD.map ? [['map', strip(XD.map.title || 'Carte'), chip3(UI.mapChip || 'Carte'), '#/map']] : []),
       ...(N ? [['news', strip(N.title), chip3('Télé', (G.news[st] || {}).ok ? '✓' : '!', !(G.news[st] || {}).ok), '#/news/' + st]] : []), ['tools', 'Tiroir à outils', chip3('Outils', tools ? tools.length : null), () => toSheet3('#tools3')],
-      ...(ROLES.length ? [['role', 'Votre badge et votre information secrète', chip3((s.role || '★') + ' Mon rôle'), '#/role']] : []), ...(reqs ? [['team', 'Demandes de l’équipe', chip3('Équipe', reqs, true), '#/team']] : [])
+      ...(ROLES.length ? [['role', 'Votre badge et votre information secrète', chip3((s.role || '★') + ' Mon rôle'), '#/role']] : []), ...(teamSize() > 1 ? [['team', 'Talkie-walkie : l’équipe', chip3('Équipe', reqs || null, reqs), '#/team']] : [])
     ];
   }
   function deskGo3(id) {
@@ -82,6 +82,13 @@
   };
   views.scan = () => { V0.scan(); const t = $('.mut', main); if (t) t.textContent = 'Visez le QR code affiché sur le téléphone de votre coéquipier : Équipe → Relier un téléphone.'; const h = $('h1', main); if (h) h.textContent = 'Scanner une invitation'; };
   views.code = () => go('#/scan');
+  // Une invitation d'un autre jeu ne s'ouvre pas ici : on dit où aller. Celle d'une autre enquête en 3D y mène directement.
+  function classic3(t) { if (String(t).includes('NS1.')) throw new Error('Cette invitation vient du jeu à dossier imprimé. Scannez-la avec l’appareil photo du téléphone : elle ouvrira la bonne enquête.'); }
+  views.join = async (code) => {
+    let e = null; try { e = code && ((await NSNet.readInvite(decodeURIComponent(code))).m || {}).e; } catch { /* illisible : l'écran d'origine le dit */ }
+    const o = e && e !== EPN && (D.episodes || []).find((x) => x.num === e); if (!o) return V0.join(code);
+    setView(`<h1>Une autre enquête</h1><p>Cette invitation mène à <b>${esc(o.title)}</b>.</p><a class="btn primary block" id="autre3" href="${esc(o.href)}#/join/${esc(code)}">Ouvrir cette enquête</a><p class="small"><a href="#/">Rester dans celle-ci</a></p>`, 'Rejoindre');
+  };
   views.settings = () => {
     V0.settings(); const v = $('.vers', main); const d = document.createElement('div'); d.className = 'card'; const cur = DEV.q3 || 'auto';
     d.innerHTML = `<label for="q3">Affichage 3D</label><select id="q3">${[['auto', 'Automatique (conseillé)'], ['low', 'Économie : moins fin, plus fluide'], ['high', 'Fin : toute la netteté de l’écran'], ['off', 'Sans 3D : tout en listes']].map(([k, l]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${l}</option>`).join('')}</select><p class="small mut">Changer ce réglage ne perd rien : la partie est la même.${UI3.error ? ' La 3D n’a pas pu démarrer sur ce téléphone.' : ''}</p>`;
