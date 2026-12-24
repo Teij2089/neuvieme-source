@@ -12854,6 +12854,11 @@
     "dark": true,
     "props": {
      "couvercle": "Maison de repos",
+     "enveloppe": [
+      "Pour dimanche, 11 h.",
+      "Merci de ne pas",
+      "lire avant."
+     ],
      "pendu": "Fulbert",
      "fils": [
       "école",

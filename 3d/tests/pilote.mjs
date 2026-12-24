@@ -134,7 +134,7 @@ export async function acte2(p) {
   await solved(p, 'plancher'); await interview(p, 2); await solved(p, 'acte3'); await wait(p, () => location.hash === '#/signal'); await signal([p]); assert.equal((await state(p)).act, 3);
 }
 // La lampe, tenue du doigt : on la promène jusqu'à chaque point.
-async function torch(p, id) {
+export async function torch(p, id) {
   const s = X.scenes.find((x) => x.id === id); await go(p, '#/scene/' + id); const f = await finger(p); assert.equal(Object.keys(await spots(p)).length, 0, 'rien ne se montre dans le noir');
   for (const h of s.hot) {
     if ((await flagsOf(p, id)).includes(h.id)) continue; let down = false;

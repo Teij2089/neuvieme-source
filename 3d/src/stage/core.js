@@ -105,12 +105,14 @@ export class Stage {
     const el = this.canvas; const P = new Map(); let moved = 0, t0 = 0, pinch = 0, mid = null; el.style.touchAction = 'none';
     const turn = (dx, dy) => { const r = this.rig; const k = 0.26 * clamp(r.dist / (this.lim.dist[1] || 1), 0.35, 1); const T = now(), n = clamp((T - (this.touched || 0)) / 16.7, 0.7, 8); r.yaw -= dx * k; r.pitch += dy * k * 0.8; r.vy = (-dx * k) / n; r.vp = (dy * k * 0.8) / n; this.limit(); this.touched = T; this.invalidate(); };
     this.turn = turn; const two = () => { const [a, b] = [...P.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; moved = 99; };
-    el.addEventListener('pointerdown', (e) => { if (this.asleep || (this.lim.lock && !this.onDrag)) { P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; t0 = now(); return; } try { el.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } P.set(e.pointerId, [e.clientX, e.clientY]); this.held = true; this.move = null; this.rig.vy = this.rig.vp = 0; if (P.size === 1) { moved = 0; t0 = now(); if (this.onDrag) this.onDrag('start', e); } if (P.size === 2) two(); });
-    // Un doigt posé sur un point, puis déplacé, fait tourner la scène comme partout ailleurs.
+    el.addEventListener('pointerdown', (e) => { this.dragged = 0; if (this.asleep || (this.lim.lock && !this.onDrag)) { P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; t0 = now(); return; } try { el.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } P.set(e.pointerId, [e.clientX, e.clientY]); this.held = true; this.move = null; this.rig.vy = this.rig.vp = 0; if (P.size === 1) { moved = 0; t0 = now(); if (this.onDrag) this.onDrag('start', e); } if (P.size === 2) two(); });
+    // Un doigt posé sur un point, puis déplacé, fait tourner la scène comme partout ailleurs. Lampe à la main, il suffit de le garder là.
     const L = this.layer, H = new Map(); if (L) {
-      L.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('.hs')) H.set(e.pointerId, [e.clientX, e.clientY]); });
-      L.addEventListener('pointermove', (e) => { const h = H.get(e.pointerId); if (!h || this.asleep || Math.hypot(e.clientX - h[0], e.clientY - h[1]) < 9) return; H.delete(e.pointerId); if (this.lim.lock && !this.onDrag) return; try { el.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } P.set(e.pointerId, [h[0], h[1]]); this.held = true; this.move = null; this.rig.vy = this.rig.vp = 0; moved = 99; if (P.size === 1 && this.onDrag) this.onDrag('start', e); if (P.size === 2) two(); });
-      for (const t of ['pointerup', 'pointercancel']) L.addEventListener(t, (e) => H.delete(e.pointerId));
+      const drop = (id) => { const h = H.get(id); if (h) clearTimeout(h.t); H.delete(id); return h; };
+      const take = (id, h, e) => { if (!drop(id) || this.asleep || (this.lim.lock && !this.onDrag)) return; try { el.setPointerCapture(id); } catch { /* pointeur déjà relâché */ } P.set(id, [h.clientX, h.clientY]); this.held = true; this.move = null; this.rig.vy = this.rig.vp = 0; moved = 99; if (P.size === 1 && this.onDrag) this.onDrag('start', e); if (P.size === 2) two(); };
+      L.addEventListener('pointerdown', (e) => { this.dragged = 0; if (!e.target.closest || !e.target.closest('.hs')) return; const id = e.pointerId, h = { clientX: e.clientX, clientY: e.clientY }; H.set(id, h); if (this.onDrag) h.t = setTimeout(() => take(id, h, h), 240); });
+      L.addEventListener('pointermove', (e) => { const h = H.get(e.pointerId); if (h && Math.hypot(e.clientX - h.clientX, e.clientY - h.clientY) >= 9) take(e.pointerId, h, e); });
+      for (const t of ['pointerup', 'pointercancel']) L.addEventListener(t, (e) => drop(e.pointerId));
     }
     el.addEventListener('pointermove', (e) => {
       const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; moved += Math.abs(dx) + Math.abs(dy); if (this.asleep) return;
@@ -119,7 +121,7 @@ export class Stage {
       else if (P.size === 2) { const [a, b] = [...P.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (pinch) this.zoomAt(pinch / Math.max(8, d), m[0], m[1]); pinch = d; if (mid) this.pan(m[0] - mid[0], m[1] - mid[1]); mid = m; }
     });
     // L'élan ne sert qu'au doigt qui s'envole : un doigt qui s'arrête arrête la scène.
-    const up = (e) => { const had = P.delete(e.pointerId); if (!had) return; if (P.size < 2) { pinch = 0; mid = null; } this.held = P.size > 0; if (!this.held && now() - (this.touched || 0) > 70) this.rig.vy = this.rig.vp = 0; if (this.onDrag) this.onDrag('end', e); if (e.type === 'pointerup' && moved < 9 && now() - t0 < 500 && !this.asleep) this.tap(e.clientX, e.clientY); };
+    const up = (e) => { const had = P.delete(e.pointerId); if (!had) return; if (moved >= 9) this.dragged = now(); if (P.size < 2) { pinch = 0; mid = null; } this.held = P.size > 0; if (!this.held && now() - (this.touched || 0) > 70) this.rig.vy = this.rig.vp = 0; if (this.onDrag) this.onDrag('end', e); if (e.type === 'pointerup' && moved < 9 && now() - t0 < 500 && !this.asleep) this.tap(e.clientX, e.clientY); };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', (e) => { if (this.asleep) return; if (this.onWheel) { e.preventDefault(); this.onWheel(e.deltaY); return; } if (this.lim.lock) return; e.preventDefault(); this.move = null; this.zoomAt(Math.exp(clamp(e.deltaY, -120, 120) * 0.0016), e.clientX, e.clientY); }, { passive: false });
     el.addEventListener('dblclick', () => { if (!this.asleep && !this.lim.lock && !this.onDrag && this.cur && !this.back) this.view(this.cur, 500); });
@@ -154,7 +156,7 @@ export class Stage {
   setHot(list, cb) { this.hs = list.map((h) => ({ ...h, v: new V(...h.p), nn: h.n ? new V(...h.n).normalize() : null, on: false, occ: false })); this.onHot = cb || null; this.drawHot(); this.occlude = 0; this.invalidate(); }
   drawHot() {
     if (!this.layer) return; this.layer.innerHTML = this.hs.map((h, i) => `<button type="button" class="hs ${h.cls || ''}" data-h="${i}" data-id="${h.id}" style="visibility:hidden" aria-label="${String(h.title || h.label || h.id).replace(/"/g, '&quot;')}">${h.html || '<i></i>'}</button>`).join('');
-    this.layer.querySelectorAll('.hs').forEach((b) => { const h = this.hs[+b.dataset.h]; h.el = b; b.onclick = (e) => { e.stopPropagation(); const t = !h.html && (e.clientX || e.clientY) ? this.closest(e.clientX, e.clientY, (x) => !x.html) : null; if (this.onHot) this.onHot((t || h).id); }; });
+    this.layer.querySelectorAll('.hs').forEach((b) => { const h = this.hs[+b.dataset.h]; h.el = b; b.onclick = (e) => { e.stopPropagation(); if (e.detail && this.dragged && now() - this.dragged < 400) return; const t = !h.html && (e.clientX || e.clientY) ? this.closest(e.clientX, e.clientY, (x) => !x.html) : null; if (this.onHot) this.onHot((t || h).id); }; });
   }
   place() {
     const v = new V(), d = new V(); const a = this.area(); let far = 0; const cam = this.cam.position;

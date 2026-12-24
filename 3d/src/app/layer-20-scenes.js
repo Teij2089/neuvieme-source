@@ -68,7 +68,7 @@
     if (!S3.focusId) { beam(); S3.invalidate(); }
     const check = () => {
       if (!T.used || UI3.mode !== 'v3' || T.look || S3.focusId || S3.asleep) return; const c = S3.cam.position; const dir = w.aim.clone().sub(c).normalize(); let best = null, ba = 0.13;
-      for (const h of s.hot) { if (F()[h.id]) continue; const a = anchor3(w, h); const to = new V(...a.p).sub(c); const L = to.length(); const ang = to.normalize().angleTo(dir); if (ang < ba) { S3.ray.set(c, to); S3.ray.far = L - 0.05; const wall = S3.ray.intersectObjects(N3.solids(w.scene), false).length > 0; S3.ray.far = Infinity; if (!wall) { ba = ang; best = h; } } }
+      for (const h of s.hot) { if (F()[h.id]) continue; const a = anchor3(w, h); const to = new V(...a.p).sub(c); const L = to.length(); const ang = to.normalize().angleTo(dir); if (ang < ba) { S3.ray.set(c, to); S3.ray.far = Math.max(0.01, L - (a.skin || 0.05)); const wall = S3.ray.intersectObjects(N3.solids(w.scene), false).length > 0; S3.ray.far = Infinity; if (!wall) { ba = ang; best = h; } } }
       const tag = $('#far3'); if (tag) { tag.hidden = !best; if (best) tag.textContent = 'Quelque chose, là… Gardez la lumière dessus.'; }
       if (!best) { T.c = null; return; } if (T.c !== best.id) { T.c = best.id; T.t = Date.now(); return; } if (Date.now() - T.t > 700) { T.c = null; if (tag) tag.hidden = true; look3(best.id); }
     };

@@ -21,7 +21,7 @@ export const scenes = [
     h('porte', 'La porte de la cour', 'La poignée', 'La porte n’a pas été forcée. Blanche Aubertin ne la fermait pas, quand elle était là. Sur la poignée, à l’intérieur, il y a de la poudre blanche. **Quelqu’un est sorti par ici, avec de la neige plein les mains.**', { sets: ['porte_poudre'] })
   ] },
   { id: 'dessous', act: 2, place: 'atelier', title: 'Sous la table', set: 'dessous', dark: true,
-    props: { couvercle: 'Maison de repos', pendu: 'Fulbert', fils: ['école', 'pharmacie', 'lampadaires', 'mairie', 'chez Josiane', 'sapin', 'rue Basse', 'rue du Puits'] }, hot: [
+    props: { couvercle: 'Maison de repos', enveloppe: ['Pour dimanche, 11 h.', 'Merci de ne pas', 'lire avant.'], pendu: 'Fulbert', fils: ['école', 'pharmacie', 'lampadaires', 'mairie', 'chez Josiane', 'sapin', 'rue Basse', 'rue du Puits'] }, hot: [
     h('fil', 'Quelque chose pend', 'Un fil rouge', 'Sous la ville, il y a une deuxième ville, toute en fils. Chacun porte une étiquette, écrite au crayon : « école », « pharmacie », « lampadaires ». Celui qui pend dans le vide allait à l’église. Dessus, elle a écrit : « **Fulbert** ».'),
     h('coffret', 'Une petite lumière verte', 'Le transformateur', 'Il éclaire la ville entière, et il marche encore. Rien n’a grillé. **Vendredi soir, une seule lumière s’est éteinte.** Ce n’était pas une panne.'),
     h('boite', 'Une boîte à chaussures', '« Maison de repos »', 'C’est écrit sur le couvercle. Dedans, couchées dans de la laine, il y a les figurines de ceux qui sont morts. Elle n’a jamais jeté personne. **Sous la laine, il y a un carnet.**', { item: 'carnet' }),

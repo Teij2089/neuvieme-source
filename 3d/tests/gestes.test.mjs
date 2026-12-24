@@ -1,7 +1,8 @@
 // La main et la scène : les gestes répondent, rien n'est dessiné pour rien, la finesse s'adapte au téléphone, la mémoire ne gonfle pas.
 //   node --test 3d/tests/gestes.test.mjs
 import { test, before, after } from 'node:test';
-import { C, assert, serve3, launch, phone, go, hash, finger, findSpot, settle, stats, spots, state, garder, tapEl, text } from './helpers.mjs';
+import { C, assert, serve3, launch, phone, create, signal, solved, go, hash, finger, findSpot, settle, stats, spots, state, garder, tapEl, text } from './helpers.mjs';
+import { torch } from './pilote.mjs';
 import { ouvrir } from './vues.mjs';
 
 const X = C.ext; const clock = '2033-01-22T13:00:00'; let S, partie;
@@ -31,6 +32,15 @@ test('La scène répond au doigt et reste fluide', { concurrency: 4 }, async (t)
       const pt = await findSpot(p, 'marche'); const u = await rig(p); await f.drag(pt[0], pt[1], 90, 0); await settle(p); assert.ok(Math.abs((await rig(p)).yaw - u.yaw) > 8, 'le point ne retient pas le doigt'); assert.equal((await stats(p)).focus, null);
       const q = await findSpot(p, 'marche'); await f.tap(q[0], q[1]); await p.waitForFunction(() => window.NS3D.stage.focusId === 'marche'); await settle(p); assert.ok((await rig(p)).dist < d0 * 0.6, 'on s’est approché'); assert.match(await text(p, '#cap3'), /escabeau/i); await p.click('#capBack'); await settle(p); assert.equal((await stats(p)).focus, null);
     })),
+    t.test('Dans le noir, sur petit téléphone : chaque recoin se trouve à la lampe ; un doigt gardé sur un point relevé y amène la lumière', async () => {
+      const b = await launch(); try {
+        const errors = []; const p = await phone(b, S.ep, errors, 'lampe', { clock, w: 360, h: 640 }); await create(p, 1, 'Camille'); await signal([p]); await solved(p, 'acte2'); await signal([p]); await torch(p, 'dessous');
+        const f = await finger(p); const ecart2 = (id) => p.evaluate((k) => { const s = window.NS3D.stage, c = s.cam.position, V = window.NS3D.THREE.Vector3; return new V(...s.world.anchors[k].p).sub(c).angleTo(s.world.aim.clone().sub(c)); }, id);
+        const l = Object.entries(await spots(p)); const loin = []; for (const [id, at] of l) if (await ecart2(id) > 0.25) loin.push([id, at]); assert.ok(loin.length, 'un point relevé, hors de la lumière'); const [id, at] = loin[0];
+        const e0 = await ecart2(id); await f.down(at[0], at[1]); await p.waitForTimeout(700); await f.up(); await settle(p); assert.ok(await ecart2(id) < e0 - 0.1, 'la lumière vient sous le doigt'); assert.equal((await stats(p)).focus, null, 'garder n’est pas toucher');
+        const [x, y] = await findSpot(p, id); await f.tap(x, y); await p.waitForFunction((k) => window.NS3D.stage.focusId === k, id); await p.click('#capBack'); await settle(p); assert.deepEqual(errors, []);
+      } finally { await b.close(); }
+    }),
     t.test('Chaque objet du bureau ouvre son écran, au toucher de l’objet lui-même', seul('bureau', {}, async (p) => {
       const vers = { board: /^#\/board/, suspects: /^#\/suspects/, pieces: /^#\/pieces/, phone: /^#\/phone/, puzzles: /^#\/puzzles/, gate: /^#\/accuse/, items: /^#\/items/, map: /^#\/map/, news: /^#\/news\/3/, role: /^#\/role/, clock: 'volet', tools: 'volet' }; const f = await finger(p); await go(p, '#/hub'); const l = Object.keys(await spots(p)); for (const id of Object.keys(vers)) assert.ok(l.includes(id), 'étiquette à portée de doigt : ' + id);
       for (const [id, ou] of Object.entries(vers)) for (const geste of ['objet', 'étiquette']) {
