@@ -20,7 +20,8 @@ export const scenes = [
     h('lampe', 'Derrière la vitrine', 'Une lampe', 'Elle n’éclaire pas la maquette. Elle est tournée vers la rue, vers une fenêtre du premier étage, avec des poissons collés sur la vitre. **Ce matin, elle était encore allumée.**', { sets: ['lampe_fenetre'] }),
     h('porte', 'La porte de la cour', 'La poignée', 'La porte n’a pas été forcée. Blanche Aubertin ne la fermait pas, quand elle était là. Sur la poignée, à l’intérieur, il y a de la poudre blanche. **Quelqu’un est sorti par ici, avec de la neige plein les mains.**', { sets: ['porte_poudre'] })
   ] },
-  { id: 'dessous', act: 2, place: 'atelier', title: 'Sous la table', set: 'dessous', dark: true, hot: [
+  { id: 'dessous', act: 2, place: 'atelier', title: 'Sous la table', set: 'dessous', dark: true,
+    props: { couvercle: 'Maison de repos', pendu: 'Fulbert', fils: ['école', 'pharmacie', 'lampadaires', 'mairie', 'chez Josiane', 'sapin', 'rue Basse', 'rue du Puits'] }, hot: [
     h('fil', 'Quelque chose pend', 'Un fil rouge', 'Sous la ville, il y a une deuxième ville, toute en fils. Chacun porte une étiquette, écrite au crayon : « école », « pharmacie », « lampadaires ». Celui qui pend dans le vide allait à l’église. Dessus, elle a écrit : « **Fulbert** ».'),
     h('coffret', 'Une petite lumière verte', 'Le transformateur', 'Il éclaire la ville entière, et il marche encore. Rien n’a grillé. **Vendredi soir, une seule lumière s’est éteinte.** Ce n’était pas une panne.'),
     h('boite', 'Une boîte à chaussures', '« Maison de repos »', 'C’est écrit sur le couvercle. Dedans, couchées dans de la laine, il y a les figurines de ceux qui sont morts. Elle n’a jamais jeté personne. **Sous la laine, il y a un carnet.**', { item: 'carnet' }),
@@ -34,6 +35,7 @@ export const scenes = [
     frame: { img: 'photo-soir', alt: 'La photo du soir d’Aimé Chastain, publiée vendredi : le bourg de nuit, vu d’en haut.', title: '« Vue du belvédère. Bonne nuit, Merlevent. — A. C. »', done: 'Il reste à calculer à quelle distance du clocher l’appareil était posé (énigme « À quelle distance ? »).' },
     hot: [h('angle', 'Le bon angle', 'C’est ici.', 'Le clocher, les toits, la rue Basse : tout se superpose. **Vous n’êtes pas dans la montagne. Vous êtes au-dessus d’une table.** L’appareil était posé au bord de la maquette, sur le petit belvédère en plâtre, à côté d’un parapet haut comme un dé à coudre.', { sets: ['angle_trouve'] })] },
   { id: 'mairie', act: 3, place: 'mairie', title: 'Le secrétariat', set: 'mairie', timed: 300, retimed: 180,
+    props: { cles: ['Mairie', 'Archives', 'Grenier', 'École', 'Préau', 'Cantine', 'Salle des fêtes', 'Cuisine', 'Vestiaires', 'Lavoir', 'Piscine', 'Atelier, cour', 'Stade', 'Garage', 'Chaufferie', 'Cimetière', 'Remise', 'Cave'] },
     intro: 'Le bureau d’Aimé Chastain. Tout y est droit, même le tapis. Il cherche un tampon, au grenier.',
     closed: 'On l’entend redescendre, une marche après l’autre.', hot: [
       h('manteau', 'Le portemanteau', 'Un manteau bleu', 'Bien pendu, l’écharpe pliée en deux. La manche droite est grise, comme si on l’avait passée dans la farine. **Il ne l’a pas remarqué.** Il est maintenant dans vos scellés : faites-le analyser.', { item: 'manteau' }),

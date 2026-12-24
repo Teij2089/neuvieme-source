@@ -12852,6 +12852,20 @@
     "title": "Sous la table",
     "set": "dessous",
     "dark": true,
+    "props": {
+     "couvercle": "Maison de repos",
+     "pendu": "Fulbert",
+     "fils": [
+      "école",
+      "pharmacie",
+      "lampadaires",
+      "mairie",
+      "chez Josiane",
+      "sapin",
+      "rue Basse",
+      "rue du Puits"
+     ]
+    },
     "hot": [
      {
       "id": "fil",
@@ -12940,6 +12954,28 @@
     "set": "mairie",
     "timed": 300,
     "retimed": 180,
+    "props": {
+     "cles": [
+      "Mairie",
+      "Archives",
+      "Grenier",
+      "École",
+      "Préau",
+      "Cantine",
+      "Salle des fêtes",
+      "Cuisine",
+      "Vestiaires",
+      "Lavoir",
+      "Piscine",
+      "Atelier, cour",
+      "Stade",
+      "Garage",
+      "Chaufferie",
+      "Cimetière",
+      "Remise",
+      "Cave"
+     ]
+    },
     "intro": "Le bureau d’Aimé Chastain. Tout y est droit, même le tapis. Il cherche un tampon, au grenier.",
     "closed": "On l’entend redescendre, une marche après l’autre.",
     "hot": [

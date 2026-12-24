@@ -37,12 +37,20 @@ export function tex(name, tile, kind = 'map', force = 3) {
   image(name).then((im) => { if (!im) return; t.dispose(); t.image = kind === 'map' ? im : normalCanvas(im, Math.min(512, im.naturalWidth), force); t.needsUpdate = true; onLoad(); });
   return t;
 }
+// Polices des étiquettes peintes : une toile dessinée avant leur arrivée est repeinte dès qu'elles sont là.
+const POLICES = ['400 32px Caveat', '700 32px Caveat', '400 32px Oswald', '600 32px Oswald', '400 32px Inter', '600 32px Inter', '400 32px "Special Elite"', '400 32px "Courier Prime"', '700 32px "Courier Prime"', '400 32px "Libre Baskerville"', '700 32px "Libre Baskerville"'];
+let early = null; // toiles peintes avant l'arrivée des polices ; false : elles sont là
+function police(t) {
+  if (early === false) return; if (early) return void early.add(t);
+  early = new Set([t]); if (!document.fonts || !document.fonts.load) return void (early = false); loading.add('polices');
+  Promise.all(POLICES.map((f) => document.fonts.load(f).catch(() => null))).then(() => { const l = early; early = false; loading.delete('polices'); l.forEach((x) => x.userData.redraw(x.userData.last)); onLoad(); });
+}
 // Texture dessinée à la volée (étiquettes, papiers, façades…)
 export function canvasTex(w, h, draw, o = {}) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d'); draw(cx, w, h);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (o.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
-  t.userData = { redraw(f) { cx.clearRect(0, 0, w, h); (f || draw)(cx, w, h); t.needsUpdate = true; } };
-  return t;
+  t.userData = { last: draw, redraw(f) { t.userData.last = f || draw; cx.clearRect(0, 0, w, h); t.userData.last(cx, w, h); t.needsUpdate = true; } };
+  police(t); return t;
 }
 
 // Catalogue : [texture, côté du motif (m), rugosité, métal, force du relief, réglages]
