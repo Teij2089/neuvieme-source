@@ -18,7 +18,7 @@ Dépôt : Teij2089/neuvieme-source — Site en ligne : https://teij2089.github.i
 - À chaque épisode : monter la version du jeu, lancer tous les tests (ils doivent passer), ouvrir une PR, résumé final court.
 - Réponses courtes, pas de long résumé. Effort au maximum.
 
-## Les 15 épisodes existants (au 23 décembre 2026)
+## Les 16 épisodes existants (au 24 décembre 2026)
 
 | N° | Titre | Slug | Décor | Version |
 |----|-------|------|-------|---------|
@@ -37,6 +37,7 @@ Dépôt : Teij2089/neuvieme-source — Site en ligne : https://teij2089.github.i
 | 13 | Un souffle de trop | un-souffle-de-trop | Base lunaire, oxygène compté | 5.9.0 |
 | 14 | En double aveugle | en-double-aveugle | Laboratoire pharmaceutique, zone stérile, essai clinique, badges | 5.10.0 |
 | 15 | Personne n'a sonné | personne-n-a-sonne | Hôpital de nuit, sonnettes, chambre 13 disparue | 5.11.0 |
+| 16 | La Dame du pont huit | la-dame-du-pont-huit | Paquebot de luxe en pleine mer, ponts jumeaux, canots, soirée de gala | 5.12.0 |
 
 Structure type d'un épisode (calquée sur les précédents) : page verrouillée par le code d'accès, présentation du décor et de la victime, 3 actes qui débloquent progressivement pièces et interrogatoires, examens cliquables sur les pièces, carnet d'enquête partagé, accusation finale avec vote, révélation de la solution.
 

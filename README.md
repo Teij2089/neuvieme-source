@@ -1,6 +1,6 @@
 # La Neuvième Source
 
-Quinze enquêtes indépendantes, avec la même application. On choisit l'enquête sur l'écran d'accueil. Elles se jouent entièrement en ligne, sur les téléphones ; les PDF ne sont qu'une option papier.
+Seize enquêtes indépendantes, avec la même application. On choisit l'enquête sur l'écran d'accueil. Elles se jouent entièrement en ligne, sur les téléphones ; les PDF ne sont qu'une option papier.
 
 | N° | Enquête | Adresse | Dossier à imprimer |
 |---|---|---|---|
@@ -19,6 +19,7 @@ Quinze enquêtes indépendantes, avec la même application. On choisit l'enquêt
 | 13 | **Un souffle de trop** — Une enquête à la base du lac des Songes | https://teij2089.github.io/neuvieme-source/un-souffle-de-trop/ | `print/un-souffle-de-trop/` |
 | 14 | **En double aveugle** — Une enquête au laboratoire Valombre | https://teij2089.github.io/neuvieme-source/en-double-aveugle/ | `print/en-double-aveugle/` |
 | 15 | **Personne n’a sonné** — Une enquête à l’hôpital de la Miséricorde | https://teij2089.github.io/neuvieme-source/personne-n-a-sonne/ | `print/personne-n-a-sonne/` |
+| 16 | **La Dame du pont huit** — Une enquête à bord du paquebot L’Amarante | https://teij2089.github.io/neuvieme-source/la-dame-du-pont-huit/ | `print/la-dame-du-pont-huit/` |
 
 Chaque dossier `print/…` contient un fichier `A_LIRE_IMPRESSION.md` : réglages de l'imprimante et préparation de la boîte.
 
@@ -133,6 +134,12 @@ Elle ajoute 3 mécaniques :
 Les enquêtes 1 à 14 les reçoivent aussi (`episodes/retro-six.mjs`), sans changement d’histoire, de solution ni de PDF : une écoute et un objet en 3D chacune, et un relevé à analyser dans les enquêtes 3 à 10, qui avaient déjà une pièce bancaire.
 
 Elle se déclare dans `episodes/personne-n-a-sonne/episode.json`, et son livret de règles est imprimé sans code. Commandes : `npm run build:ep15`, `validate:ep15`, `test:ep15`, `print:ep15`.
+
+## Enquête 16 — La Dame du pont huit
+
+Le paquebot de luxe L’Amarante, en pleine mer, la dernière nuit d’une croisière d’avril 2032. À 23 h 40, un mousse porte sa tisane à la vieille dame de la cabine 812 : elle dort, il l’a vue. Au matin, elle est morte, et ses gouttes sont dans le chariot du garçon de cabine. L’enquête se joue le dimanche, de 6 h à 10 h, heure où le navire est à quai et où tout le monde s’en va. Même format : 1 à 4 joueurs, 3 h 30 à 4 h, 14 ans et plus, 3 actes, 41 pièces, 11 énigmes, 7 suspects, et toutes les mécaniques de l’enquête 15 : écoutes téléphoniques, preuves en 3D et relevé bancaire compris. Adresse : https://teij2089.github.io/neuvieme-source/la-dame-du-pont-huit/ ; dossier à imprimer : `print/la-dame-du-pont-huit/`. Conception complète (elle donne la solution) : `episodes/la-dame-du-pont-huit/conception.md`.
+
+Elle se déclare dans `episodes/la-dame-du-pont-huit/episode.json`, et son livret de règles est imprimé sans code. Commandes : `npm run build:ep16`, `validate:ep16`, `test:ep16`, `print:ep16`.
 
 ## Codes d'accès
 
@@ -258,6 +265,6 @@ BASE_URL=https://exemple/ node src/build/check-print.mjs   # décode et vérifie
 npm run serve                      # aperçu sur http://localhost:8080/
 ```
 
-Toutes les commandes du dossier `src/build/` choisissent l'enquête avec la variable `EPISODE` (`1` par défaut, `2` pour La Servante, `3` pour Le Dernier Ferry, `4` pour La Nuit des Automates, `5` pour Hors antenne, `6` pour Neige noire, `7` pour Vin d’honneur, `8` pour Cent jours de nuit, `9` pour Sous silence, `10` pour La cloche a menti, `11` pour Minuit n’aura pas lieu, `12` pour Le sens de la marche, `13` pour Un souffle de trop, `14` pour En double aveugle, `15` pour Personne n’a sonné). Les enquêtes sont listées dans `episodes.json`.
+Toutes les commandes du dossier `src/build/` choisissent l'enquête avec la variable `EPISODE` (`1` par défaut, `2` pour La Servante, `3` pour Le Dernier Ferry, `4` pour La Nuit des Automates, `5` pour Hors antenne, `6` pour Neige noire, `7` pour Vin d’honneur, `8` pour Cent jours de nuit, `9` pour Sous silence, `10` pour La cloche a menti, `11` pour Minuit n’aura pas lieu, `12` pour Le sens de la marche, `13` pour Un souffle de trop, `14` pour En double aveugle, `15` pour Personne n’a sonné, `16` pour La Dame du pont huit). Les enquêtes sont listées dans `episodes.json`.
 
 `case.json` est la seule source de l'enquête 1. Pour l'enquête 2, les sources sont dans `episodes/la-servante/src/`, et `node episodes/la-servante/make-case.mjs` les assemble dans `episodes/la-servante/case.json`. Les enquêtes 3 et 4 suivent le même principe avec `episodes/le-dernier-ferry/make-case.mjs` et `episodes/la-nuit-des-automates/make-case.mjs`. Ses mécaniques nouvelles sont décrites dans `episodes/le-dernier-ferry/src/ext.mjs`. Celles des enquêtes 1 et 2 sont dans `episodes/neuvieme-source-ext.mjs` et `episodes/la-servante/ext.mjs` (champ `ext` de `episodes.json`). Le moteur commun est dans `src/app/features.js` et `src/app/features-plus.js` (autopsie, carnet codé, deuxième corps, reconstitution jouée, procès). L'application publiée se trouve dans `docs/` (GitHub Pages). Le contenu des actes II et III, de la tablette, de la messagerie et de l'épilogue y est chiffré en AES-GCM : on ne peut pas le lire avant d'avoir trouvé le code correspondant.

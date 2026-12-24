@@ -202,3 +202,4 @@ function pn_frame(p = {}) {
 }
 
 export const MISERICORDE = { pn_plan, pn_chambre, pn_portes, pn_lingerie, pn_poire, pn_tableau, pn_atelier, pn_s_chambre, pn_s_gaine, pn_s_atelier, pn_body, pn_ar, pn_map, pn_frame };
+export { T, svg, n1, R, C, E, G, range, HAND, rnd, scatter, person, tag };
