@@ -6,6 +6,7 @@
 // Rien n'est écrit ailleurs que dans docs/3d/.
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import esbuild from 'esbuild';
 import { DIR3, ROOT, OUT3, APP, EPISODES3, loadCase3, loadAccess3, short, rmrf, mkdirp, readAll } from './lib3d.mjs';
 import { ENGINE_FILES, LAYER_FILES, engineJs, netJs, baseCss } from './engine.mjs';
@@ -48,4 +49,5 @@ export async function build(out = OUT3) {
   put('manifest.webmanifest', manifest(`${APP.name} — ${APP.subtitle}`, APP.name, 'icons/')); put('version.json', JSON.stringify({ version, release: APP.release })); sw('', 'ns3d-choix', [], EPISODES3.map((e) => e.slug + '/'));
   return { version, size };
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) { const r = await build(process.env.OUT3D ? path.resolve(process.env.OUT3D) : OUT3); console.log(`Application 3D construite dans ${path.relative(process.cwd(), process.env.OUT3D || OUT3)}/ (version ${r.version}, données : ${Object.entries(r.size).map(([k, v]) => `${k} ${v} Ko`).join(', ')}).`); }
+// Lancé seul : chaque épisode assemble d'abord son case.json (make-case.mjs), puis l'application est écrite.
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) { for (const ep of EPISODES3) { const m = path.join(ep.dir, 'make-case.mjs'); if (fs.existsSync(m)) execFileSync(process.execPath, [m], { stdio: 'inherit' }); } const r = await build(process.env.OUT3D ? path.resolve(process.env.OUT3D) : OUT3); console.log(`Application 3D construite dans ${path.relative(process.cwd(), process.env.OUT3D || OUT3)}/ (version ${r.version}, données : ${Object.entries(r.size).map(([k, v]) => `${k} ${v} Ko`).join(', ')}).`); }

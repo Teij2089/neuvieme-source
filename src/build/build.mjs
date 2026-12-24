@@ -13,6 +13,7 @@ import { RETRO6 } from '../../episodes/retro-six.mjs';
 
 const OUT = EP.docs;
 const OTHER = EPISODES.filter((e) => e.slug && e.slug !== EP.slug).map((e) => e.slug); // sous-dossiers des autres épisodes, à préserver
+const APART = ['3d']; // l’application 3D (dossier 3d/) est publiée à côté : ni effacée, ni mise en cache par ce jeu
 const C = loadCase();
 const SALT = C.meta.salt;
 
@@ -160,7 +161,7 @@ function tabletPayload() {
 
 function build() {
   mkdirp(OUT);
-  for (const f of fs.readdirSync(OUT)) if (!OTHER.includes(f)) rmrf(path.join(OUT, f));
+  for (const f of fs.readdirSync(OUT)) if (![...OTHER, ...APART].includes(f)) rmrf(path.join(OUT, f));
   mkdirp(path.join(OUT, 'fonts')); mkdirp(path.join(OUT, 'icons'));
   for (const f of fs.readdirSync(path.join(ROOT, 'src/assets/fonts'))) fs.copyFileSync(path.join(ROOT, 'src/assets/fonts', f), path.join(OUT, 'fonts', f));
 
@@ -248,7 +249,7 @@ function build() {
 
   // Service worker : tout est mis en cache pour un fonctionnement hors ligne.
   const files = [];
-  const walk = (d, rel = '') => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); const r = rel + f; if (!rel && OTHER.includes(f)) continue; if (fs.statSync(p).isDirectory()) walk(p, r + '/'); else if (!f.startsWith('.') && f !== 'sw.js' && f !== 'version.json') files.push(r); } };
+  const walk = (d, rel = '') => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); const r = rel + f; if (!rel && [...OTHER, ...APART].includes(f)) continue; if (fs.statSync(p).isDirectory()) walk(p, r + '/'); else if (!f.startsWith('.') && f !== 'sw.js' && f !== 'version.json') files.push(r); } };
   walk(OUT);
   const sw = fs.readFileSync(path.join(ROOT, 'src/app/sw.js'), 'utf8').replace('__VERSION__', data.version).replace('__FILES__', JSON.stringify(['./', ...files])).replace('__SKIP__', JSON.stringify(OTHER)).replace('__NAME__', EP.slug || 'neuvieme-source');
   fs.writeFileSync(path.join(OUT, 'sw.js'), sw);
