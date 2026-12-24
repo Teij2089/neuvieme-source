@@ -114,7 +114,8 @@ export const interrogations = {
       N('b1', 1, 'Vous étiez chez vous, vendredi soir ?', 'Oui, avec ma fille. Nous avons regardé un film. Un très bon film. Avec un poisson, je crois.'),
       N('b2', 1, 'Mina dit qu’elle a vu un géant.', 'Elle voit aussi des dragons dans la purée. [Un temps.] Mais elle ne ment pas. Elle n’a pas encore appris.', 5),
       N('b3', 1, 'Vous soigniez Blanche Aubertin ?', 'Sa tension. Dix-huit ! Et elle montait encore sur son escabeau. Je lui avais interdit. Elle m’a répondu : « Et la neige, qui la fera tomber ? »', -5),
-      N('b4', 2, 'Blanche Aubertin veillait sur Mina ?', 'Elle tournait sa lampe vers notre fenêtre. Mina dit que c’est un phare. Tant qu’il était allumé, je pouvais travailler tranquille. … Vendredi, il est resté allumé toute la nuit. Il n’y avait plus personne pour l’éteindre.', -15, { requires: { flags: ['naima_ferme'] }, sets: ['naima_phare'] })
+      N('b4', 2, 'Blanche Aubertin veillait sur Mina ?', 'Elle tournait sa lampe vers notre fenêtre. Mina dit que c’est un phare. Tant qu’il était allumé, je pouvais travailler tranquille. … Vendredi, il est resté allumé toute la nuit. Il n’y avait plus personne pour l’éteindre.', -15, { requires: { flags: ['naima_ferme'] }, sets: ['naima_phare'] }),
+      N('b5', 3, 'Blanche Aubertin vous avait parlé de dimanche ?', '« Venez avec Mina, et une nappe. » C’est tout. J’ai demandé combien nous serions. Elle a dit : « Tout le monde. » [Un temps.] J’ai regardé ma nappe. Elle est pour six.', -5)
     ],
     presents: [
       Pr('A05', 1, 'À la ferme ? [Elle coupe le haut-parleur.] … Qui d’autre a vu cette maquette ?', { mood: 15, sets: ['naima_genee'] }),

@@ -144,7 +144,7 @@ export const map = {
           lines: [L('faivre', 'La borne ne compte que les voitures. À pied, on passe dessous, en se baissant. Je l’ai fait. J’ai perdu mon bonnet.'), L('narr', 'Sous « La montagne ne vous attend pas », quelqu’un a ajouté, au feutre : « **Moi, si. R.** »')] }
       ] },
     { id: 'belvedere', name: 'Le belvédère', short: 'Belvédère', icon: '▲', act: 2, sub: 'À 1 400 mètres du clocher', pieces: ['B08', 'C07'],
-      lock: { flag: 'z:photo', text: 'La route est coupée. Il faut une bonne raison d’envoyer quelqu’un là-haut : montrez d’abord que la photo du soir est impossible (énigme « Trop belle pour être vraie »).' },
+      lock: { flag: 'z:photo', text: 'La route est coupée. Il faut une bonne raison d’envoyer quelqu’un là-haut : commencez par regarder « La photo du soir » de très près (énigme de l’acte II).' },
       desc: 'Un parapet, une table d’orientation, beaucoup de vent. D’ici, à l’œil nu, tout Merlevent tient derrière un ongle.',
       actions: [
         { id: 'lampe', label: 'Allumer une lampe, trois fois', name: 'Trois fois', kind: 'meet', when: { act: 3 }, cost: 10, sets: ['renee_lampe'], feed: 'a allumé une lampe au belvédère, trois fois',
