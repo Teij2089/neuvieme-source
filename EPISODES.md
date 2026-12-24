@@ -50,6 +50,19 @@ Structure type d'un épisode (calquée sur les précédents) : page verrouillée
 - Épisodes 1 à 14 : contenus dans `episodes/retro-six.mjs`, sans changer ni l'histoire, ni la solution, ni les PDF. Écoute et objet 3D partout ; relevé dans les épisodes 3 à 10, ceux où une pièce bancaire s'y prête.
 - Nouvel épisode : déclarer ces trois listes directement dans son `ext.mjs`.
 
+## L'application 3D (dossier `3d/`, à part)
+
+Une deuxième application, « Sous tous les angles », publiée sur le même site : https://teij2089.github.io/neuvieme-source/3d/. Mêmes règles et mêmes mécaniques que ci-dessus, tout en 3D (bureau de chaque joueur, scène de crime en vue orbitale, preuves à prendre en main). Elle ne partage avec le jeu d'origine que son moteur, lu sans être modifié, et le code maître.
+
+| N° | Titre | Slug | Décor | Version |
+|----|-------|------|-------|---------|
+| 3D-1 | Grandeur nature | 3d/grandeur-nature | Atelier d'une vieille dame et sa ville miniature, bourg du haut Jura sous la neige | 3D 1.0.0 |
+
+- Tout est dans `3d/` (sources) et `docs/3d/` (site). Un épisode 3D ne change rien au jeu d'origine : ni `episodes.json`, ni `access.json`, ni la version de `package.json`.
+- Pas de dossier imprimé pour les épisodes 3D.
+- Mode d'emploi complet : `3d/README.md`. Modèle à suivre : `3d/episodes/grandeur-nature/`.
+- Consigne type : « Lis EPISODES.md et 3d/README.md. Crée l'épisode 3D N. Décor choisi par Anthony : [DÉCOR]. »
+
 ## Corrections déjà intégrées (ne pas régresser)
 
 - Épisode 1 : une ancienne partie ne doit plus débloquer l'épisode sans code.
