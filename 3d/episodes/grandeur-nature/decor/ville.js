@@ -59,7 +59,7 @@ FILL.forEach(([x, z, w, d, f, r], i) => HOUSES.push({ id: 'h' + i, x, z, w, d, f
 
 export const SNOWZ = 14; // limite de la neige tamisée : tout ce qui est au sud est resté nu
 export const PLACES = {
-  belvedere: [69.6, -42.4], eglise: [2, -9.4], cimetiere: [-26, -32.4], ecole: [-41, -13.6], atelier: [16.6, 6.6], cour: [30.6, 5.4], pharmacie: [13.6, 17.6], cafe: [-4, 3.6], mairie: [-17, -3.6], ferme: [-60.6, -28.6], naima: [12.6, 3], n7: [-21, 37.6], genevieve: [-37.6, 7], lambert: [46.4, 9.6], ernest: [-54, 22], fulbert: [21, -17], place: [6, -2], barriere: [27, -17.2]
+  belvedere: [69.6, -42.4], eglise: [2, -9.4], cimetiere: [-26, -32.4], ecole: [-41, -13.6], atelier: [16.6, 6.6], cour: [31.7, 5.5], pharmacie: [13.6, 17.6], cafe: [-4, 3.6], mairie: [-17, -3.6], ferme: [-60.6, -28.6], naima: [12.6, 3], n7: [-21, 37.6], genevieve: [-37.6, 7], lambert: [46.4, 9.6], ernest: [-54, 22], fulbert: [21, -17], place: [6, -2], barriere: [27, -17.2]
 };
 const FLOOR = 2.9;
 
@@ -151,7 +151,7 @@ let HALO = null; export function halo(x, z, r, color, a = 0.5, lift = 0.35) { if
 /* La ville entière. st : { snowZ : neige jusqu'à cette ligne, lamps, church:{lit,clock,bent}, no7, figures:{id:[x,z,angle]}, defs, marks, low } */
 export function town(st = {}) {
   st = { snowZ: SNOWZ, lamps: true, church: {}, no7: true, ...st }; const G = new THREE.Group(); const real = new THREE.Group(); G.add(real); const b = new N.Builder({ uv: K });
-  terrain(b, st); for (const o of HOUSES) if (o.id !== 'n7' || st.no7) house(b, o, st); church(b, st, st.church); workshop(b, st);
+  terrain(b, st); for (const o of HOUSES) if (o.id !== 'n7' || st.no7) house(b, o, st); if (st.church !== false) church(b, st, st.church); workshop(b, st);
   // Terrain vague à la place du n° 7 (ville vraie, après la démolition)
   if (!st.no7) { for (let i = 0; i < 22; i++) b.box('ministone', [0.5 + hash(i, 1) * 0.9, 0.4, 0.5 + hash(i, 2) * 0.7], { at: [-21 + (hash(i, 3) - 0.5) * 7, ht(-21, 42) + 0.1, 42.4 + (hash(i, 4) - 0.5) * 5], rot: [hash(i, 5) * 40, hash(i, 6) * 90, 0], color: '#9a8f80', bevel: 0.05 }); }
   LAMPS.forEach(([x, z]) => lamp(b, x, z, st.lamps));
@@ -172,3 +172,5 @@ export function town(st = {}) {
   G.userData = { real, figs, halos: hal, ht }; return G;
 }
 export const at = (x, z, up = 0) => [x * K, (ht(x, z) + up) * K, z * K];
+// L'église seule (pour l'allumer et l'éteindre pendant le film)
+export function churchOnly(o = {}) { const b = new N.Builder({ uv: K }); church(b, { snowZ: SNOWZ, ...o }, o); const g = b.build({ name: 'eglise' }); g.scale.setScalar(K); return g; }
