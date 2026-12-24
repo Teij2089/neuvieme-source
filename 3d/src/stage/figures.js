@@ -74,7 +74,7 @@ export function figure(f = {}, o = {}) {
     case 'crown': hair(shell(R * 1.075, 62, 112, { a0: 172, a1: 196, sy: 1.05 })); break; // couronne de cheveux, crâne nu
     case 'bald': break;
     case 'messy': hair(shell(R * 1.07, 0, 70, { sy: 1.12, tilt: -22 })); hair(shell(R * 1.07, 40, 102, { a0: 178, a1: 184, sy: 1.06 })); for (let i = 0; i < 9; i++) { const a = i * 2.4; h.cyl('paint', 0.001, 0.022, 0.05, { at: [Math.cos(a) * 0.058, R * 1.08 + (i % 3) * 0.006, Math.sin(a) * 0.05 - 0.012], rot: [Math.sin(a) * 42, 0, -Math.cos(a) * 42], color: HC, seg: 6 }); } break;
-    default: hair(shell(R * 1.075, 0, 72, { sy: 1.1, tilt: -26 })); hair(shell(R * 1.07, 40, 100, { a0: 178, a1: 184, sy: 1.05 }));
+    default: hair(shell(R * 1.07, 0, 76, { sy: 1.09, sx: 0.915, sz: 0.97, tilt: -24 })); hair(shell(R * 1.065, 40, 102, { a0: 178, a1: 184, sy: 1.05, sx: 0.915, sz: 0.97 })); for (const s of [-1, 1]) h.ball('paint', 0.034, { at: [s * R * 0.865, 0.03, 0.018], scale: [0.4, 1.35, 0.85], color: HC, seg: sg(12) });
   }
   if (f.beard) { const g = new THREE.SphereGeometry(R * 1.05, 24, 14, 200 * D2R, 140 * D2R, 88 * D2R, 72 * D2R); g.scale(0.95, 1.2, 1.04); h.geo('wool', g, { color: f.beard, at: [0, 0.006, 0.004] }); for (const s of [-1, 1]) h.capsule('wool', 0.014, 0.034, { at: [s * 0.024, -0.043, R * 0.9], rot: [0, s * 12, 90 + s * 20], color: f.beard, seg: 8 }); }
   if (f.moustache) for (const s of [-1, 1]) h.capsule('wool', 0.0125, 0.036, { at: [s * 0.024, -0.04, R * 0.89], rot: [0, s * 12, 90 + s * 16], color: f.moustache, seg: 8 });

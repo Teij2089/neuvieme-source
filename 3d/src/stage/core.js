@@ -11,7 +11,7 @@ const now = () => performance.now();
 export class Stage {
   constructor() {
     this.ok = false; this.world = null; this.key = null; this.cache = new Map(); this.asleep = true; this.dirty = false; this.quality = 'auto'; this.ratio = 1; this.frames = []; this.hs = []; this.inset = { top: 0, bottom: 0, left: 0, right: 0 }; this.clip = null; this.still = false;
-    this.rig = { yaw: 0, pitch: 20, dist: 3, t: new V(), vy: 0, vp: 0 }; this.lim = { yaw: null, pitch: [5, 80], dist: [1, 6], pan: null }; this.move = null; this.focusId = null; this.tweens = []; this.last = 0; this.count = 0; this.onHot = null; this.onPick = null; this.onIdle = null;
+    this.rig = { yaw: 0, pitch: 20, dist: 3, t: new V(), vy: 0, vp: 0 }; this.lim = { yaw: null, pitch: [5, 80], dist: [1, 6], pan: null }; this.move = null; this.focusId = null; this.tweens = []; this.last = 0; this.count = 0; this.onHot = null; this.onPick = null; this.onIdle = null; this.onFrame = null; this.split = null; this.far = 0; this.back = null;
   }
   // ---------- Mise en route ----------
   mount(canvas, layer) {
@@ -31,7 +31,12 @@ export class Stage {
   }
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; if (!w || !h || (w === this.w && h === this.h && this.ratio === this.curRatio)) return;
-    this.w = w; this.h = h; this.curRatio = this.ratio; this.renderer.setPixelRatio(this.ratio); this.renderer.setSize(w, h, false); this.fitView(); this.invalidate();
+    this.w = w; this.h = h; this.curRatio = this.ratio; this.renderer.setPixelRatio(this.ratio); this.renderer.setSize(w, h, false); this.refit(); this.invalidate();
+  }
+  // Le cadrage d'origine est recalculé quand la zone libre change (écran tourné, légende ouverte), en gardant le zoom choisi.
+  refit() {
+    this.fitView(); const v = this.cur; if (!v || !v.fit || v.dist || !this.fitD || this.back) return; const d = this.distFor(v.fit, this.fov); const k = d / this.fitD; if (Math.abs(k - 1) < 0.004) return;
+    this.fitD = d; this.rig.dist *= k; if (!v.distR) this.lim.dist = this.lim.dist.map((x) => x * k); if (this.move) { this.move.from.dist *= k; this.move.to.dist *= k; }
   }
   setQuality(q) { this.quality = q; if (q === 'low') this.ratio = 1; else if (q === 'high') this.ratio = this.maxRatio; this.frames = []; this.resize(); this.invalidate(true); }
   invalidate(shadows) { this.dirty = true; if (shadows && this.renderer) this.renderer.shadowMap.needsUpdate = true; }
@@ -42,17 +47,22 @@ export class Stage {
     if (!w) { w = make(); w.key = key; this.cache.set(key, w); if (w.env !== null) { w.scene.environment = environment(this.renderer, w.env || 'warm'); w.scene.environmentIntensity = w.envI ?? 0.5; } this.trim(key); }
     else { this.cache.delete(key); this.cache.set(key, w); }
     const change = this.world !== w; if (change && this.world && this.world.leave) this.world.leave();
-    this.world = w; this.key = key; this.asleep = false; this.hs = []; this.focusId = null; this.move = null; if (change) { this.tweens = []; if (w.enter) w.enter(); }
+    this.world = w; this.key = key; this.asleep = false; this.hs = []; this.focusId = null; this.move = null; this.back = null; this.split = null; this.free = null; this.onDrag = null; if (change) { this.tweens = []; if (w.enter) w.enter(); }
     this.renderer.toneMappingExposure = w.exposure || 1; this.renderer.setClearColor(w.bg || '#0a0908', 1);
     this.view(view || w.view, change ? 0 : 500); this.drawHot(); this.invalidate(true); return w;
   }
-  trim(keep) { const max = 4; const ks = [...this.cache.keys()]; for (const k of ks) { if (this.cache.size <= max) break; if (k === keep || k === this.key || this.cache.get(k).keep) continue; this.drop(k); } }
+  // Rideau « maintenant / cette nuit-là » : un second décor, vu par la même caméra, à droite de la limite x (0 à 1).
+  compare(key, make, x = 0.5) {
+    let w = this.cache.get(key); if (!w) { w = make(); w.key = key; this.cache.set(key, w); if (w.env !== null) { w.scene.environment = environment(this.renderer, w.env || 'warm'); w.scene.environmentIntensity = w.envI ?? 0.5; } }
+    this.split = { world: w, x }; this.trim(key); this.invalidate(true); return w;
+  }
+  trim(keep) { const max = 4; const ks = [...this.cache.keys()]; for (const k of ks) { if (this.cache.size <= max) break; if (k === keep || k === this.key || (this.split && this.split.world.key === k) || this.cache.get(k).keep) continue; this.drop(k); } }
   drop(k) { const w = this.cache.get(k); if (!w) return; this.cache.delete(k); if (w.dispose) w.dispose(); w.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.userData.own) [].concat(o.material).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); }); }
   sleep() { this.asleep = true; this.hs = []; this.drawHot(); this.move = null; }
   wake() { if (!this.asleep) return; this.asleep = false; this.invalidate(true); }
   // Rendu dans un cadre de l'écran (visage pendant un appel, objet dans une fiche)
-  setClip(r) { this.clip = r; this.fitView(); this.invalidate(); }
-  setInset(i) { const n = { top: 0, bottom: 0, left: 0, right: 0, ...i }; const o = this.inset; if (Math.abs(n.top - o.top) + Math.abs(n.bottom - o.bottom) + Math.abs(n.left - o.left) + Math.abs(n.right - o.right) < 1) return; this.inset = n; this.fitView(); this.invalidate(); }
+  setClip(r) { const o = this.clip; if (r && o && Math.abs(r.x - o.x) + Math.abs(r.y - o.y) + Math.abs(r.w - o.w) + Math.abs(r.h - o.h) < 0.5) return; if (!r && !o) return; this.clip = r; this.refit(); this.invalidate(); }
+  setInset(i) { const n = { top: 0, bottom: 0, left: 0, right: 0, ...i }; const o = this.inset; if (Math.abs(n.top - o.top) + Math.abs(n.bottom - o.bottom) + Math.abs(n.left - o.left) + Math.abs(n.right - o.right) < 1) return; this.inset = n; this.refit(); this.invalidate(); }
   area() { const c = this.clip; if (c) return { x: c.x, y: c.y, w: c.w, h: c.h }; const i = this.inset; return { x: i.left, y: i.top, w: Math.max(40, this.w - i.left - i.right), h: Math.max(40, this.h - i.top - i.bottom) }; }
   // ---------- Caméra ----------
   // view : { target, yaw, pitch, fit:[largeur, hauteur] ou dist, fov, yawR, pitchR, zoomR, pan }
@@ -65,7 +75,7 @@ export class Stage {
   }
   distFor(fit, fov) { const a = this.area(); const t = Math.tan((fov * D2R) / 2); return Math.max(fit[1] / (2 * t), fit[0] / (2 * t * (a.w / a.h))); }
   view(v, ms = 0) {
-    if (!v) return; this.cur = v; this.fov = v.fov || 38; this.fitView(); const d = v.dist || this.distFor(v.fit || [2, 2], this.fov); const z = v.zoomR || [0.35, 1.25];
+    if (!v) return; this.cur = v; this.fov = v.fov || 38; this.fitView(); const d = v.dist || this.distFor(v.fit || [2, 2], this.fov); this.fitD = d; this.back = null; const z = v.zoomR || [0.35, 1.25];
     this.lim = { yaw: v.yawR ? [v.yaw + v.yawR[0], v.yaw + v.yawR[1]] : null, pitch: v.pitchR || [4, 82], dist: v.distR || [d * z[0], d * z[1]], pan: v.pan || null, home: new V(...v.target), lock: !!v.lock };
     this.focusId = null; const to = { yaw: v.yaw || 0, pitch: v.pitch ?? 25, dist: d, t: new V(...v.target) };
     if (!ms) { Object.assign(this.rig, { yaw: to.yaw, pitch: to.pitch, dist: to.dist, vy: 0, vp: 0 }); this.rig.t.copy(to.t); this.move = null; this.invalidate(); return; }
@@ -122,20 +132,23 @@ export class Stage {
     const near = this.hs.filter((h) => h.on && !h.off).map((h) => [h, Math.hypot(h.sx - x, h.sy - y)]).sort((a, b) => a[1] - b[1])[0]; if (near && near[1] < 34 && this.onHot) this.onHot(near[0].id);
   }
   // ---------- Points d'observation et étiquettes ----------
-  // hot : [{ id, p, n?, label, html?, cls?, title?, always?, back? }]
+  // hot : [{ id, p, n?, label, html?, cls?, title?, always?, near?, in? }]
+  //   near : ne se montre qu'à moins de « near » mètres ; in : se montre aussi quand on s'est approché du point « in ».
   setHot(list, cb) { this.hs = list.map((h) => ({ ...h, v: new V(...h.p), nn: h.n ? new V(...h.n).normalize() : null, on: false, occ: false })); this.onHot = cb || null; this.drawHot(); this.occlude = 0; this.invalidate(); }
   drawHot() {
     if (!this.layer) return; this.layer.innerHTML = this.hs.map((h, i) => `<button type="button" class="hs ${h.cls || ''}" data-h="${i}" data-id="${h.id}" style="visibility:hidden" aria-label="${String(h.title || h.label || h.id).replace(/"/g, '&quot;')}">${h.html || '<i></i>'}</button>`).join('');
     this.layer.querySelectorAll('.hs').forEach((b) => { const h = this.hs[+b.dataset.h]; h.el = b; b.onclick = (e) => { e.stopPropagation(); if (this.onHot) this.onHot(h.id); }; });
   }
   place() {
-    const v = new V(), d = new V(); const a = this.area(); const cam = this.cam.position; const check = this.occlude && now() > this.occlude; if (check) this.occlude = 0;
+    const v = new V(), d = new V(); const a = this.area(); let far = 0; const cam = this.cam.position; const check = this.occlude && now() > this.occlude; if (check) this.occlude = 0;
     for (const h of this.hs) {
       if (!h.el) continue; v.copy(h.v).project(this.cam); let sx, sy; if (this.clip) { sx = this.clip.x + ((v.x + 1) / 2) * this.clip.w; sy = this.clip.y + ((1 - v.y) / 2) * this.clip.h; } else { sx = ((v.x + 1) / 2) * this.w; sy = ((1 - v.y) / 2) * this.h; }
       let on = v.z < 1 && sx > a.x + 4 && sx < a.x + a.w - 4 && sy > a.y + 4 && sy < a.y + a.h - 4; if (on && h.nn && !h.always) { d.copy(cam).sub(h.v).normalize(); on = d.dot(h.nn) > (h.cone ?? 0.08); }
+      const mine = h.in && h.in === this.focusId; if (on && h.near && !mine && !h.off && h.v.distanceTo(cam) > h.near) { if (!this.focusId) far++; on = false; }
       if (check && on && !h.always && this.world) { d.copy(h.v).sub(cam); const L = d.length(); this.ray.set(cam, d.normalize()); this.ray.far = Math.max(0.01, L - (h.skin || Math.max(0.03, L * 0.03))); const hit = this.ray.intersectObject(this.world.scene, true).find((x) => x.object.visible && !x.object.userData.ghost && !['glass', 'ice'].includes(x.object.name)); this.ray.far = Infinity; h.occ = !!hit; }
-      h.sx = sx; h.sy = sy; const show = on && !h.off && (!this.focusId || h.inFocus === this.focusId || h.stay); h.on = on && !h.occ; const s = h.el.style; s.visibility = show ? 'visible' : 'hidden'; if (show) { s.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`; h.el.classList.toggle('occ', h.occ); }
+      h.sx = sx; h.sy = sy; const show = on && !h.off && (!this.focusId || mine || h.stay); h.on = on && !h.occ; const s = h.el.style; s.visibility = show ? 'visible' : 'hidden'; if (show) { s.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`; h.el.classList.toggle('occ', h.occ); }
     }
+    this.far = far;
   }
   toScreen(p) { const v = new V(...p).project(this.cam); return [((v.x + 1) / 2) * this.w, ((1 - v.y) / 2) * this.h]; }
   // ---------- Animations ----------
@@ -151,9 +164,12 @@ export class Stage {
     if (this.world.update && (amb || busy || this.dirty)) this.world.update(T / 1000, Math.min(0.1, (T - (this.lastAmb || T)) / 1000)); this.lastAmb = T; this.idle = false; if (busy || this.dirty) this.occlude = T + 160; this.render(T, busy); void t;
   }
   render(T = now(), busy = false) {
-    this.dirty = false; this.apply(); if (this.world.before) this.world.before(this.cam, this); const R = this.renderer; const c = this.clip;
+    this.dirty = false; this.apply(); const R = this.renderer; const c = this.clip; const sh = R.shadowMap.needsUpdate; let calls = 0, tris = 0;
+    const draw = (w) => { if (w.before) w.before(this.cam, this); R.toneMappingExposure = w.exposure || 1; R.setClearColor(w.bg || '#0a0908', 1); if (sh) R.shadowMap.needsUpdate = true; R.render(w.scene, this.cam); calls += R.info.render.calls; tris += R.info.render.triangles; };
     if (c) { R.setScissorTest(true); R.setScissor(c.x, this.h - c.y - c.h, c.w, c.h); R.setViewport(c.x, this.h - c.y - c.h, c.w, c.h); } else { R.setScissorTest(false); R.setViewport(0, 0, this.w, this.h); }
-    const a = now(); R.render(this.world.scene, this.cam); this.place(); this.count++; this.info = { calls: R.info.render.calls, tris: R.info.render.triangles }; const cost = now() - a;
+    const a = now(); const s = c ? null : this.split;
+    if (s) { const px = Math.round(clamp(s.x, 0, 1) * this.w); R.setScissorTest(true); if (px > 0) { R.setScissor(0, 0, px, this.h); draw(this.world); } if (px < this.w) { R.setScissor(px, 0, this.w - px, this.h); draw(s.world); } R.setScissorTest(false); } else draw(this.world);
+    this.place(); this.count++; this.info = { calls, tris }; if (this.onFrame) this.onFrame(this); const cost = now() - a;
     if (busy && this.last && T - this.last < 400) this.adapt(T - this.last, cost); this.last = T;
   }
   // Finesse automatique : si les images tardent, on dessine un peu moins fin ; jamais au point d'être illisible.
@@ -161,6 +177,8 @@ export class Stage {
     if (this.quality !== 'auto') return; const f = this.frames; f.push(ms); if (f.length < 14) return; const med = [...f].sort((x, y) => x - y)[7]; this.frames = []; const min = Math.min(1, this.maxRatio);
     if (med > 30 && this.ratio > min) { this.ratio = Math.max(min, this.ratio - 0.34); this.resize(); } else if (med > 70 && this.ratio > 0.7) { this.ratio = 0.7; this.resize(); }
   }
+  // Fondu entre deux décors : l'image actuelle est copiée dans « cv », que la page efface doucement.
+  copyTo(cv) { if (!this.world || !cv) return false; this.render(); cv.width = this.canvas.width; cv.height = this.canvas.height; cv.getContext('2d').drawImage(this.canvas, 0, 0); return true; }
   snapshot(type = 'image/webp', q = 0.8) { this.render(); return this.canvas.toDataURL(type, q); }
-  stats() { return { ...(this.info || {}), ratio: this.ratio, frames: this.count, asleep: this.asleep, world: this.key, focus: this.focusId, moving: !!this.move || this.tweens.length > 0, loading: loading.size, rig: { yaw: this.rig.yaw, pitch: this.rig.pitch, dist: this.rig.dist }, hot: this.hs.map((h) => ({ id: h.id, x: h.sx, y: h.sy, on: h.on, occ: h.occ })) }; }
+  stats() { return { ...(this.info || {}), ratio: this.ratio, frames: this.count, asleep: this.asleep, world: this.key, focus: this.focusId, far: this.far, split: this.split ? this.split.x : null, moving: !!this.move || this.tweens.length > 0, loading: loading.size, rig: { yaw: this.rig.yaw, pitch: this.rig.pitch, dist: this.rig.dist }, hot: this.hs.map((h) => ({ id: h.id, x: h.sx, y: h.sy, on: h.on, occ: h.occ })) }; }
 }
