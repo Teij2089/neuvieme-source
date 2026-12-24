@@ -1,6 +1,6 @@
 // Tests de bout en bout de l'épisode 17, « Noyer le poisson » : accueil, cadenas et code d'accès, sauvegarde propre,
 // partie solo complète (appel de la juge, écoutes téléphoniques, preuves en 3D, relevé bancaire, réalité augmentée, fouille à la lampe,
-// perquisition minutée, test ADN, plan 3D, reconstitution aux téléphones, aveu en direct, accusation) et partie à deux.
+// perquisition minutée, test ADN, plan 3D, reconstitution aux téléphones, aveu en direct, accusation), partie à deux, parties complètes à trois et à quatre.
 //   npm run test:ep17
 import crypto from 'node:crypto';
 import { test, before, after } from 'node:test';
@@ -268,3 +268,33 @@ test('2 joueurs : pièces réparties, écoute, objet 3D et relevé partagés, ch
   await A.waitForFunction(() => window.NS_APP.G.walk.pos.constant.length === 2, null, { timeout: 15000 });
   assert.deepEqual(errors, []);
 });
+
+for (const n of [3, 4]) {
+  test(`${n} joueurs, partie complète : un seul détenteur par pièce, un secret chacun, énigmes à tour de rôle, affaire résolue sur tous les téléphones`, async () => {
+    const errors = []; const ps = []; const profs = ['terrain', 'scientifique', 'interrogatoire', 'archives']; const names = ['Ana', 'Ben', 'Chloé', 'Dan'];
+    for (let i = 0; i < n; i++) ps.push(await phone(browser, BASE, errors, names[i], { 'ns-rdv-off': '1' }));
+    await create(ps[0], n, names[0], profs[0]);
+    for (let i = 1; i < n; i++) await link(BASE, ps[0], ps[i], names[i], profs[i]);
+    for (const p of ps) await p.waitForFunction((n) => Object.keys(window.NS_APP.G.players).length === n, n, { timeout: 15000 });
+    await signal(BASE, ps);
+    const roles = []; for (const p of ps) { await p.goto(BASE + '#/role'); await p.waitForSelector('#main h1'); roles.push(await p.textContent('#main')); }
+    assert.equal(new Set(roles).size, n, 'un secret différent par personne');
+    let turn = 0;
+    for (const act of [1, 2, 3]) {
+      const ids = C.pieces.filter((x) => x.act === act).map((x) => x.id);
+      const seen = await Promise.all(ps.map(async (p) => {
+        const mine = []; for (const id of ids) { await p.goto(BASE + '#/p/' + id); await p.waitForSelector('.paper-wrap, #req, #ovr', { timeout: 15000 }); if (await p.locator('.paper-wrap').count()) mine.push(id); }
+        return mine;
+      }));
+      for (const id of ids) assert.equal(seen.filter((l) => l.includes(id)).length, 1, id + ' : une seule personne la tient');
+      const counts = seen.map((l) => l.length); assert.ok(Math.max(...counts) - Math.min(...counts) <= 1, 'répartition équitable : ' + counts);
+      for (const z of C.puzzles.filter((x) => x.act === act).sort((a, b) => !!a.gate - !!b.gate)) {
+        await solve(BASE, ps[turn++ % n], z.id, z.answer);
+        for (const p of ps) await p.waitForFunction((id) => !!window.NS_APP.G.solved[id], z.id, { timeout: 15000 });
+      }
+      if (act < 3) { for (const p of ps) await p.waitForFunction((a) => window.NS_APP.G.act === a, act + 1, { timeout: 15000 }); await signal(BASE, ps); }
+    }
+    await accuse(BASE, ps[n - 1], RIGHT); for (const p of ps) await p.waitForSelector('text=Affaire résolue', { timeout: 20000 });
+    assert.deepEqual(errors, []);
+  });
+}
