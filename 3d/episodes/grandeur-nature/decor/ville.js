@@ -94,7 +94,7 @@ let HALO = null; export function halo(x, z, r, color, a = 0.5, lift = 0.35) { if
 /* La ville entière. st : { snowZ : neige jusqu'à cette ligne, lamps, church:{lit,clock,bent}, no7, basse (false : côté impair démoli), figures:{id:[x,z,angle]}, defs, marks, low } */
 export function town(st = {}) {
   st = { snowZ: SNOWZ, lamps: true, church: {}, no7: true, ...st }; const G = new THREE.Group(); const real = new THREE.Group(); G.add(real); const b = new N.Builder({ uv: K });
-  terrain(b, st); for (const o of HOUSES) if (!(o.no && (st.basse === false || (o.id === 'n7' && !st.no7)))) house(b, o, st); if (st.church !== false) church(b, st, st.church); workshop(b, st);
+  terrain(b, st); for (const o of HOUSES) if (!(o.no && (st.basse === false || (o.id === 'n7' && !st.no7)))) house(b, st.lits && st.lits[o.id] !== undefined ? { ...o, lit: st.lits[o.id] } : o, st); if (st.church !== false) church(b, st, st.church); workshop(b, st);
   // Terrain vague à la place des maisons démolies (ville vraie). basse:false : plus rien du côté impair.
   if (st.basse === false) for (const o of HOUSES.filter((x) => x.no && x.id !== 'n7')) for (let i = 0; i < 7; i++) b.box('ministone', [0.4 + hash(i, o.no) * 0.6, 0.3, 0.4 + hash(i, o.no + 3) * 0.5], { at: [o.x + (hash(i, o.no + 5) - 0.5) * o.w, ht(o.x, 42) + 0.06, 42.4 + (hash(i, o.no + 7) - 0.5) * 4.6], rot: [hash(i, 5) * 40, hash(i, 6) * 90, 0], color: '#9a8f80', bevel: 0.05 });
   if (!st.no7 || st.basse === false) { for (let i = 0; i < 22; i++) b.box('ministone', [0.5 + hash(i, 1) * 0.9, 0.4, 0.5 + hash(i, 2) * 0.7], { at: [-21 + (hash(i, 3) - 0.5) * 7, ht(-21, 42) + 0.1, 42.4 + (hash(i, 4) - 0.5) * 5], rot: [hash(i, 5) * 40, hash(i, 6) * 90, 0], color: '#9a8f80', bevel: 0.05 }); }

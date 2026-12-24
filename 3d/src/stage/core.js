@@ -104,8 +104,14 @@ export class Stage {
   controls() {
     const el = this.canvas; const P = new Map(); let moved = 0, t0 = 0, pinch = 0, mid = null; el.style.touchAction = 'none';
     const turn = (dx, dy) => { const r = this.rig; const k = 0.26 * clamp(r.dist / (this.lim.dist[1] || 1), 0.35, 1); r.yaw -= dx * k; r.pitch += dy * k * 0.8; r.vy = -dx * k; r.vp = dy * k * 0.8; this.limit(); this.touched = now(); this.invalidate(); };
-    this.turn = turn;
-    el.addEventListener('pointerdown', (e) => { if (this.asleep || (this.lim.lock && !this.onDrag)) { P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; t0 = now(); return; } try { el.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } P.set(e.pointerId, [e.clientX, e.clientY]); this.move = null; this.rig.vy = this.rig.vp = 0; if (P.size === 1) { moved = 0; t0 = now(); if (this.onDrag) this.onDrag('start', e); } if (P.size === 2) { const [a, b] = [...P.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; moved = 99; } });
+    this.turn = turn; const two = () => { const [a, b] = [...P.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; moved = 99; };
+    el.addEventListener('pointerdown', (e) => { if (this.asleep || (this.lim.lock && !this.onDrag)) { P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; t0 = now(); return; } try { el.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } P.set(e.pointerId, [e.clientX, e.clientY]); this.move = null; this.rig.vy = this.rig.vp = 0; if (P.size === 1) { moved = 0; t0 = now(); if (this.onDrag) this.onDrag('start', e); } if (P.size === 2) two(); });
+    // Un doigt posé sur un point, puis déplacé, fait tourner la scène comme partout ailleurs.
+    const L = this.layer, H = new Map(); if (L) {
+      L.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('.hs')) H.set(e.pointerId, [e.clientX, e.clientY]); });
+      L.addEventListener('pointermove', (e) => { const h = H.get(e.pointerId); if (!h || this.asleep || Math.hypot(e.clientX - h[0], e.clientY - h[1]) < 9) return; H.delete(e.pointerId); if (this.lim.lock && !this.onDrag) return; try { el.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } P.set(e.pointerId, [e.clientX, e.clientY]); this.move = null; this.rig.vy = this.rig.vp = 0; moved = 99; if (P.size === 1 && this.onDrag) this.onDrag('start', e); if (P.size === 2) two(); });
+      for (const t of ['pointerup', 'pointercancel']) L.addEventListener(t, (e) => H.delete(e.pointerId));
+    }
     el.addEventListener('pointermove', (e) => {
       const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; moved += Math.abs(dx) + Math.abs(dy); if (this.asleep) return;
       if (this.onDrag && P.size === 1) { this.onDrag('move', e, dx, dy); return; } if (this.lim.lock) return;
@@ -148,7 +154,7 @@ export class Stage {
       if (!h.el) continue; v.copy(h.v).project(this.cam); let sx, sy; if (this.clip) { sx = this.clip.x + ((v.x + 1) / 2) * this.clip.w; sy = this.clip.y + ((1 - v.y) / 2) * this.clip.h; } else { sx = ((v.x + 1) / 2) * this.w; sy = ((1 - v.y) / 2) * this.h; }
       let on = v.z < 1 && sx > a.x + 4 && sx < a.x + a.w - 4 && sy > a.y + 4 && sy < a.y + a.h - 4; if (on && h.nn && !h.always) { d.copy(cam).sub(h.v).normalize(); on = d.dot(h.nn) > (h.cone ?? 0.08); } const sp = h.then && this.split; if (on && sp && sx < this.split.x * this.w) on = false;
       const mine = h.in && h.in === this.focusId; if (on && h.near && !mine && !h.off && h.v.distanceTo(cam) > h.near) { if (!this.focusId) far++; on = false; }
-      h.sx = sx; h.sy = sy; const show = on && !h.off && (!this.focusId || mine || h.stay); h.vis = on; h.on = on && !h.occ; const s = h.el.style; s.visibility = show ? 'visible' : 'hidden'; if (show) { s.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`; h.el.classList.toggle('occ', h.occ); }
+      h.sx = sx; h.sy = sy; const show = on && !h.off && (!this.focusId || mine || h.stay); h.vis = on; h.on = on && !h.occ; const s = h.el.style; s.visibility = show ? 'visible' : 'hidden'; if (show && h.cls === 'lb') { const m = (h.ew = h.ew || h.el.offsetWidth) / 2 + 4; sx = clamp(sx, a.x + m, Math.max(a.x + m, a.x + a.w - m)); } if (show) { s.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`; h.el.classList.toggle('occ', h.occ); }
     }
     this.far = far;
   }

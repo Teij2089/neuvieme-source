@@ -36,12 +36,12 @@ const HAUT = { belvedere: 0.05, eglise: 0.12, cimetiere: 0.1, ecole: 0.24, ateli
 // D'où regarder chaque lieu sans qu'un toit le cache : [lacet, hauteur, distance]
 const ANGLE = { cimetiere: [120, 36], cafe: [62, 36], n7: [104, 38], lambert: [300, 38], place: [104, 36, 0.9], ernest: [62, 40], eglise: [34, 34, 1.0], barriere: [48, 40], cour: [62, 40], belvedere: [48, 27, 0.9] };
 export function ville(p = {}) {
-  const scene = new THREE.Scene(); const T = V.town({ no7: p.no7 !== false, lamps: true, haloA: 0.4, church: { lit: p.eglise !== false, clock: p.clock || [13, 0] }, snowZ: p.neige === false ? V.SNOWZ : 60 }); scene.add(T);
+  const scene = new THREE.Scene(); const T = V.town({ no7: p.no7 !== false, lamps: true, haloA: 0.4, church: { lit: p.eglise !== false, clock: p.clock || [13, 0] }, snowZ: p.neige === false ? V.SNOWZ : 60, lits: p.lits }); scene.add(T);
   const b = new N.Builder(); b.box('varnish', [3.2, 0.06, 2.2], { at: [0, -0.075, 0], color: '#6d4427', bevel: 0.014, seg: [10, 1, 7] }); b.box('varnish', [3.18, 0.05, 0.05], { at: [0, -0.03, 1.05], color: '#83532f', bevel: 0.012 }); b.box('varnish', [3.18, 0.05, 0.05], { at: [0, -0.03, -1.05], color: '#83532f', bevel: 0.012 }); for (const s of [-1, 1]) b.box('varnish', [0.05, 0.05, 2.1], { at: [s * 1.57, -0.03, 0], color: '#83532f', bevel: 0.012 }); scene.add(b.build({ name: 'plateau', cast: false }));
   nuitBleue(scene); const w = new THREE.PointLight('#ffb766', 0.7, 2.4, 2); w.position.set(0.5, 0.9, 0.7); scene.add(w);
   const anchors = {}; for (const [k, [x, z]] of Object.entries(V.PLACES)) { const a = V.at(x, z, 0.1); const up = HAUT[k] || 0.14; anchors[k] = { p: [a[0], a[1] + 0.03, a[2]], pin: [a[0], a[1] + up + 0.03, a[2]], pawn: V.at(x, z, 0.1), n: vers(...(ANGLE[k] || [24, 40])), dist: (ANGLE[k] || [])[2] || 0.78 }; }
   return { scene, anchors, pawn: 0.085, env: 'night', envI: 0.42, exposure: 1.18, bg: '#0a0f1a', town: T,
-    view: { target: [-0.02, 0.1, 0], yaw: 86, pitch: 58, fit: [2.12, 3.0], fov: 30, pitchR: [18, 84], zoomR: [0.24, 1.12], pan: [1.4, 0.1, 0.9] }, viewWide: { target: [0, 0.1, 0.06], yaw: -8, pitch: 44, fit: [3.3, 2.1], fov: 30, pitchR: [18, 84], zoomR: [0.24, 1.12], pan: [1.4, 0.1, 0.9] } };
+    view: { target: [-0.02, 0.1, -0.07], yaw: 86, pitch: 58, fit: [2.2, 3.0], fov: 30, pitchR: [18, 84], zoomR: [0.24, 1.12], pan: [1.4, 0.1, 0.9] }, viewWide: { target: [0, 0.1, 0.06], yaw: -8, pitch: 44, fit: [3.3, 2.1], fov: 30, pitchR: [18, 84], zoomR: [0.24, 1.12], pan: [1.4, 0.1, 0.9] } };
 }
 
 // ---------- La maquette dans l'état de cette nuit-là : c'est elle qu'on photographie ----------
@@ -59,8 +59,8 @@ export function maquette(p = {}) {
 // ---------- Le film : l'atelier de nuit, avec des figurines grandeur nature ----------
 const TAILLE = { s5: 1.76, blanche: 1.58, s3: 1.64, s4: 1.72, s6: 1.66, s7: 1.74, s1: 1.66, s2: 1.72, mina: 1.2 };
 export function film(p = {}) {
-  const w = room({ when: 'nuit', town: { ...table({ soir: true }), church: false }, film: true }); const G = {}; const place = (id, [x, z, a = 0, y = 0, tip = 0], arm) => { let g = G[id]; if (!g) { g = G[id] = N.figure(GENS[id], { base: false, arm }); g.scale.setScalar(TAILLE[id] || 1.7); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); w.scene.add(g); } g.visible = true; g.position.set(x, y, z); g.rotation.set(0, a * D2R, tip * D2R, 'YXZ'); };
-  // shot : ce que montre le plan. gens : { id: [x, z, angle, hauteur, inclinaison] } ; eglise : allumée ou non ; escabeau : 'debout' | 'tombé' | 'alu'
+  const w = room({ when: 'nuit', town: { ...table({ soir: true }), church: false }, film: true }); const G = {}; const place = (id, [x, z, a = 0, y = 0, tip = 0, o = {}]) => { let g = G[id]; if (!g) { g = G[id] = N.figure(GENS[id], { base: false, live: true }); g.scale.setScalar(TAILLE[id] || 1.7); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); w.scene.add(g); } g.visible = true; g.position.set(x, y, z); g.rotation.set((o.lean || 0) * D2R, a * D2R, tip * D2R, 'YXZ'); N.pose(g, 0); if (o.arm && g.userData.arm) { const [ax, az, fx, fz] = o.arm; g.userData.arm.rotation.set(ax * D2R, 0, az * D2R); g.userData.fore.rotation.set(fx * D2R, 0, fz * D2R); } };
+  // shot : ce que montre le plan. gens : { id: [x, z, angle, hauteur, inclinaison, { lean, arm: [épaule x, épaule z, coude x, coude z] }] } ; eglise : allumée ou non ; escabeau : 'debout' | 'tombé' | 'alu'
   w.shot = (a) => { for (const g of Object.values(G)) g.visible = false; for (const [id, v] of Object.entries(a.gens || {})) place(id, v); w.etat(a); }; w.etat({});
   w.view = { target: [0.1, 1.0, -0.6], yaw: 24, pitch: 20, fit: [3.4, 2.9], fov: 34, pitchR: [2, 78], zoomR: [0.12, 1.6], pan: [3, 1.2, 2.6] }; w.anchors = {}; void p; return w;
 }

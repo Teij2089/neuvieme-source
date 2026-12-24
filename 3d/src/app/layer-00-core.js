@@ -66,8 +66,8 @@
   }
   // La scène se cadre dans la zone libre : sous la barre du haut, au-dessus du volet et de la légende.
   function inset3() {
-    if (!UI3.ok) return; if (S3.clip) { if (UI3.relay) UI3.relay(); return; } const hud = $('.v3-hud'); const cap = $('#cap3'); const v3 = UI3.mode === 'v3'; const sh = v3 && $('#sheet3'); const w = wide3();
-    S3.setInset({ top: (UI3.top || 0) + (v3 && hud && hud.offsetHeight > 8 ? hud.offsetHeight : 0), bottom: (UI3.bot || 0) + (sh && !w ? (sh.classList.contains('half') && sh.classList.contains('open') ? sh.offsetHeight : PEEK) : 0) + (!cap.hidden && !w ? cap.offsetHeight + 8 : 0), right: sh && w ? sh.offsetWidth : 0 });
+    if (!UI3.ok) return; if (S3.clip) { if (UI3.relay) UI3.relay(); return; } const hud = $('.v3-hud'); const cap = $('#cap3'); const v3 = UI3.mode === 'v3'; const sh = v3 && $('#sheet3'); const w = wide3(); const dk = v3 && !w && $('.dock3.pousse3'); // un panneau « pousse3 » pousse la scène au-dessus de lui
+    S3.setInset({ top: (UI3.top || 0) + (v3 && hud && hud.offsetHeight > 8 ? hud.offsetHeight : 0), bottom: (UI3.bot || 0) + (sh && !w ? (sh.classList.contains('half') && sh.classList.contains('open') ? sh.offsetHeight : PEEK) : 0) + (!cap.hidden && !w ? cap.offsetHeight + 8 : dk ? Math.min(dk.offsetHeight + 6, innerHeight * 0.44) : 0), right: sh && w ? sh.offsetWidth : 0 });
     if (UI3.relay) UI3.relay();
   }
 
