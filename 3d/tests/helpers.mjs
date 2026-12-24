@@ -56,6 +56,9 @@ export async function phone(browser, url, errors, label, o = {}) {
   if (o.clock) await page.clock.install({ time: new Date(o.clock) }); await page.goto(url); return page;
 }
 
+// Copie la partie d'un téléphone, pour la rouvrir ailleurs (init) sans la rejouer.
+export const garder = (p) => p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k !== 'test-init').map((k) => [k, localStorage.getItem(k)])));
+
 // ---------- Partie ----------
 export const go = async (p, h) => { await p.evaluate((x) => { if (location.hash === x) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = x; }, h); await p.waitForTimeout(60); await settle(p); };
 export const hash = (p) => p.evaluate(() => location.hash);
@@ -99,7 +102,7 @@ export async function accuse(p, a = RIGHT) {
 
 // ---------- Dans la scène ----------
 // Points d'observation qu'un doigt peut toucher en ce moment : { id: [x, y] }
-export const spots = (p) => p.evaluate(() => { const s = window.NS3D.stage; s.occlude = 1; s.occQ = null; for (let i = 0; i < 60; i++) { s.hide(performance.now()); if (s.occQ && !s.occQ.length) break; } const free = (h) => { const t = document.elementFromPoint(h.sx, h.sy), b = t && t.closest('.hs'); if (b) return b === h.el || (!h.html && !s.hs.find((q) => q.el === b).html); return !!t && !!t.closest('canvas, #hot3'); }; return Object.fromEntries(s.hs.filter((h) => h.on && !h.occ && !h.off && free(h)).map((h) => [h.id, [h.sx, h.sy]])); });
+export const spots = (p) => p.evaluate(() => { const s = window.NS3D.stage; s.occlude = 1; s.occQ = null; for (let i = 0; i < 60; i++) { s.hide(performance.now()); if (s.occQ && !s.occQ.length) break; } const at = (h) => { const e = h.html && h.el.querySelector('.dot, .chip3'); if (!e) return [h.sx, h.sy]; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }; const free = (h) => { const t = document.elementFromPoint(...at(h)), b = t && t.closest('.hs'); if (b) return b === h.el || (!h.html && !s.hs.find((q) => q.el === b).html); return !!t && !!t.closest('canvas, #hot3'); }; return Object.fromEntries(s.hs.filter((h) => h.on && !h.occ && !h.off && free(h)).map((h) => [h.id, at(h)])); });
 export const stats = (p) => p.evaluate(() => window.NS3D.stage.stats());
 // Un vrai doigt (événements tactiles du navigateur) : toucher, glisser, pincer.
 export async function finger(p) {
@@ -122,10 +125,12 @@ export async function findSpot(p, id) {
       return { dy, dp: pitch - r.pitch, px, A, at, near: h.near && h.v.distanceTo(g.cam.position) > h.near * 0.96, out: at[0] < A.x + 6 || at[0] > A.x + A.w - 6 || at[1] < A.y + 6 || at[1] > A.y + A.h - 6, close: r.dist < g.fitD * 0.92 };
     }, [id, AROUND[k]]);
     if (!q) throw new Error('Point absent de la scène : ' + id); const { A } = q; const cx = A.x + A.w / 2, cy = A.y + A.h / 2; const lim = (v, a, b) => Math.max(a, Math.min(b, v)); p.gestes++;
+    // Les doigts se posent sur la scène, à distance des boutons (le navigateur accorde au bouton voisin un doigt posé tout près) : on remonte un peu s'il le faut.
+    const clear = (l) => p.evaluate(([pts, top]) => { const ok = (x, y) => { const e = document.elementFromPoint(x, y); return !e || !!e.closest('canvas, #hot3'); }; for (let up = 0; up < 260; up += 16) if (pts.every(([x, y]) => y - up > top && [[0, 0], [20, 0], [-20, 0], [0, 20], [0, -20]].every(([a, b]) => ok(x + a, y - up + b)))) return up; return 0; }, [l, A.y + 12]);
     if (q.out && q.close) await f.pinch(cx, cy, 200, 90, 3);
-    else if (Math.abs(q.dy) > 6 || Math.abs(q.dp) > 8) { const dx = lim(-q.dy / q.px, -A.w * 0.7, A.w * 0.7), dv = lim(q.dp / (q.px * 0.8), -A.h * 0.6, A.h * 0.6); await f.drag(cx - dx / 2, cy - dv / 2, dx, dv, 3); } else if (q.near) await f.pinch(lim(q.at[0], A.x + 90, A.x + A.w - 90), lim(q.at[1], A.y + 20, A.y + A.h - 20), 70, 170, 3); else k++;
+    else if (Math.abs(q.dy) > 6 || Math.abs(q.dp) > 8) { const dx = lim(-q.dy / q.px, -A.w * 0.7, A.w * 0.7), dv = lim(q.dp / (q.px * 0.8), -A.h * 0.6, A.h * 0.6); const up = await clear([[cx - dx / 2, cy - dv / 2]]); await f.drag(cx - dx / 2, cy - dv / 2 - up, dx, dv, 3); } else if (q.near) { const x = lim(q.at[0], A.x + 90, A.x + A.w - 90), y = lim(q.at[1], A.y + 20, A.y + A.h - 20); const up = await clear([[x - 35, y], [x + 35, y]]); await f.pinch(x, y - up, 70, 170, 3); } else k++;
   }
-  throw new Error('Point introuvable en tournant autour de la scène : ' + id + ' (visibles : ' + Object.keys(s).join(', ') + ')');
+  const top = await p.evaluate(() => { const A = window.NS3D.stage.area(); const e = document.elementFromPoint(A.x + A.w / 2, A.y + A.h / 2); return e ? (e.closest('[id]') || e).id || e.className : 'rien'; }); throw new Error(`Point introuvable en tournant autour de la scène : ${id} (visibles : ${Object.keys(s).join(', ')} ; au premier plan : ${top})`);
 }
 // Touche un point et lit la légende.
 export async function look(p, id, o = {}) {

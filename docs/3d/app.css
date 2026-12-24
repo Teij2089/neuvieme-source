@@ -670,7 +670,7 @@ button.tapl:hover:not(:disabled) { border-color: var(--acc); }
 .bk-sum { font-weight: 700; }
 
 /* ===== Application 3D — par-dessus les styles du jeu d'origine ===== */
-:root { --top3: 58px; --bot3: 0px; --peek3: 62px; --bois: #0c0a08; }
+:root { --top3: 58px; --bot3: 0px; --peek3: 62px; --col3: 0px; --bois: #0c0a08; }
 html, body.app3d { background: var(--bois); }
 body.app3d { background-image: none; overflow-x: hidden; }
 #stage3, #fade3 { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
@@ -745,8 +745,11 @@ body.v3 .toast.on { transform: translateX(-50%); }
 @keyframes hs3 { 50% { transform: scale(1.22); } }
 .chip3 { display: inline-flex; align-items: center; gap: .32rem; white-space: nowrap; font-size: .74rem; font-weight: 600; letter-spacing: .01em; line-height: 1; padding: .36rem .55rem; border-radius: 99px; background: rgba(14, 11, 8, .78); border: 1px solid rgba(255, 220, 160, .34); color: #fbf3e2; box-shadow: 0 2px 8px rgba(0, 0, 0, .45); }
 .chip3 b { color: var(--acc2); font-weight: 700; }
+.chip3.lieu3 { flex-direction: column; gap: .18rem; border-radius: 12px; padding: .3rem .5rem; } .chip3.lieu3 span { font-size: .68rem; opacity: .85; } .chip3.pris { background: rgba(20, 44, 32, .9); border-color: #8fd3a8; }
 .chip3.hot { background: #b5382f; border-color: #ffb4a8; } .chip3.hot b { color: #fff; }
-.pin3 { display: grid; justify-items: center; gap: .15rem; }
+.pin3 { position: relative; display: grid; justify-items: center; gap: .15rem; }
+.hs.pin, .hs.lb { pointer-events: none; } .pin3 .dot, .pin3 .nm, .hs.lb > * { pointer-events: auto; }
+.pin3 .tige { all: unset; position: absolute; left: 50%; top: 50%; width: 0; height: 2px; margin-top: -1px; transform-origin: 0 50%; background: #fff3d8; box-shadow: 0 0 4px #000; border-radius: 2px; pointer-events: none; }
 .pin3 .dot { width: 34px; height: 34px; border-radius: 50% 50% 50% 6px; transform: rotate(-45deg); background: #f0b44c; border: 2px solid #fff3d8; box-shadow: 0 3px 10px rgba(0, 0, 0, .6); display: grid; place-items: center; color: #1a1205; font-size: 1rem; }
 .pin3 .dot > span { transform: rotate(45deg); line-height: 1; }
 .pin3.lk .dot { background: #3a332a; color: #e7dcc4; border-color: #9a8a6c; }
@@ -768,13 +771,14 @@ body.v3 .toast.on { transform: translateX(-50%); }
 
 /* Rideau « maintenant / cette nuit-là » */
 .cur3 { position: absolute; left: 0; right: 0; bottom: calc(var(--peek3) + .7rem); padding: 0 1.1rem; }
-.cur3 .lab { display: flex; justify-content: space-between; font-size: .78rem; font-weight: 700; margin-bottom: .1rem; text-shadow: 0 1px 6px #000; }
+.cur3 .lab { display: flex; justify-content: space-between; gap: .5rem; border: 0; background: none; padding: 0; margin: 0 0 .1rem; font-size: .78rem; font-weight: 700; } .cur3 .lab span { background: rgba(10, 8, 6, .84); border-radius: 8px; padding: .1rem .5rem; }
 .cur3 input[type=range] { width: 100%; height: 44px; accent-color: var(--acc); }
 .barre3 { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: linear-gradient(#fff0, #ffe2a8 12%, #ffe2a8 88%, #fff0); box-shadow: 0 0 16px rgba(255, 210, 130, .8); pointer-events: none !important; }
 
 /* Commandes au-dessus de la scène (cadrage, film, reconstitution…) */
 .dock3 { position: absolute; left: 0; right: 0; bottom: calc(var(--peek3) + .5rem); padding: 0 .7rem; display: grid; gap: .45rem; justify-items: center; }
-.dock3 .row { justify-content: center; gap: .45rem; }
+.tour3 { position: absolute; right: .5rem; bottom: calc(var(--peek3) + .5rem); display: grid; gap: .35rem; pointer-events: none !important; } .tour3 .btn { pointer-events: auto; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
+.dock3 .row { justify-content: center; gap: .45rem; } .dock3 .tabs3 { gap: .3rem; } .dock3 .tabs3 .tb3 { padding: .3rem .45rem; font-size: .82rem; }
 .dock3 .btn { min-height: 46px; padding: .5rem .95rem; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
 .sub3 { background: rgba(10, 8, 6, .84); border-radius: 12px; padding: .55rem .85rem; max-width: 620px; text-align: center; font-size: .97rem; line-height: 1.45; margin: 0; max-height: 26vh; overflow-y: auto; }
 .clk3 { font-family: 'Oswald', sans-serif; font-size: 1.35rem; letter-spacing: .06em; background: rgba(10, 8, 6, .84); border-radius: 10px; padding: .12rem .7rem; }
@@ -786,27 +790,31 @@ body.v3 .toast.on { transform: translateX(-50%); }
 .zones3 summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .zones3 .btn { width: 100%; justify-content: flex-start; margin-bottom: .4rem; font-weight: 500; }
 
-/* Grand écran : le volet devient une colonne à droite */
-@media (min-width: 900px) {
-  .v3-sheet { left: auto; right: 0; top: 0; bottom: 0; width: 390px; height: auto; border-radius: 0; border-width: 0 0 0 1px; transform: none; }
-  .v3-grip { cursor: default; } .v3-grip .bar, .v3-grip .chev { display: none; }
-  .v3-body { visibility: visible; }
-  .v3-hud, .cur3, .dock3 { right: 390px; } .cur3, .dock3 { bottom: .9rem; }
-  .v3 #cap3 { right: 410px; left: 20px; bottom: calc(var(--bot3) + 20px); }
-  .vphone main { flex-direction: row; } .call3 { width: 46%; height: auto; border-bottom: 0; border-right: 1px solid #3a332a; }
-}
-/* Téléphone couché : le volet prend la moitié droite */
-@media (max-height: 480px) and (min-width: 600px) and (max-width: 899px) {
-  .call3 { height: 120px; } .v3-sheet { height: 92%; } #cap3 .cap-in { max-height: 40vh; }
-}
+/* Grand écran, ou téléphone couché : le volet devient une colonne à droite (classe posée par measure3) */
+.cote3 .v3-sheet, .cote3 .v3-sheet.half { left: auto; right: 0; top: 0; bottom: 0; width: var(--col3); height: auto; border-radius: 0; border-width: 0 0 0 1px; transform: none; }
+.cote3 .v3-grip { cursor: default; } .cote3 .v3-grip .bar, .cote3 .v3-grip .chev { display: none; }
+.cote3 .v3-body { visibility: visible; }
+.cote3 .v3-hud, .cote3 .cur3, .cote3 .dock3, .cote3 .hint3 { right: var(--col3); } .cote3 .cur3, .cote3 .dock3, .cote3 .hint3, .cote3 .tour3 { bottom: .9rem; } .cote3 .tour3 { right: calc(var(--col3) + .7rem); } .cote3 .haut3 { bottom: auto; }
+.cote3.v3 #cap3 { right: calc(var(--col3) + 20px); left: 20px; bottom: calc(var(--bot3) + 20px); }
+.cote3.vphone main { flex-direction: row; } .cote3 .call3 { width: 46%; height: auto; border-bottom: 0; border-right: 1px solid #3a332a; }
+/* Téléphone couché : des barres fines, pour rendre la hauteur à la scène */
+.couche3 .topbar { padding: .1rem .8rem; } .couche3 .tabbar a { flex-direction: row; justify-content: center; gap: .4rem; min-height: 42px; padding: 0; } .couche3 .tabbar a .ti { font-size: 1.05rem; } .couche3 .tabbar .badge { top: .1rem; right: 5%; }
+.couche3 .v3-hud { padding: .25rem .4rem; gap: .3rem; } .couche3 .v3-grip { height: 48px; padding: .2rem .9rem; } .couche3 .v3-body { padding: 0 .9rem 1rem; }
+.couche3 .cur3, .couche3 .dock3, .couche3 .hint3, .couche3 .tour3 { bottom: .4rem; } .couche3 .dock3:has(.mix3) { grid-auto-flow: column; grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .couche3 .cur3 .lab { margin-bottom: -.5rem; } .couche3.v3 #cap3 { right: calc(var(--col3) + 8px); left: 8px; bottom: calc(var(--bot3) + 8px); padding: .5rem .7rem; } .couche3 #cap3 .cap-in { max-height: 30vh; }
 @media (prefers-reduced-motion: reduce) { .hs i, #cap3 { animation: none; } .v3-sheet, #veil3, #fade3.go { transition: none; } }
 .hint3 { position: absolute; left: 0; right: 0; bottom: calc(var(--peek3) + .6rem); margin: 0 auto; width: fit-content; max-width: 86%; text-align: center; font-size: .82rem; background: rgba(10, 8, 6, .8); border: 1px solid rgba(255, 220, 160, .3); border-radius: 99px; padding: .3rem .9rem; pointer-events: none !important; }
-.hint3[hidden] { display: none; } .cur3 ~ .hint3 { bottom: calc(var(--peek3) + 5.9rem); }
+.hint3[hidden] { display: none; } .cur3 ~ .hint3 { bottom: calc(var(--peek3) + 5.9rem); } .cote3 .cur3 ~ .hint3 { bottom: 5.9rem; }
 .haut3 { bottom: auto; top: 3.4rem; }
 .ferme3 #veil3 { opacity: .72; background: rgba(8, 7, 6, .9); }
 .mix3 { display: flex; align-items: center; gap: .6rem; font-size: .8rem; font-weight: 600; background: rgba(10, 8, 6, .84); border-radius: 99px; padding: 0 .9rem; width: min(100%, 420px); }
 .mix3 input { flex: 1; height: 44px; accent-color: var(--acc); }
 .glow3 { animation: glow3 1s infinite ease-in-out; } @keyframes glow3 { 50% { box-shadow: 0 0 0 6px rgba(240, 180, 76, .35), 0 0 26px rgba(255, 210, 130, .9); } }
+.csub3:empty { display: none; }
+/* Petit téléphone : les commandes se font discrètes, le décor garde sa place */
+@media (max-width: 380px), (max-height: 700px) {
+  .dock3 { gap: .35rem; padding: 0 .5rem; } .dock3 .row, .dock3 .tabs3 { gap: .3rem; } .dock3 .btn { min-height: 42px; padding: .35rem .7rem; font-size: .92rem; } .dock3 .tb3 { padding: .3rem .5rem; font-size: .84rem; } .dock3 .tabs3 .tb3 { padding: .3rem .36rem; font-size: .79rem; }
+  .sub3 { font-size: .88rem; line-height: 1.38; padding: .4rem .7rem; } .film3 .film-notes { display: none; }
+}
 .cadi { width: 100%; height: 100%; } .cadi img, .cadi svg { width: 100%; height: 100%; object-fit: cover; display: block; }
 .flash3 { position: fixed; inset: 0; z-index: 40; background: #fff; pointer-events: none; animation: flash3 .55s ease-out forwards; } @keyframes flash3 { to { opacity: 0; } }
 .vid3 { position: absolute; top: calc(-1 * var(--top3)); left: 0; width: 100vw; height: 100vh; object-fit: cover; pointer-events: none !important; }
@@ -814,10 +822,7 @@ body.v3 .toast.on { transform: translateX(-50%); }
 .rond3 { min-width: 46px; padding: .4rem; justify-content: center; font-size: 1.2rem; }
 .rec3 { color: #ff6b5a; animation: hs3 1.6s infinite; display: inline-block; }
 .v3-sheet.half { height: min(54%, 520px); }
-@media (min-width: 900px) { .v3-sheet.half { height: auto; } .hint3 { right: 390px; bottom: .9rem; } .haut3 { bottom: auto; } }
-.pin .nolab .nm, .pin.nolab .nm { visibility: hidden; }
-.pin .nm { translate: var(--dx, 0) 0; }
-.pin.uplab .nm { transform: translateY(calc(-34px - 100% - .3rem)); }
+.pin.nolab .nm { visibility: hidden; }
 .v3 .film-screen, .v3 .film-ctl, .v3 .v3-body .film-notes { display: none; }
 .film3 .film-notes { font-size: .84rem; background: rgba(10, 8, 6, .84); border-radius: 10px; padding: .35rem .7rem; max-width: 620px; max-height: 16vh; overflow-y: auto; margin: 0; } .film3 .film-notes p { margin: .15rem 0; }
 .vphone .suspect-head, .vphone .crack-screen, .vphone .vs, .vphone .tv-top, .vphone .tv-screen { display: none; }

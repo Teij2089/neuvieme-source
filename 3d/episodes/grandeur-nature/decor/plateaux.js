@@ -41,7 +41,7 @@ export function ville(p = {}) {
   nuitBleue(scene); const w = new THREE.PointLight('#ffb766', 0.7, 2.4, 2); w.position.set(0.5, 0.9, 0.7); scene.add(w);
   const anchors = {}; for (const [k, [x, z]] of Object.entries(V.PLACES)) { const a = V.at(x, z, 0.1); const up = HAUT[k] || 0.14; anchors[k] = { p: [a[0], a[1] + 0.03, a[2]], pin: [a[0], a[1] + up + 0.03, a[2]], pawn: V.at(x, z, 0.1), n: vers(...(ANGLE[k] || [24, 40])), dist: (ANGLE[k] || [])[2] || 0.78 }; }
   return { scene, anchors, pawn: 0.085, env: 'night', envI: 0.42, exposure: 1.18, bg: '#0a0f1a', town: T,
-    view: { target: [-0.02, 0.1, -0.07], yaw: 86, pitch: 58, fit: [2.2, 3.0], fov: 30, pitchR: [18, 84], zoomR: [0.24, 1.12], pan: [1.4, 0.1, 0.9] }, viewWide: { target: [0, 0.1, 0.06], yaw: -8, pitch: 44, fit: [3.3, 2.1], fov: 30, pitchR: [18, 84], zoomR: [0.24, 1.12], pan: [1.4, 0.1, 0.9] } };
+    view: { target: [-0.02, 0.1, -0.07], yaw: 86, pitch: 58, fit: [2.62, 3.0], fov: 30, pitchR: [18, 84], zoomR: [0.24, 1.12], pan: [1.4, 0.1, 0.9] }, viewWide: { target: [0, 0.16, 0.02], yaw: -8, pitch: 44, fit: [3.3, 2.5], fov: 30, pitchR: [18, 84], zoomR: [0.24, 1.12], pan: [1.4, 0.1, 0.9] } };
 }
 
 // ---------- La maquette dans l'état de cette nuit-là : c'est elle qu'on photographie ----------

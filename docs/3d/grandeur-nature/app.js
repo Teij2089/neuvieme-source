@@ -3190,7 +3190,8 @@
      ====================================================================== */
   const N3 = window.NS3D || null; const S3 = N3 ? N3.stage : null; const V0 = { ...views };
   const UI3 = { ok: false, next: null, mode: 'vtext', open: {}, sig: '', scroll: {}, images: {}, seen3: {}, get stage() { return S3; } };
-  const wide3 = () => innerWidth >= 900; const PEEK = 62;
+  // Sur un grand écran, ou un téléphone couché, le texte se range en colonne à droite de la scène.
+  const low3 = () => innerHeight <= 500 && innerWidth >= 560 && innerWidth > innerHeight; const wide3 = () => innerWidth >= 900 || low3(); const PEEK = 62;
   const css3 = (k, v) => document.documentElement.style.setProperty(k, v);
 
   // ---------- Mise en route ----------
@@ -3204,9 +3205,13 @@
   // Un décor qui échoue ne bloque jamais la partie : on continue en listes.
   function fail3(e) { console.error('Scène 3D :', e); UI3.ok = false; UI3.error = String((e && e.stack) || e); document.body.classList.add('no3d'); if (S3 && S3.ok) S3.sleep(); toast('La scène 3D ne peut pas s’afficher ici : la partie continue en listes.'); refresh(); }
 
+  // Neige, feu, lampe qui se balance : une minute après le dernier toucher, tout se fige, pour la batterie.
+  document.addEventListener('pointerdown', () => { if (S3) S3.woke = performance.now(); }, { capture: true, passive: true });
+
   // ---------- Écrans ----------
   function mode3(m) { const b = document.body.classList; ['v3', 'vphone', 'vhero', 'vtext'].forEach((c) => b.toggle(c, c === m)); UI3.mode = m; if (UI3.ok && m === 'vtext') { S3.sleep(); S3.onPick = S3.onDrag = S3.onWheel = null; } measure3(); }
   function measure3() {
+    const b = document.body.classList, w = wide3(), low = low3(), col = !w ? 0 : low ? Math.round(Math.min(340, innerWidth * 0.4)) : 390; if (UI3.col !== col) { UI3.col = col; css3('--col3', col + 'px'); } b.toggle('couche3', low); if (b.contains('cote3') !== w) { b.toggle('cote3', w); const s = $('#sheet3'); if (s) s.classList.toggle('open', w || !!UI3.open[s.dataset.id]); }
     const bar = $('.topbar'), nb = $('#netbar'), tb = $('#tabbar'); const top = (bar ? bar.offsetHeight : 0) + (nb && !nb.hidden ? nb.offsetHeight : 0); const bot = tb && !tb.hidden ? tb.offsetHeight : 0; if (UI3.top !== top) { UI3.top = top; css3('--top3', top + 'px'); } if (UI3.bot !== bot) { UI3.bot = bot; css3('--bot3', bot + 'px'); }
   }
   const setView0 = setView;
@@ -3249,7 +3254,7 @@
   }
   // La scène se cadre dans la zone libre : sous la barre du haut, au-dessus du volet et de la légende.
   function inset3() {
-    if (!UI3.ok) return; if (S3.clip) { if (UI3.relay) UI3.relay(); return; } const hud = $('.v3-hud'); const cap = $('#cap3'); const v3 = UI3.mode === 'v3'; const sh = v3 && $('#sheet3'); const w = wide3(); const dk = v3 && !w && $('.dock3.pousse3'); // un panneau « pousse3 » pousse la scène au-dessus de lui
+    if (!UI3.ok) return; if (S3.clip) { if (UI3.relay) UI3.relay(); return; } const hud = $('.v3-hud'); const cap = $('#cap3'); const v3 = UI3.mode === 'v3'; const sh = v3 && $('#sheet3'); const w = wide3(); const dk = v3 && $(w ? '.dock3.cale3' : '.dock3.pousse3'); // un panneau « pousse3 » pousse la scène au-dessus de lui (« cale3 » : sur grand écran aussi)
     S3.setInset({ top: (UI3.top || 0) + (v3 && hud && hud.offsetHeight > 8 ? hud.offsetHeight : 0), bottom: (UI3.bot || 0) + (sh && !w ? (sh.classList.contains('half') && sh.classList.contains('open') ? sh.offsetHeight : PEEK) : 0) + (!cap.hidden && !w ? cap.offsetHeight + 8 : dk ? Math.min(dk.offsetHeight + 6, innerHeight * 0.44) : 0), right: sh && w ? sh.offsetWidth : 0 });
     if (UI3.relay) UI3.relay();
   }
@@ -3260,7 +3265,7 @@
     if (!UI3.ok) return null;
     try {
       if (!o.clip) S3.setClip(null); inset3(); if (o.clip) S3.setClip(o.clip);
-      if (S3.key === key && S3.world && !o.fresh) { if (S3.asleep) { S3.wake(); UI3.sig = ''; } S3.woke = performance.now(); return S3.world; }
+      if (S3.key === key && S3.world && !o.fresh) { if (S3.asleep || !UI3.soft) S3.woke = performance.now(); if (S3.asleep) { S3.wake(); UI3.sig = ''; } return S3.world; }
       if (o.fresh && S3.cache.has(key)) { if (S3.key === key) { S3.world = null; S3.key = null; } S3.drop(key); }
       if (S3.world && !S3.asleep && !S3.still && !o.clip) fade3(); const w = S3.open(key, make, o.view); S3.woke = performance.now(); UI3.sig = ''; return w;
     } catch (e) { fail3(e); return null; }
@@ -3352,7 +3357,7 @@
     const a = L.acts[G.act]; const g = gate3(); const z = a ? a.puzzles.filter((x) => !G.solved[x.id]).length : 0; const c = chrono();
     if (!run3('v3', (h) => sheet3(split3(h), { id: 'hub', title: a ? esc(a.title) : 'Mon bureau', sub: `${c && c.started ? (c.over ? 'Délai dépassé' : `Il reste ${left3(c)}`) + ' · ' : ''}${z} énigme${z > 1 ? 's' : ''} à résoudre${g ? '' : G.act === 3 ? ' · accusation possible' : ''}` }), () => V0.hub())) return;
     const w = deskWorld3(); if (!w) return; if (S3.cur !== w.view) S3.view(w.view, S3.still ? 0 : 520); else if (!UI3.soft && S3.back) S3.unfocus(520);
-    const items = deskItems3(); hot3(items.filter((x) => w.points[x[0]]).map(([id, title, html]) => ({ id, p: w.points[id], html, title, cls: 'lb', always: true, stay: false })), deskGo3);
+    const items = deskItems3(); hot3(items.filter((x) => w.points[x[0]]).map(([id, title, html]) => ({ id, p: w.points[id], html, title, cls: 'lb', always: true, stay: false })), deskGo3); tidyNow3();
     S3.onPick = (id) => { if (id && items.some((x) => x[0] === id)) { deskGo3(id); return true; } return true; };
   };
   // Dans le volet, les outils ont leur titre : le tiroir du bureau y mène directement. Pas de code imprimé à saisir ici.
@@ -3499,10 +3504,10 @@
     const body = `<h1>${esc(s.title)}</h1><p>${s.intro ? esc(s.intro) : ''}</p><figure class="card">${f.img}<figcaption class="small mut">${esc(f.title)}</figcaption></figure>${ok ? `<div class="card"><p class="feedback ok">✓ Angle retrouvé par ${esc(pname(F[h.id].a))}.</p><p><b>${esc(h.label)}</b></p><p>${h.text}</p><p>${f.done}</p></div>` : `<p class="small mut">Tournez autour de la maquette et zoomez jusqu’à ce que la photo et le décor se superposent. L’aiguille « ressemblance » vous guide.</p>${UI3.ok ? '' : '<button type="button" class="btn primary" id="cad0">Chercher l’angle, image contre image</button>'}`}<p style="margin-top:1rem"><a class="btn ghost" href="#/place/${s.place}">← ${esc((p || {}).name || 'Lieu')}</a></p>`;
     if (!UI3.ok) { show3('vtext', body, s.title); const b = $('#cad0'); if (b) b.onclick = () => { emit('find', { sc: s.id, h: h.id }); toast('Relevé : ' + strip(h.label)); }; return; }
     const hud = `${back3('#/place/' + s.place, (p || {}).short || (p || {}).name || 'Lieu')}<span class="pil3">Ressemblance <b id="cadn">…</b></span>`;
-    show3('v3', sheet3(body, { id: 'scene-' + s.id, title: esc(s.title), sub: ok ? 'Angle retrouvé' : 'Superposez la photo et le décor', hud }) + `<div class="frame3" id="cadf" aria-hidden="true"><div class="cadi" id="cadi">${f.img}</div></div><div class="dock3"><label class="mix3">Décor <input type="range" id="cadm" min="0" max="100" value="${Math.round(v.mix * 100)}" aria-label="Transparence de la photo"> Photo</label><div class="row"><button type="button" class="btn primary" id="cadgo">${ok ? '📷 Revenir à l’angle' : '📷 Déclencher'}</button></div></div>`, s.title);
+    show3('v3', sheet3(body, { id: 'scene-' + s.id, title: esc(s.title), sub: ok ? 'Angle retrouvé' : 'Superposez la photo et le décor', hud }) + `<div class="frame3" id="cadf" aria-hidden="true"><div class="cadi" id="cadi">${f.img}</div></div><div class="dock3 pousse3 cale3"><label class="mix3">Décor <input type="range" id="cadm" min="0" max="100" value="${Math.round(v.mix * 100)}" aria-label="Transparence de la photo"> Photo</label><div class="row"><button type="button" class="btn primary" id="cadgo">${ok ? '📷 Revenir à l’angle' : '📷 Déclencher'}</button></div></div>`, s.title);
     const w = world3(setKey3(s.set, s.props), make3(s.set, s.props), { view: s.cam || null }); if (!w) return; const P = w.photo; S3.setHot([], null); UI3.sig = ''; UI3.obs = null;
     // Le cadre 3:2 est posé au centre de la zone libre ; l'ouverture de la caméra suit la hauteur du cadre.
-    const lay = () => { const a = S3.area(); const dock = $('.dock3'); const top = UI3.top || 0; const H = a.h - (dock ? dock.offsetHeight + 14 : 0); let fw = a.w - 24, fh = fw / P.ratio; if (fh > H - 16) { fh = H - 16; fw = fh * P.ratio; } const el = $('#cadf'); if (!el) return; const x = a.x + (a.w - fw) / 2, y = a.y + (a.h - fh) / 2; Object.assign(el.style, { left: x + 'px', top: y - top + 'px', width: fw + 'px', height: fh + 'px' }); const fov = (2 * Math.atan(Math.tan((P.fov * Math.PI) / 360) * (a.h / fh)) * 180) / Math.PI; if (Math.abs((S3.fov || 0) - fov) > 0.05) { S3.fov = fov; S3.fitView(); S3.invalidate(); } };
+    const lay = () => { const a = S3.area(); const top = UI3.top || 0; const H = a.h; let fw = a.w - 24, fh = fw / P.ratio; if (fh > H - 16) { fh = H - 16; fw = fh * P.ratio; } const el = $('#cadf'); if (!el) return; const x = a.x + (a.w - fw) / 2, y = a.y + (a.h - fh) / 2; Object.assign(el.style, { left: x + 'px', top: y - top + 'px', width: fw + 'px', height: fh + 'px' }); const fov = (2 * Math.atan(Math.tan((P.fov * Math.PI) / 360) * (a.h / fh)) * 180) / Math.PI; if (Math.abs((S3.fov || 0) - fov) > 0.05) { S3.fov = fov; S3.fitView(); S3.invalidate(); } };
     const wrapA = (x) => (((x + 180) % 360) + 360) % 360 - 180; const err = () => { const r = S3.rig; return { y: Math.abs(wrapA(r.yaw - P.yaw)), p: Math.abs(r.pitch - P.pitch), d: Math.abs(Math.log(r.dist / P.dist)) }; };
     const sim = () => { const e = err(); return Math.max(3, Math.round(100 - Math.min(97, e.y * 0.62 + e.p * 0.95 + e.d * 46))); }; const near = () => { const e = err(); return e.y < 6.5 && e.p < 5 && e.d < 0.17; };
     S3.lim = { yaw: null, pitch: [Math.max(1, P.pitch - 12), 62], dist: [P.dist * 0.6, P.dist * 2.1], pan: null, home: new N3.THREE.Vector3(...P.target), lock: false }; if (S3.rig.t.distanceTo(S3.lim.home) > 0.001) { S3.rig.t.copy(S3.lim.home); if (ok) Object.assign(S3.rig, { yaw: P.yaw, pitch: P.pitch, dist: P.dist }); else Object.assign(S3.rig, { yaw: P.yaw - 128, pitch: 34, dist: P.dist * 1.55 }); S3.back = null; S3.invalidate(true); }
@@ -3545,17 +3550,19 @@
       <div class="row" style="margin-top:1rem"><a class="btn ghost" href="#/objs">← Tous les objets</a>${O.item ? '<a class="btn ghost" href="#/items">Scellés et labo</a>' : ''}${O.piece ? `<a class="btn ghost" href="#/p/${esc(O.piece)}">Pièce ${esc(O.piece)}</a>` : ''}</div>`;
     const obs = { hot: [], found: () => G.obj3[id] || {}, emit: (h) => { emit('obj3', { o: id, m: h.id }); toast('Relevé : ' + strip(h.label)); } };
     if (!UI3.ok) { obs.hot = list; UI3.obs = obs; show3('vtext', body, O.name); bindZones3(); return; }
-    show3('v3', sheet3(body, { id: 'obj-' + id, title: esc(O.name), sub: n === all ? 'Tout a été relevé' : 'Tournez-le dans tous les sens', hud: `${back3(O.item ? '#/items' : O.piece ? '#/p/' + O.piece : '#/objs', O.item ? 'Scellés' : O.piece ? 'Pièce ' + O.piece : 'Objets')}<span class="pil3">🔍 <b>${n}/${all}</b></span>` }) + `<div class="dock3 bas3"><div class="row"><button type="button" class="btn rond3" data-tn="u" aria-label="Voir le dessus">⤒</button>${O.opens ? `<button type="button" class="btn" id="op3">${esc(st.open ? O.opens.back || 'Refermer' : O.opens.label || 'Ouvrir')}</button>` : ''}<button type="button" class="btn rond3" data-tn="d" aria-label="Voir le dessous">⤓</button></div></div><p class="hint3 haut3" id="far3" hidden>Il y a quelque chose, par ici. Approchez.</p>`, O.name);
+    show3('v3', sheet3(body, { id: 'obj-' + id, title: esc(O.name), sub: n === all ? 'Tout a été relevé' : 'Tournez-le dans tous les sens', hud: `${back3(O.item ? '#/items' : O.piece ? '#/p/' + O.piece : '#/objs', O.item ? 'Scellés' : O.piece ? 'Pièce ' + O.piece : 'Objets')}<span class="pil3">🔍 <b>${n}/${all}</b></span>` }) + `${tour3()}${O.opens ? `<div class="dock3"><button type="button" class="btn" id="op3">${esc(st.open ? O.opens.back || 'Refermer' : O.opens.label || 'Ouvrir')}</button></div>` : ''}<p class="hint3 haut3" id="far3" hidden>Il y a quelque chose, par ici. Approchez.</p>`, O.name);
     const w = objWorld3(id, O); if (!w) return; const d0 = S3.distFor(w.view.fit, w.view.fov); if (w.setOpen && w.openK !== (st.open ? 1 : 0)) w.setOpen(st.open ? 1 : 0);
     obs.w = w; obs.off = (h) => (h.needs === 'open' && !st.open) || (h.needs && h.needs !== 'open' && !(G.obj3[id] || {})[h.needs]); obs.hot = list.map((m) => ({ ...m, at: { p: m.p, n: m.n, dist: d0 / Math.max(1.7, m.zoom * 1.2), sway: 50, cone: 0.25 }, near: m.zoom > 1 ? (d0 / m.zoom) * 1.02 : 0 })); observe3(obs); bindZones3(); S3.onPick = null;
     const o = $('#op3'); if (o) o.onclick = () => { if (S3.back) { cap3(null); S3.unfocus(400); } const to = st.open ? 0 : 1; o.disabled = true; const lk = O.opens.look; if (lk) { const r = S3.rig; S3.glide(to ? { yaw: lk[0] + Math.round((r.yaw - lk[0]) / 360) * 360, pitch: lk[1], dist: r.dist, t: r.t.clone() } : { yaw: w.view.yaw + Math.round((r.yaw - w.view.yaw) / 360) * 360, pitch: w.view.pitch, dist: r.dist, t: r.t.clone() }, 720); } S3.tween(720, (k) => { w.setOpen(to ? k : 1 - k); S3.invalidate(true); }, () => { st.open = !!to; refresh(); }); };
     turn3(w);
   };
+  // Dessus, dessous : au bord de l'écran, sans rien cacher de l'objet.
+  const tour3 = () => '<div class="tour3"><button type="button" class="btn rond3" data-tn="u" aria-label="Voir le dessus">⤒</button><button type="button" class="btn rond3" data-tn="d" aria-label="Voir le dessous">⤓</button></div>';
   function turn3(w) { $$('[data-tn]').forEach((b) => b.onclick = () => { if (S3.back) { cap3(null); S3.unfocus(1); } const r = S3.rig; const up = b.dataset.tn === 'u'; const to = up ? (r.pitch > 60 ? w.view.pitch : 82) : r.pitch < -50 ? w.view.pitch : -78; S3.glide({ yaw: r.yaw, pitch: to, dist: r.dist, t: r.t.clone() }, 600); }); }
   // Un scellé sans énigme à résoudre se prend en main lui aussi.
   views.item = (id) => {
     const it = item(id); if (!it || !G.items[id]) return go('#/items'); const O = openObjs().find((x) => x.item === id); if (O) return go('#/obj3d/' + O.id); if (!UI3.ok || !has3d(it)) return go('#/items');
-    show3('v3', sheet3(`<h1>${esc(it.name)}</h1><p>${it.desc}</p><a class="btn ghost" href="#/items">← Scellés et labo</a>`, { id: 'item', title: esc(it.name), sub: 'Scellé · tournez-le dans tous les sens', hud: back3('#/items', 'Scellés') }) + '<div class="dock3 bas3"><div class="row"><button type="button" class="btn rond3" data-tn="u" aria-label="Voir le dessus">⤒</button><button type="button" class="btn rond3" data-tn="d" aria-label="Voir le dessous">⤓</button></div></div>', it.name); const w = objWorld3('item-' + id, it); if (!w) return; S3.setHot([], null); UI3.sig = ''; turn3(w);
+    show3('v3', sheet3(`<h1>${esc(it.name)}</h1><p>${it.desc}</p><a class="btn ghost" href="#/items">← Scellés et labo</a>`, { id: 'item', title: esc(it.name), sub: 'Scellé · tournez-le dans tous les sens', hud: back3('#/items', 'Scellés') }) + tour3(), it.name); const w = objWorld3('item-' + id, it); if (!w) return; S3.setHot([], null); UI3.sig = ''; turn3(w);
   };
   const sixItemBtn0 = sixItemBtn; sixItemBtn = (i) => sixItemBtn0(i) || (UI3.ok && has3d(item(i)) ? `<a class="btn" href="#/item/${esc(i)}">🧊 Prendre en main</a>` : '');
 
@@ -3614,14 +3621,31 @@
   const spot3 = (w, at) => { const a = anchor3(w, { at }); return (a.pawn || a.p).slice(); };
   // Les joueurs présents en ville, chacun son pion
   function pawns3(w) { const n = {}; return Object.entries(G.loc).map(([a, l]) => { const p = place(l); if (!p || p.hidden) return null; const i = Object.keys(G.players).indexOf(a); const at = spot3(w, p.at || p.id); const r = n[l] = (n[l] === undefined ? 0 : n[l] + 1); return { id: 'j' + a, fig: { ...N3.figFor(i + 1), base: 'round' }, p: at, r }; }).filter(Boolean); }
-  const pin3 = (icon, name, o = {}) => `<span class="pin3 ${o.cls || ''}"><span class="dot"><span>${icon}</span></span>${name ? `<span class="nm">${name}</span>` : ''}${o.who ? `<span class="who">${o.who}</span>` : ''}</span>`;
+  const pin3 = (icon, name, o = {}) => `<span class="pin3 ${o.cls || ''}"><i class="tige"></i><span class="dot"><span>${icon}</span></span>${name ? `<span class="nm">${name}</span>` : ''}${o.who ? `<span class="who">${o.who}</span>` : ''}</span>`;
   const low1 = (x) => x.charAt(0).toLowerCase() + x.slice(1);
-  // Deux noms qui se chevauchent : le plus lointain passe au-dessus de son épingle, ou s'efface ; il revient quand on zoome.
+  // Étiquettes et épingles qui se marchent dessus : on les écarte juste ce qu'il faut, une tige les relie à leur maison.
+  // Un nom qui ne trouve pas de place passe au-dessus de son épingle, ou s'efface ; il revient quand on zoome.
   function tidy3() {
-    const L3 = [...S3.hs].filter((x) => x.on && x.el && x.el.querySelector('.nm')).sort((a, b) => b.sy - a.sy); const box = (h, e, up = 0) => { const t = h.sy - h.el.offsetHeight / 2 + e.offsetTop - up; return [h.sx - e.offsetWidth / 2 - 2, t, h.sx + e.offsetWidth / 2 + 2, t + e.offsetHeight]; };
-    const kept = L3.map((h) => [h, box(h, h.el.querySelector('.dot'))]); const free = (h, r) => !kept.some(([o, k]) => o !== h && r[0] < k[2] && r[2] > k[0] && r[1] < k[3] && r[3] > k[1]);
-    const W = innerWidth; for (const h of L3) { const nm = h.el.querySelector('.nm'); const m = nm.offsetWidth / 2 + 5; const dx = h.sx + m > W ? W - h.sx - m : h.sx < m ? m - h.sx : 0; nm.style.setProperty('--dx', dx.toFixed(0) + 'px'); const bas = box(h, nm), haut = box(h, nm, 39 + nm.offsetHeight); const r = free(h, bas) ? bas : free(h, haut) ? haut : null; h.el.classList.toggle('nolab', !r); h.el.classList.toggle('uplab', !!r && r === haut); if (r) kept.push([h, r]); }
+    if (!S3.hs.length) return; const A = S3.area(); const L3 = S3.hs.filter((x) => x.on && x.el && x.html).sort((a, b) => b.sy - a.sy);
+    const P = L3.map((h, i) => { const e = h.el.querySelector('.dot, .chip3') || h.el; const chip = e.classList.contains('chip3'); return { h, i, e, w: e.offsetWidth + (chip ? 6 : 3), t: e.offsetHeight + (chip ? 6 : 3), ox: 0, oy: 0 }; });
+    for (let n = 0; n < 60; n++) {
+      let mv = 0; for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
+        const p = P[a], q = P[b]; const dx = q.h.sx + q.ox - p.h.sx - p.ox, dy = q.h.sy + q.oy - p.h.sy - p.oy; const ex = (p.w + q.w) / 2 - Math.abs(dx), ey = (p.t + q.t) / 2 - Math.abs(dy); if (ex <= 0.5 || ey <= 0.5) continue; mv = 1;
+        const side = (v) => (Math.abs(v) > 0.5 ? Math.sign(v) : b % 2 ? 1 : -1); if (ex < ey) { const k = (ex / 2 + 0.3) * side(dx); p.ox -= k; q.ox += k; } else { const k = (ey / 2 + 0.3) * side(dy); p.oy -= k; q.oy += k; }
+      }
+      for (const p of P) { p.ox = Math.max(A.x + p.w / 2 + 2 - p.h.sx, Math.min(A.x + A.w - p.w / 2 - 2 - p.h.sx, p.ox)); p.oy = Math.max(A.y + p.t / 2 + 2 - p.h.sy, Math.min(A.y + A.h - p.t / 2 - 2 - p.h.sy, p.oy)); } if (!mv) break;
+    }
+    const kept = []; for (const p of P) { const l = Math.hypot(p.ox, p.oy); const f = p.h.el.firstElementChild; f.style.translate = l > 0.5 ? `${p.ox.toFixed(1)}px ${p.oy.toFixed(1)}px` : ''; const x = p.h.sx + p.ox, y = p.h.sy + p.oy; kept.push([p, [x - p.w / 2, y - p.t / 2, x + p.w / 2, y + p.t / 2]]); const g = f.querySelector('.tige'); if (g) { g.style.width = l > 12 ? l.toFixed(1) + 'px' : '0'; g.style.transform = `rotate(${Math.atan2(-p.oy, -p.ox).toFixed(3)}rad)`; } }
+    const free = (p, r) => !kept.some(([o, k]) => o !== p && r[0] < k[2] && r[2] > k[0] && r[1] < k[3] && r[3] > k[1]);
+    // Le nom : dessous, dessus, à droite ou à gauche de son épingle, là où il y a de la place.
+    for (const p of P) {
+      const nm = p.h.el.querySelector('.nm'); if (!nm) continue; const x = p.h.sx + p.ox, y = p.h.sy + p.oy, m = nm.offsetWidth / 2, t = nm.offsetHeight, y0 = y - p.h.el.offsetHeight / 2 + nm.offsetTop; const L0 = A.x + 3, R0 = A.x + A.w - 3; const slide = x + m > R0 ? R0 - x - m : x - m < L0 ? L0 - x + m : 0;
+      const mid = p.h.sy + p.oy - p.h.el.offsetHeight / 2 + p.e.offsetTop + p.e.offsetHeight / 2 - t / 2 - y0; const at = [[slide, 0], [slide, -p.e.offsetHeight - t - 5], [m + p.w / 2 + 1, mid], [-m - p.w / 2 - 1, mid]].find(([a, b]) => { const r = [x + a - m, y0 + b, x + a + m, y0 + b + t]; return r[0] >= L0 - 1 && r[2] <= R0 + 1 && r[1] >= A.y && r[3] <= A.y + A.h && free(p, r); });
+      p.h.el.classList.toggle('nolab', !at); if (at) { nm.style.translate = `${at[0].toFixed(0)}px ${at[1].toFixed(0)}px`; kept.push([p, [x + at[0] - m - 1, y0 + at[1] - 1, x + at[0] + m + 1, y0 + at[1] + t + 1]]); }
+    }
   }
+  // Au repos, et tout de suite après un changement : les étiquettes ne sautent pas.
+  const tidyNow3 = () => { S3.onIdle = tidy3; S3.apply(); S3.place(); tidy3(); setTimeout(() => { if (UI3.mode === 'v3' && S3.onIdle === tidy3) tidy3(); }, 60); };
 
   views.map = () => {
     const M = XD.map; if (!M) return go('#/hub'); const who = {}; for (const [a, l] of Object.entries(G.loc)) (who[l] = who[l] || []).push(a); const pls = M.places.filter((p) => !p.hidden);
@@ -3629,7 +3653,7 @@
     const flat = !UI3.ok || !has3(M.set); if (flat) return show3('vtext', body, 'Carte'); show3('v3', sheet3(body, { id: 'map', title: esc(M.title || 'Carte des lieux'), sub: 'Touchez un lieu pour vous y rendre', hud: back3('#/hub', 'Bureau') }), 'Carte');
     const w = mapWorld3(); if (!w) return; if (S3.back) S3.unfocus(520); actors3(w, pawns3(w), { now: !UI3.soft });
     hot3(pls.map((p) => { const lk = placeLock(p); const here = who[p.id] || []; const a = anchor3(w, p); return { id: p.id, p: a.pin || [a.p[0], a.p[1] + 0.09, a.p[2]], always: true, cls: 'pin', title: p.name + (lk.locked ? ' (fermé)' : ''), html: pin3(lk.locked ? '🔒' : esc(p.icon || '●'), esc(p.short || p.name), { cls: (lk.locked ? 'lk ' : '') + (here.includes(DEV.id) ? 'me' : ''), who: here.map((x) => esc((G.players[x] || {}).name || '?').slice(0, 1).toUpperCase()).join('') }) }; }), (pid) => { buzz([10]); go('#/place/' + pid); });
-    S3.onIdle = tidy3; setTimeout(() => { if (UI3.mode === 'v3') tidy3(); }, 60); S3.onPick = (id, hit) => { if (!hit) return false; const t = hit.point; const near = pls.map((p) => [p, Math.hypot(anchor3(w, p).p[0] - t.x, anchor3(w, p).p[2] - t.z)]).sort((a, b) => a[1] - b[1])[0]; if (near && near[1] < 0.13) { go('#/place/' + near[0].id); return true; } return false; };
+    tidyNow3(); S3.onPick = (id, hit) => { if (!hit) return false; const t = hit.point; const near = pls.map((p) => [p, Math.hypot(anchor3(w, p).p[0] - t.x, anchor3(w, p).p[2] - t.z)]).sort((a, b) => a[1] - b[1])[0]; if (near && near[1] < 0.13) { go('#/place/' + near[0].id); return true; } return false; };
   };
   views.place = (id) => {
     const p = place(id); if (!p) return go('#/map'); const M = XD.map; if (!UI3.ok || !has3(M.set)) return V0.place(id); const lk = placeLock(p); const here = G.loc[DEV.id] === id;
@@ -3642,12 +3666,12 @@
     const W = walkData(); if (!W || (W.act || 1) > G.act || !UI3.ok || !has3(W.set || (XD.map || {}).set)) return V0.walk(); const s = G.walk; const min = () => (s ? Math.min(hm2m(W.end), hm2m(W.start) + (Date.now() - s.t0) / ((W.scale || 3) * 1000)) : hm2m(W.start)); const over = s && min() >= hm2m(W.end);
     const mine = W.cast.filter((c) => G.wcast[c.id] === DEV.id || (!G.wcast[c.id] && teamSize() <= 1)); const sel = UI3.wsel && mine.some((c) => c.id === UI3.wsel) ? UI3.wsel : (UI3.wsel = (mine[0] || {}).id); const pn = (x) => (W.places.find((p) => p.id === x) || {}).name || x; const cur = sel && s ? s.pos[sel][s.pos[sel].length - 1] : null; const at = sel && s ? walkAt(s.pos[sel], min()) : null; const stay = at && at.place;
     const line = !s ? 'Lancez la scène, puis touchez les lieux où le pion doit aller.' : over ? `Fin de la scène : ${W.tests.filter((T) => walkPass(W, s, T)).length}/${W.tests.length} parcours tenus.` : !sel ? 'Vous n’incarnez personne : regardez, ou choisissez un personnage dans le volet.' : stay ? `${esc(W.cast.find((c) => c.id === sel).name)} : ${esc(pn(at.place))}. Touchez sa destination.` : `${esc(W.cast.find((c) => c.id === sel).name)} est en chemin : ${esc(low1(pn(cur.to)))}, à ${m2hm(cur.arr)}.`;
-    run3('v3', (h) => sheet3(h, { id: 'walk', title: esc(W.title), sub: s ? 'Scène en cours' : 'Qui pouvait y être à temps ?', hud: `${back3('#/hub', 'Bureau')}<span class="clk3" id="wck3" role="timer">${m2hm(min())}</span>` }) + `<div class="dock3 pousse3"><p class="sub3">${line}</p><div class="row">${mine.length > 1 ? mine.map((c) => `<button type="button" class="tb3" data-ws="${c.id}" aria-pressed="${c.id === sel}">${esc(c.name.split(' ')[0])}</button>`).join('') : ''}<button type="button" class="btn ${s && !over ? '' : 'primary'}" data-fwd="wgo">${s ? '↺ Relancer' : '▶ Lancer la scène'}</button></div></div>`, () => V0.walk()); fwd3();
+    run3('v3', (h) => sheet3(h, { id: 'walk', title: esc(W.title), sub: s ? 'Scène en cours' : 'Qui pouvait y être à temps ?', hud: `${back3('#/hub', 'Bureau')}<span class="clk3" id="wck3" role="timer">${m2hm(min())}</span>` }) + `<div class="dock3 pousse3"><p class="sub3">${line}</p><div class="row">${mine.length > 1 ? mine.map((c) => `<button type="button" class="tb3" data-ws="${c.id}" aria-pressed="${c.id === sel}">${esc(c.name.split(' ')[0])}</button>`).join('') : ''}<button type="button" class="btn ${s && !over ? '' : 'primary'}" data-fwd="wgo" ${s ? 'aria-label="Relancer la scène"' : ''}>${s && !over ? '↺' : s ? '↺ Relancer' : '▶ Lancer la scène'}</button></div></div>`, () => V0.walk()); fwd3();
     $$('[data-ws]').forEach((b) => b.onclick = () => { UI3.wsel = b.dataset.ws; views.walk(); }); const w = mapWorld3(W.set, W.cam); if (!w) return; if (S3.back) S3.unfocus(400);
     const put = () => { const m = min(); const n = {}; actors3(w, W.cast.map((c) => { const L2 = s ? s.pos[c.id] : null; const p = L2 ? walkAt(L2, m) : { place: W.starts[c.id] }; const f = figOf3(c.sp || c.id); if (!p || !p.place) { const l = L2[L2.length - 1]; return { id: 'w' + c.id, fig: f, p: spot3(w, atOf(l.from)), q: spot3(w, atOf(l.to)), k: Math.max(0, Math.min(1, (m - l.dep) / Math.max(0.01, l.arr - l.dep))) }; } const r = n[p.place] = n[p.place] === undefined ? 0 : n[p.place] + 1; return { id: 'w' + c.id, fig: f, p: spot3(w, atOf(p.place)), r }; }), { now: true }); const k = $('#wck3'); if (k) k.textContent = m2hm(m); }; const atOf = (x) => (W.places.find((p) => p.id === x) || {}).at || x;
     put(); clearInterval(UI3.timer); if (s && !over) UI3.timer = setInterval(() => { if (!/^#\/walk/.test(location.hash)) return clearInterval(UI3.timer); put(); S3.touched = performance.now(); }, 90);
     hot3(W.places.map((p) => { const a = anchor3(w, p); const tm = stay && at.place !== p.id ? travelMin(W, at.place, p.id) : null; return { id: p.id, p: a.pin || [a.p[0], a.p[1] + 0.09, a.p[2]], always: true, cls: 'pin', title: p.name, html: pin3(stay && at.place === p.id ? '📍' : '●', esc(p.name.split(' (')[0]) + (tm != null ? ` · ${tm} min` : ''), { cls: stay && at.place === p.id ? 'me' : tm == null && s ? 'lk' : '' }) }; }), (pid) => { if (!s || over) return toast('Lancez d’abord la scène.'); if (!sel) return; const p = walkAt(s.pos[sel], min()); if (!p || !p.place) return toast('En route : attendez l’arrivée.'); if (p.place === pid || travelMin(W, p.place, pid) == null) return; buzz([12]); emit('wmove', { c: sel, to: pid }); });
-    S3.onIdle = tidy3; setTimeout(() => { if (UI3.mode === 'v3') tidy3(); }, 60); S3.onPick = () => false;
+    tidyNow3(); S3.onPick = () => false;
   };
 
   // ---------- Reconstitution jouée : les pions rejouent ce que l'équipe a décidé ----------
@@ -3656,7 +3680,10 @@
     const wrap = (h) => (flat ? h : sheet3(h, { id: 'reco', title: esc(R.title || 'Reconstitution jouée'), sub: `${rep.filled}/${rep.total} positions · ${rep.issues.length} impossibilité${rep.issues.length > 1 ? 's' : ''}`, hud: `${back3('#/hub', 'Bureau')}<span class="clk3">${h24(sl)}</span>${rep.truth ? '<span class="pil3">✓ Votre version tient</span>' : ''}` }) + `<div class="dock3 pousse3"><div class="tabs3">${R.slots.map((x, k) => `<button type="button" class="tb3" data-sl="${k}" aria-pressed="${k === i}">${h24(x)}</button>`).join('')}</div><div class="row"><button type="button" class="btn primary" data-fwd="rplay">▶ Jouer la scène</button><button type="button" class="btn" id="rpos">Placer les pions</button></div></div>`);
     run3(flat ? 'vtext' : 'v3', wrap, () => V0.reco()); const st = $('.reco-stage'); if (st) { const d = document.createElement('div'); d.className = 'card'; d.innerHTML = `<h3>${h24(sl)}</h3><p class="small">${R.cast.map((c) => { const v = (G.reco[c.id] || {})[sl]; return `<b>${esc(c.name)}</b> : ${v ? esc((R.places.find((p) => p.id === v) || {}).name || v) : 'non placé'}`; }).join('<br>')}</p>`; if (flat) st.replaceWith(d); else st.remove(); } if (flat) return;
     fwd3(); $('#rpos').onclick = () => openSheet3(true); $$('[data-sl]').forEach((b) => b.onclick = () => { clearTimeout(views.reco.t); views.reco.play = { i: +b.dataset.sl }; views.reco(); }); const w = mapWorld3(set, R.cam); if (!w) return; if (S3.back) S3.unfocus(400); const at = (x) => { const p = R.places.find((q) => q.id === x) || {}; return spot3(w, p.at || p.id); }; const n = {}; const on = R.cast.map((c) => { const v = (G.reco[c.id] || {})[sl]; if (!v) return null; const r = n[v] = n[v] === undefined ? 0 : n[v] + 1; return { id: 'r' + c.id, c, fig: figOf3(c.sp || c.id), p: at(v), r }; }).filter(Boolean); actors3(w, on, { ms: 1000 });
-    hot3([...R.places.map((p) => { const a = anchor3(w, p); return { id: 'p:' + p.id, p: a.pin || a.p, always: true, cls: 'lb', title: p.name, html: `<span class="chip3">${esc(p.name.split(' (')[0])}</span>` }; }), ...on.map((x) => { const r = (rep.out[x.c.id] || {})[sl]; const bad = r && r.s === 'bad' && (views.reco.check || (play && play.end)); const pawn = (w.pawn || 0.1); const q = x.p; return { id: 'c:' + x.c.id, p: [q[0] + ((x.r % 3) * 0.62 - (x.r ? 0.3 : 0)) * pawn, q[1] + pawn * 1.35, q[2] + Math.floor(x.r / 3) * pawn * 0.62], always: true, cls: 'lb', title: x.c.name, html: `<span class="chip3 ${bad ? 'hot' : ''}">${bad ? '✗ ' : ''}${esc(x.c.name.split(' ')[0])}</span>` }; })], (id) => { if (id.startsWith('c:')) { const r = (rep.out[id.slice(2)] || {})[sl]; if (r && r.t) toast(strip(r.t)); } }); S3.onPick = () => false;
+    // Une seule étiquette par lieu : son nom, et ceux qui s'y trouvent à cette heure. Une impossibilité s'explique au toucher.
+    const checked = views.reco.check || (play && play.end); const ko = (c) => { const r = (rep.out[c.id] || {})[sl]; return checked && r && r.s === 'bad' ? r : null; }; const inn = (p) => R.cast.filter((c) => (G.reco[c.id] || {})[sl] === p.id);
+    hot3(R.places.map((p) => { const a = anchor3(w, p.at ? { at: p.at } : p); const l = inn(p); return { id: 'p:' + p.id, p: a.pin || a.p, always: true, cls: 'lb', title: p.name + (l.length ? ' : ' + l.map((c) => c.name).join(', ') : ''), html: `<span class="chip3 lieu3 ${l.some(ko) ? 'hot' : l.length ? 'pris' : ''}"><span>${esc(p.name.split(' (')[0])}</span>${l.length ? `<b>${l.map((c) => (ko(c) ? '✗ ' : '') + esc(c.name.split(' ')[0])).join(' · ')}</b>` : ''}</span>` }; }), (id) => { const p = R.places.find((x) => 'p:' + x.id === id); const r = p && inn(p).map(ko).find((x) => x && x.t); if (r) toast(strip(r.t)); });
+    tidyNow3(); S3.onPick = () => false;
   };
 
   // ---------- Film final : la nuit rejouée dans les décors ----------

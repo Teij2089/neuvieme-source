@@ -82,4 +82,5 @@ export function environment(renderer, kind = 'warm') {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(wall).multiplyScalar(0.7) })); floor.rotation.x = -Math.PI / 2; floor.position.y = -2.9; s.add(floor);
   const g = new THREE.PMREMGenerator(renderer); const t = g.fromScene(s, 0.045).texture; g.dispose(); s.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); ENV.set(kind, t); return t;
 }
+// Après une panne de la carte graphique, les reflets calculés sur elle sont à refaire.
 export function dropEnv() { ENV.forEach((t) => t.dispose()); ENV.clear(); }

@@ -2,7 +2,7 @@
 // On tourne autour (un doigt), on zoome (deux doigts), on touche un point pour s'en approcher. Jamais de déplacement libre.
 // Rendu à la demande : rien n'est dessiné quand rien ne bouge ; la finesse s'adapte à la vitesse du téléphone.
 import * as THREE from 'three';
-import { environment, whenLoaded, loading } from './mat.js';
+import { environment, dropEnv, whenLoaded, loading } from './mat.js';
 
 const V = THREE.Vector3; const D2R = Math.PI / 180; const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -25,7 +25,7 @@ export class Stage {
     } catch (e) { this.error = e; return false; }
     this.cam = new THREE.PerspectiveCamera(40, 1, 0.02, 80); this.ray = new THREE.Raycaster();
     this.maxRatio = Math.min(window.devicePixelRatio || 1, 2); this.ratio = this.maxRatio;
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.invalidate(true); });
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; dropEnv(); for (const w of this.cache.values()) if (w.env !== null) w.scene.environment = environment(this.renderer, w.env || 'warm'); this.invalidate(true); });
     window.addEventListener('resize', () => this.resize()); if (window.ResizeObserver) new ResizeObserver(() => this.resize()).observe(canvas);
     this.controls(); whenLoaded(() => this.invalidate()); this.resize(); this.ok = true;
     const loop = (t) => { requestAnimationFrame(loop); this.tick(t); }; requestAnimationFrame(loop);
@@ -60,7 +60,7 @@ export class Stage {
     this.split = { world: w, x }; this.trim(key); this.invalidate(true); return w;
   }
   trim(keep) { const max = 4; const ks = [...this.cache.keys()]; for (const k of ks) { if (this.cache.size <= max) break; if (k === keep || k === this.key || (this.split && this.split.world.key === k) || this.cache.get(k).keep) continue; this.drop(k); } }
-  drop(k) { const w = this.cache.get(k); if (!w) return; this.cache.delete(k); if (w.dispose) w.dispose(); w.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.userData.own) [].concat(o.material).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); }); }
+  drop(k) { const w = this.cache.get(k); if (!w) return; this.cache.delete(k); if (w.dispose) w.dispose(); w.scene.traverse((o) => { if (o.isLight && o.dispose) o.dispose(); if (o.geometry) o.geometry.dispose(); if (o.material && o.userData.own) [].concat(o.material).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); }); }
   sleep() { this.asleep = true; this.hs = []; this.drawHot(); this.move = null; }
   wake() { if (!this.asleep) return; this.asleep = false; this.invalidate(true); }
   // Rendu dans un cadre de l'écran (visage pendant un appel, objet dans une fiche)
@@ -103,13 +103,13 @@ export class Stage {
   // ---------- Commandes tactiles ----------
   controls() {
     const el = this.canvas; const P = new Map(); let moved = 0, t0 = 0, pinch = 0, mid = null; el.style.touchAction = 'none';
-    const turn = (dx, dy) => { const r = this.rig; const k = 0.26 * clamp(r.dist / (this.lim.dist[1] || 1), 0.35, 1); r.yaw -= dx * k; r.pitch += dy * k * 0.8; r.vy = -dx * k; r.vp = dy * k * 0.8; this.limit(); this.touched = now(); this.invalidate(); };
+    const turn = (dx, dy) => { const r = this.rig; const k = 0.26 * clamp(r.dist / (this.lim.dist[1] || 1), 0.35, 1); const T = now(), n = clamp((T - (this.touched || 0)) / 16.7, 0.7, 8); r.yaw -= dx * k; r.pitch += dy * k * 0.8; r.vy = (-dx * k) / n; r.vp = (dy * k * 0.8) / n; this.limit(); this.touched = T; this.invalidate(); };
     this.turn = turn; const two = () => { const [a, b] = [...P.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; moved = 99; };
     el.addEventListener('pointerdown', (e) => { if (this.asleep || (this.lim.lock && !this.onDrag)) { P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; t0 = now(); return; } try { el.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } P.set(e.pointerId, [e.clientX, e.clientY]); this.held = true; this.move = null; this.rig.vy = this.rig.vp = 0; if (P.size === 1) { moved = 0; t0 = now(); if (this.onDrag) this.onDrag('start', e); } if (P.size === 2) two(); });
     // Un doigt posé sur un point, puis déplacé, fait tourner la scène comme partout ailleurs.
     const L = this.layer, H = new Map(); if (L) {
       L.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('.hs')) H.set(e.pointerId, [e.clientX, e.clientY]); });
-      L.addEventListener('pointermove', (e) => { const h = H.get(e.pointerId); if (!h || this.asleep || Math.hypot(e.clientX - h[0], e.clientY - h[1]) < 9) return; H.delete(e.pointerId); if (this.lim.lock && !this.onDrag) return; try { el.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } P.set(e.pointerId, [e.clientX, e.clientY]); this.held = true; this.move = null; this.rig.vy = this.rig.vp = 0; moved = 99; if (P.size === 1 && this.onDrag) this.onDrag('start', e); if (P.size === 2) two(); });
+      L.addEventListener('pointermove', (e) => { const h = H.get(e.pointerId); if (!h || this.asleep || Math.hypot(e.clientX - h[0], e.clientY - h[1]) < 9) return; H.delete(e.pointerId); if (this.lim.lock && !this.onDrag) return; try { el.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } P.set(e.pointerId, [h[0], h[1]]); this.held = true; this.move = null; this.rig.vy = this.rig.vp = 0; moved = 99; if (P.size === 1 && this.onDrag) this.onDrag('start', e); if (P.size === 2) two(); });
       for (const t of ['pointerup', 'pointercancel']) L.addEventListener(t, (e) => H.delete(e.pointerId));
     }
     el.addEventListener('pointermove', (e) => {
@@ -178,7 +178,8 @@ export class Stage {
   tick(t) {
     if (this.asleep || !this.world || this.lost || document.visibilityState === 'hidden') return; const T = now(); const r = this.rig; let busy = false;
     if (this.move) { const m = this.move; const k = ease(clamp((T - m.t0) / m.ms, 0, 1)); r.yaw = m.from.yaw + (m.to.yaw - m.from.yaw) * k; r.pitch = m.from.pitch + (m.to.pitch - m.from.pitch) * k; r.dist = m.from.dist + (m.to.dist - m.from.dist) * k; r.t.lerpVectors(m.from.t, m.to.t, k); busy = true; if (T - m.t0 >= m.ms) { this.move = null; if (m.done) m.done(); } }
-    else if (!this.held && !this.still && Math.abs(r.vy) + Math.abs(r.vp) > 0.02 && T - (this.touched || 0) > 20) { r.yaw += r.vy; r.pitch += r.vp; r.vy *= 0.91; r.vp *= 0.88; this.limit(); busy = true; }
+    else if (!this.held && !this.still && Math.abs(r.vy) + Math.abs(r.vp) > 0.02 && T - (this.touched || 0) > 20) { const n = clamp((T - Math.max(this.tk || 0, this.touched || 0)) / 16.7, 0.2, 12), a = 0.91 ** n, b = 0.88 ** n; r.yaw += (r.vy * (1 - a)) / 0.09; r.pitch += (r.vp * (1 - b)) / 0.12; r.vy *= a; r.vp *= b; this.limit(); busy = true; }
+    this.tk = T;
     if (this.tweens.length) { const live = []; for (const w of this.tweens) { const k = clamp((T - w.t0) / w.ms, 0, 1); w.f(ease(k), k); if (k < 1) live.push(w); else if (w.done) w.done(); } this.tweens = live.concat(this.tweens.filter((x) => x.t0 > T)); busy = true; }
     this.hide(T);
     // Ambiance (neige, feu, balancement) : 24 images par seconde, et plus rien après une minute sans toucher l'écran.

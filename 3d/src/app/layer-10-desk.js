@@ -35,7 +35,7 @@
     const a = L.acts[G.act]; const g = gate3(); const z = a ? a.puzzles.filter((x) => !G.solved[x.id]).length : 0; const c = chrono();
     if (!run3('v3', (h) => sheet3(split3(h), { id: 'hub', title: a ? esc(a.title) : 'Mon bureau', sub: `${c && c.started ? (c.over ? 'Délai dépassé' : `Il reste ${left3(c)}`) + ' · ' : ''}${z} énigme${z > 1 ? 's' : ''} à résoudre${g ? '' : G.act === 3 ? ' · accusation possible' : ''}` }), () => V0.hub())) return;
     const w = deskWorld3(); if (!w) return; if (S3.cur !== w.view) S3.view(w.view, S3.still ? 0 : 520); else if (!UI3.soft && S3.back) S3.unfocus(520);
-    const items = deskItems3(); hot3(items.filter((x) => w.points[x[0]]).map(([id, title, html]) => ({ id, p: w.points[id], html, title, cls: 'lb', always: true, stay: false })), deskGo3);
+    const items = deskItems3(); hot3(items.filter((x) => w.points[x[0]]).map(([id, title, html]) => ({ id, p: w.points[id], html, title, cls: 'lb', always: true, stay: false })), deskGo3); tidyNow3();
     S3.onPick = (id) => { if (id && items.some((x) => x[0] === id)) { deskGo3(id); return true; } return true; };
   };
   // Dans le volet, les outils ont leur titre : le tiroir du bureau y mène directement. Pas de code imprimé à saisir ici.

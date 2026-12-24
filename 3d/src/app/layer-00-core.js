@@ -9,7 +9,8 @@
      ====================================================================== */
   const N3 = window.NS3D || null; const S3 = N3 ? N3.stage : null; const V0 = { ...views };
   const UI3 = { ok: false, next: null, mode: 'vtext', open: {}, sig: '', scroll: {}, images: {}, seen3: {}, get stage() { return S3; } };
-  const wide3 = () => innerWidth >= 900; const PEEK = 62;
+  // Sur un grand écran, ou un téléphone couché, le texte se range en colonne à droite de la scène.
+  const low3 = () => innerHeight <= 500 && innerWidth >= 560 && innerWidth > innerHeight; const wide3 = () => innerWidth >= 900 || low3(); const PEEK = 62;
   const css3 = (k, v) => document.documentElement.style.setProperty(k, v);
 
   // ---------- Mise en route ----------
@@ -23,9 +24,13 @@
   // Un décor qui échoue ne bloque jamais la partie : on continue en listes.
   function fail3(e) { console.error('Scène 3D :', e); UI3.ok = false; UI3.error = String((e && e.stack) || e); document.body.classList.add('no3d'); if (S3 && S3.ok) S3.sleep(); toast('La scène 3D ne peut pas s’afficher ici : la partie continue en listes.'); refresh(); }
 
+  // Neige, feu, lampe qui se balance : une minute après le dernier toucher, tout se fige, pour la batterie.
+  document.addEventListener('pointerdown', () => { if (S3) S3.woke = performance.now(); }, { capture: true, passive: true });
+
   // ---------- Écrans ----------
   function mode3(m) { const b = document.body.classList; ['v3', 'vphone', 'vhero', 'vtext'].forEach((c) => b.toggle(c, c === m)); UI3.mode = m; if (UI3.ok && m === 'vtext') { S3.sleep(); S3.onPick = S3.onDrag = S3.onWheel = null; } measure3(); }
   function measure3() {
+    const b = document.body.classList, w = wide3(), low = low3(), col = !w ? 0 : low ? Math.round(Math.min(340, innerWidth * 0.4)) : 390; if (UI3.col !== col) { UI3.col = col; css3('--col3', col + 'px'); } b.toggle('couche3', low); if (b.contains('cote3') !== w) { b.toggle('cote3', w); const s = $('#sheet3'); if (s) s.classList.toggle('open', w || !!UI3.open[s.dataset.id]); }
     const bar = $('.topbar'), nb = $('#netbar'), tb = $('#tabbar'); const top = (bar ? bar.offsetHeight : 0) + (nb && !nb.hidden ? nb.offsetHeight : 0); const bot = tb && !tb.hidden ? tb.offsetHeight : 0; if (UI3.top !== top) { UI3.top = top; css3('--top3', top + 'px'); } if (UI3.bot !== bot) { UI3.bot = bot; css3('--bot3', bot + 'px'); }
   }
   const setView0 = setView;
@@ -68,7 +73,7 @@
   }
   // La scène se cadre dans la zone libre : sous la barre du haut, au-dessus du volet et de la légende.
   function inset3() {
-    if (!UI3.ok) return; if (S3.clip) { if (UI3.relay) UI3.relay(); return; } const hud = $('.v3-hud'); const cap = $('#cap3'); const v3 = UI3.mode === 'v3'; const sh = v3 && $('#sheet3'); const w = wide3(); const dk = v3 && !w && $('.dock3.pousse3'); // un panneau « pousse3 » pousse la scène au-dessus de lui
+    if (!UI3.ok) return; if (S3.clip) { if (UI3.relay) UI3.relay(); return; } const hud = $('.v3-hud'); const cap = $('#cap3'); const v3 = UI3.mode === 'v3'; const sh = v3 && $('#sheet3'); const w = wide3(); const dk = v3 && $(w ? '.dock3.cale3' : '.dock3.pousse3'); // un panneau « pousse3 » pousse la scène au-dessus de lui (« cale3 » : sur grand écran aussi)
     S3.setInset({ top: (UI3.top || 0) + (v3 && hud && hud.offsetHeight > 8 ? hud.offsetHeight : 0), bottom: (UI3.bot || 0) + (sh && !w ? (sh.classList.contains('half') && sh.classList.contains('open') ? sh.offsetHeight : PEEK) : 0) + (!cap.hidden && !w ? cap.offsetHeight + 8 : dk ? Math.min(dk.offsetHeight + 6, innerHeight * 0.44) : 0), right: sh && w ? sh.offsetWidth : 0 });
     if (UI3.relay) UI3.relay();
   }
@@ -79,7 +84,7 @@
     if (!UI3.ok) return null;
     try {
       if (!o.clip) S3.setClip(null); inset3(); if (o.clip) S3.setClip(o.clip);
-      if (S3.key === key && S3.world && !o.fresh) { if (S3.asleep) { S3.wake(); UI3.sig = ''; } S3.woke = performance.now(); return S3.world; }
+      if (S3.key === key && S3.world && !o.fresh) { if (S3.asleep || !UI3.soft) S3.woke = performance.now(); if (S3.asleep) { S3.wake(); UI3.sig = ''; } return S3.world; }
       if (o.fresh && S3.cache.has(key)) { if (S3.key === key) { S3.world = null; S3.key = null; } S3.drop(key); }
       if (S3.world && !S3.asleep && !S3.still && !o.clip) fade3(); const w = S3.open(key, make, o.view); S3.woke = performance.now(); UI3.sig = ''; return w;
     } catch (e) { fail3(e); return null; }
