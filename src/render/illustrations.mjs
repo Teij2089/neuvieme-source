@@ -8,6 +8,7 @@ import { TORTUE } from './illus-tortue.mjs';
 import { VALOMBRE } from './illus-valombre.mjs';
 import { MISERICORDE } from './illus-misericorde.mjs';
 import { AMARANTE } from './illus-amarante.mjs';
+import { NEREE } from './illus-neree.mjs';
 import { LICORNE } from './illus-licorne.mjs';
 import { ENNOR } from './illus-ennor.mjs';
 import { LACOMBE } from './illus-lacombe.mjs';
@@ -260,7 +261,7 @@ const ILL = { pool, prints, hatch, thermesplan, facade, oldphoto, wall, lifeguar
 export const ILLUSTRATIONS = Object.keys(ILL);
 export function illustration(id, params = {}) {
   if (id === 'cctv') return cctv(params);
-  const fn = ILL[id] || ORSEL[id] || MELUSINE[id] || ROQUEVENT[id] || ORPHEA[id] || NOCTURNE[id] || TORTUE[id] || VALOMBRE[id] || MISERICORDE[id] || AMARANTE[id];
+  const fn = ILL[id] || ORSEL[id] || MELUSINE[id] || ROQUEVENT[id] || ORPHEA[id] || NOCTURNE[id] || TORTUE[id] || VALOMBRE[id] || MISERICORDE[id] || AMARANTE[id] || NEREE[id];
   if (!fn) throw new Error('Illustration inconnue : ' + id);
   return fn(params);
 }
