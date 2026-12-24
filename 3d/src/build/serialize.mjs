@@ -86,7 +86,7 @@ export function serializer(C, ep, illus = {}) {
     confront: (c) => ({ id: c.id, act: c.act || 1, a: c.a, b: c.b, title: ty(c.title), intro: rich(c.intro), outro: rich(c.outro), tooEarly: c.tooEarly,
       rounds: c.rounds.map((r) => ({ a: rich(r.a), b: rich(r.b), opts: r.opts.map((o) => ({ t: rich(o.t), ok: !!o.ok, requires: o.requires || null, sets: o.sets || [], reply: (o.reply || []).map((x) => ({ sp: x.sp, t: rich(x.t), contra: !!x.contra })) })) })) })
   };
-  const placesOut = (M) => ({ title: ty(M.title), w: M.w || 100, h: M.h || 100, svg: '', set: M.set, cam: M.cam || null, places: M.places.map((p) => ({ id: p.id, at: p.at || p.id, name: ty(p.name), short: ty(p.short), sub: ty(p.sub), icon: p.icon, x: p.x || 0, y: p.y || 0, act: p.act || 0, hidden: !!p.hidden, desc: rich(p.desc),
+  const placesOut = (M) => ({ title: ty(M.title), help: ty(M.help || ''), go: ty(M.go || ''), here: ty(M.here || ''), w: M.w || 100, h: M.h || 100, svg: '', set: M.set, cam: M.cam || null, places: M.places.map((p) => ({ id: p.id, at: p.at || p.id, name: ty(p.name), short: ty(p.short), sub: ty(p.sub), icon: p.icon, x: p.x || 0, y: p.y || 0, act: p.act || 0, hidden: !!p.hidden, desc: rich(p.desc),
     lock: p.lock ? { ...p.lock, text: ty(p.lock.text) } : null, pieces: p.pieces || [],
     actions: (p.actions || []).map((a) => ({ id: a.id, label: ty(a.label), name: ty(a.name), kind: a.kind, when: a.when, once: a.once, power: a.power, cost: a.cost || 0, feed: ty(a.feed), sets: a.sets || [], item: a.item || null, lines: lines(a.lines), ...variants(a) })) })) });
   function friseOut(f) {

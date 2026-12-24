@@ -221,7 +221,7 @@ export const objects3d = [
     ] },
   { id: 'maison7', act: 2, piece: 'B06', name: 'Le 7, rue Basse', view: [18, 24], model: 'objet-maison7',
     intro: 'Elle n’existe plus nulle part ailleurs. Tournez-la, puis ouvrez-la : le haut se soulève d’un seul bloc. Tout est à l’échelle, même la vaisselle.',
-    opens: { g: 'toit', label: 'Ouvrir la maison', back: 'Refermer', rot: [-100, 0, 0] },
+    opens: { g: 'toit', label: 'Ouvrir la maison', back: 'Refermer', rot: [-100, 0, 0], look: [20, 52] },
     decals: [{ p: [0.0224, 0.039, 0.0612], n: [0, 0, 1], size: [0.004, 0.003], text: '7', color: '#ffffff' }, { p: [0.018, 0.0005, -0.043], n: [0, 1, 0], u: [0, 0, -1], size: [0.024, 0.0105], text: ['96 m²', 'mesuré deux fois'], color: '#3a2412', ...MAIN }],
     marks: [
       { id: 'plancher', p: [0.018, 0.0005, -0.043], n: [0, 1, 0.25], needs: 'open', zoom: 2, key: true, zone: 'Sous l’escalier', label: 'Sous l’escalier, sur le plancher', text: 'Gravé à la pointe, en tout petit : « **96 m²**, mesuré deux fois. » Elle a écrit la vraie surface là où personne ne balaie jamais.', sets: ['plancher_lu'] },

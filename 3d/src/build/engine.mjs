@@ -16,7 +16,9 @@ const RULES = [
   ["const MEMK = 'ns-memory-v1';", "const MEMK = 'ns3d-memory-v1';"],
   ["const key = 'ns-upd-' + v.version;", "const key = 'ns3d-upd-' + v.version;"],
   // « ?v= » : le service worker du jeu d'origine, s'il contrôle encore la page, laisse passer ces adresses vers le réseau.
-  ["fetch('version.json?t=' + Date.now()", "fetch('version.json?v=' + Date.now()"]
+  ["fetch('version.json?t=' + Date.now()", "fetch('version.json?v=' + Date.now()"],
+  // Écrans ajoutés par la couche 3D : un appel, un message ou un scellé, face à face.
+  ["      default: return views.home();", "      case 'call': case 'msg': case 'item': return views[v](arg);\n      default: return views.home();"]
 ];
 
 export function engineJs() {

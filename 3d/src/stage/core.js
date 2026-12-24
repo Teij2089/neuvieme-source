@@ -8,6 +8,9 @@ const V = THREE.Vector3; const D2R = Math.PI / 180; const clamp = (x, a, b) => M
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const now = () => performance.now();
 
+// Ce que le regard ou le doigt peut toucher : les maillages visibles (parents compris), sans les fantômes ni, pour le regard, les vitres.
+export function solids(root, glass) { const out = []; const walk = (o) => { if (!o.visible) return; if (o.isMesh && !o.userData.ghost && (glass || (o.name !== 'glass' && o.name !== 'ice'))) out.push(o); for (const c of o.children) walk(c); }; walk(root); return out; }
+
 export class Stage {
   constructor() {
     this.ok = false; this.world = null; this.key = null; this.cache = new Map(); this.asleep = true; this.dirty = false; this.quality = 'auto'; this.ratio = 1; this.frames = []; this.hs = []; this.inset = { top: 0, bottom: 0, left: 0, right: 0 }; this.clip = null; this.still = false;
@@ -122,7 +125,7 @@ export class Stage {
     ['x', 'y', 'z'].forEach((ax, i) => { t[ax] = clamp(t[ax], l.home[ax] - l.pan[i], l.home[ax] + l.pan[i]); }); this.invalidate();
   }
   ndc(x, y) { const r = this.canvas.getBoundingClientRect(); const c = this.clip; return c ? new THREE.Vector2(((x - r.left - c.x) / c.w) * 2 - 1, -((y - r.top - c.y) / c.h) * 2 + 1) : new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); }
-  cast(x, y, root) { this.apply(); this.ray.setFromCamera(this.ndc(x, y), this.cam); return this.ray.intersectObject(root || this.world.scene, true).filter((h) => h.object.visible && !h.object.userData.ghost); }
+  cast(x, y, root) { this.apply(); this.ray.setFromCamera(this.ndc(x, y), this.cam); return this.ray.intersectObjects(solids(root || this.world.scene, true), false); }
   // Objet touché : premier parent qui porte un nom « pick »
   tap(x, y) {
     if (!this.world) return; this.touched = now(); const hits = this.cast(x, y); let id = null, hit = hits[0] || null;
@@ -140,15 +143,20 @@ export class Stage {
     this.layer.querySelectorAll('.hs').forEach((b) => { const h = this.hs[+b.dataset.h]; h.el = b; b.onclick = (e) => { e.stopPropagation(); if (this.onHot) this.onHot(h.id); }; });
   }
   place() {
-    const v = new V(), d = new V(); const a = this.area(); let far = 0; const cam = this.cam.position; const check = this.occlude && now() > this.occlude; if (check) this.occlude = 0;
+    const v = new V(), d = new V(); const a = this.area(); let far = 0; const cam = this.cam.position;
     for (const h of this.hs) {
       if (!h.el) continue; v.copy(h.v).project(this.cam); let sx, sy; if (this.clip) { sx = this.clip.x + ((v.x + 1) / 2) * this.clip.w; sy = this.clip.y + ((1 - v.y) / 2) * this.clip.h; } else { sx = ((v.x + 1) / 2) * this.w; sy = ((1 - v.y) / 2) * this.h; }
       let on = v.z < 1 && sx > a.x + 4 && sx < a.x + a.w - 4 && sy > a.y + 4 && sy < a.y + a.h - 4; if (on && h.nn && !h.always) { d.copy(cam).sub(h.v).normalize(); on = d.dot(h.nn) > (h.cone ?? 0.08); } const sp = h.then && this.split; if (on && sp && sx < this.split.x * this.w) on = false;
       const mine = h.in && h.in === this.focusId; if (on && h.near && !mine && !h.off && h.v.distanceTo(cam) > h.near) { if (!this.focusId) far++; on = false; }
-      if (check && on && !h.always && this.world) { d.copy(h.v).sub(cam); const L = d.length(); this.ray.set(cam, d.normalize()); this.ray.far = Math.max(0.01, L - (h.skin || Math.max(0.03, L * 0.03))); const hit = this.ray.intersectObject(sp ? this.split.world.scene : this.world.scene, true).find((x) => x.object.visible && !x.object.userData.ghost && !['glass', 'ice'].includes(x.object.name)); this.ray.far = Infinity; h.occ = !!hit; }
-      h.sx = sx; h.sy = sy; const show = on && !h.off && (!this.focusId || mine || h.stay); h.on = on && !h.occ; const s = h.el.style; s.visibility = show ? 'visible' : 'hidden'; if (show) { s.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`; h.el.classList.toggle('occ', h.occ); }
+      h.sx = sx; h.sy = sy; const show = on && !h.off && (!this.focusId || mine || h.stay); h.vis = on; h.on = on && !h.occ; const s = h.el.style; s.visibility = show ? 'visible' : 'hidden'; if (show) { s.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`; h.el.classList.toggle('occ', h.occ); }
     }
     this.far = far;
+  }
+  // Points cachés derrière un mur ou un meuble : vérifiés quand la caméra s'est posée, quelques-uns par image, pour ne jamais saccader.
+  hide(T) {
+    if (this.occlude && T > this.occlude) { this.occlude = 0; this.occQ = this.hs.filter((h) => h.el && h.vis && !h.always); }
+    const q = this.occQ; if (!q || !q.length || !this.world) return; const cam = this.cam.position, d = new V();
+    do { const h = q.shift(); const w = h.then && this.split ? this.split.world : this.world; d.copy(h.v).sub(cam); const L = d.length(); this.ray.set(cam, d.normalize()); this.ray.far = Math.max(0.01, L - (h.skin || Math.max(0.03, L * 0.03))); const hit = this.ray.intersectObjects(solids(w.scene), false).length > 0; this.ray.far = Infinity; if (h.occ !== hit) { h.occ = hit; h.on = h.vis && !hit; h.el.classList.toggle('occ', hit); } } while (q.length && now() - T < 6);
   }
   toScreen(p) { const v = new V(...p).project(this.cam); return [((v.x + 1) / 2) * this.w, ((1 - v.y) / 2) * this.h]; }
   // ---------- Animations ----------
@@ -158,10 +166,11 @@ export class Stage {
     if (this.move) { const m = this.move; const k = ease(clamp((T - m.t0) / m.ms, 0, 1)); r.yaw = m.from.yaw + (m.to.yaw - m.from.yaw) * k; r.pitch = m.from.pitch + (m.to.pitch - m.from.pitch) * k; r.dist = m.from.dist + (m.to.dist - m.from.dist) * k; r.t.lerpVectors(m.from.t, m.to.t, k); busy = true; if (T - m.t0 >= m.ms) { this.move = null; if (m.done) m.done(); } }
     else if (Math.abs(r.vy) + Math.abs(r.vp) > 0.02 && T - (this.touched || 0) > 20) { r.yaw += r.vy; r.pitch += r.vp; r.vy *= 0.91; r.vp *= 0.88; this.limit(); busy = true; }
     if (this.tweens.length) { const live = []; for (const w of this.tweens) { const k = clamp((T - w.t0) / w.ms, 0, 1); w.f(ease(k), k); if (k < 1) live.push(w); else if (w.done) w.done(); } this.tweens = live.concat(this.tweens.filter((x) => x.t0 > T)); busy = true; }
+    this.hide(T);
     // Ambiance (neige, feu, balancement) : 24 images par seconde, et plus rien après une minute sans toucher l'écran.
     const alive = this.world.update && !this.still && T - Math.max(this.touched || 0, this.woke || 0) < 60000; const amb = alive && T - this.last > 41;
     if (!this.dirty && !busy && !amb) { if (!this.idle && T - this.last > 180) { this.idle = true; if (this.onIdle) this.onIdle(); } return; }
-    if (this.world.update && (amb || busy || this.dirty)) this.world.update(T / 1000, Math.min(0.1, (T - (this.lastAmb || T)) / 1000)); this.lastAmb = T; this.idle = false; if (busy || this.dirty) this.occlude = T + 160; this.render(T, busy); void t;
+    if (this.world.update && (amb || busy || this.dirty)) this.world.update(T / 1000, Math.min(0.1, (T - (this.lastAmb || T)) / 1000)); this.lastAmb = T; this.idle = false; if (busy || this.dirty) { this.occlude = T + 160; this.occQ = null; } this.render(T, busy); void t;
   }
   render(T = now(), busy = false) {
     this.dirty = false; this.apply(); const R = this.renderer; const c = this.clip; const sh = R.shadowMap.needsUpdate; let calls = 0, tris = 0;

@@ -52,9 +52,9 @@
 
   // La torche : le faisceau suit le doigt, le regard suit un peu le faisceau. Un détail tenu dans la lumière est relevé.
   function torch3(s, w, obs) {
-    const T = UI3.torch && UI3.torch.id === s.id ? UI3.torch : (UI3.torch = { id: s.id, x: 0.5, y: 0.52, c: null, t: 0 }); const V = N3.THREE.Vector3; const v = w.view; const F = () => G.finds[s.id] || {};
+    const T = UI3.torch && UI3.torch.id === s.id ? UI3.torch : (UI3.torch = { id: s.id, x: (w.torch || [0.5, 0.52])[0], y: (w.torch || [0.5, 0.52])[1], c: null, t: 0 }); const V = N3.THREE.Vector3; const v = w.view; const F = () => G.finds[s.id] || {};
     obs.off = (h) => !F()[h.id]; obs.before = (h) => { w.aim.set(...anchor3(w, h).p); S3.onDrag = null; T.look = true; }; obs.after = () => { T.look = false; S3.onDrag = drag; }; observe3(obs);
-    const at = (e) => { const a = S3.area(); T.x = Math.max(0.02, Math.min(0.98, (e.clientX - a.x) / a.w)); T.y = Math.max(0.02, Math.min(0.98, (e.clientY - a.y) / a.h)); S3.touched = performance.now(); S3.invalidate(); };
+    const at = (e) => { const a = S3.area(); T.x = Math.max(0.02, Math.min(0.98, (e.clientX - a.x) / a.w)); T.y = Math.max(0.02, Math.min(0.98, (e.clientY - a.y) / a.h)); T.used = true; S3.touched = performance.now(); S3.invalidate(); };
     const drag = (k, e) => { if (k !== 'end') at(e); }; if (!S3.focusId) S3.onDrag = drag;
     const beam = () => { const a = S3.area(); const hit = S3.cast(a.x + T.x * a.w, a.y + T.y * a.h)[0]; const d = hit ? hit.distance : 2.4; const dir = S3.ray.ray.direction; w.aim.copy(S3.cam.position).addScaledVector(dir, Math.min(3.4, d)); };
     S3.onFrame = () => {
@@ -62,16 +62,16 @@
     };
     if (!S3.focusId) { beam(); S3.invalidate(); }
     const check = () => {
-      if (UI3.mode !== 'v3' || T.look || S3.focusId || S3.asleep) return; const c = S3.cam.position; const dir = w.aim.clone().sub(c).normalize(); let best = null, ba = 0.13;
-      for (const h of s.hot) { if (F()[h.id]) continue; const a = anchor3(w, h); const to = new V(...a.p).sub(c); const L = to.length(); const ang = to.normalize().angleTo(dir); if (ang < ba) { S3.ray.set(c, to); S3.ray.far = L - 0.05; const wall = S3.ray.intersectObject(w.scene, true).some((x) => x.object.visible && !x.object.userData.ghost); S3.ray.far = Infinity; if (!wall) { ba = ang; best = h; } } }
+      if (!T.used || UI3.mode !== 'v3' || T.look || S3.focusId || S3.asleep) return; const c = S3.cam.position; const dir = w.aim.clone().sub(c).normalize(); let best = null, ba = 0.13;
+      for (const h of s.hot) { if (F()[h.id]) continue; const a = anchor3(w, h); const to = new V(...a.p).sub(c); const L = to.length(); const ang = to.normalize().angleTo(dir); if (ang < ba) { S3.ray.set(c, to); S3.ray.far = L - 0.05; const wall = S3.ray.intersectObjects(N3.solids(w.scene), false).length > 0; S3.ray.far = Infinity; if (!wall) { ba = ang; best = h; } } }
       const tag = $('#far3'); if (tag) { tag.hidden = !best; if (best) tag.textContent = 'Quelque chose, là… Gardez la lumière dessus.'; }
       if (!best) { T.c = null; return; } if (T.c !== best.id) { T.c = best.id; T.t = Date.now(); return; } if (Date.now() - T.t > 700) { T.c = null; if (tag) tag.hidden = true; look3(best.id); }
     };
     clearInterval(UI3.timer); UI3.timer = setInterval(check, 150); T.check = check;
-    UI3.keys = (k) => { const d = { ArrowLeft: [-0.05, 0], ArrowRight: [0.05, 0], ArrowUp: [0, -0.05], ArrowDown: [0, 0.05] }[k]; if (!d || S3.focusId) return false; T.x = Math.max(0.02, Math.min(0.98, T.x + d[0])); T.y = Math.max(0.02, Math.min(0.98, T.y + d[1])); S3.touched = performance.now(); S3.invalidate(); return true; };
+    UI3.keys = (k) => { const d = { ArrowLeft: [-0.05, 0], ArrowRight: [0.05, 0], ArrowUp: [0, -0.05], ArrowDown: [0, 0.05] }[k]; if (!d || S3.focusId) return false; T.used = true; T.x = Math.max(0.02, Math.min(0.98, T.x + d[0])); T.y = Math.max(0.02, Math.min(0.98, T.y + d[1])); S3.touched = performance.now(); S3.invalidate(); return true; };
     const tb = $('#tilt3'); if (tb) tb.onclick = async () => {
       try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch { /* refusé */ }
-      window.removeEventListener('deviceorientation', views.scene.to); views.scene.to = (ev) => { if (ev.gamma == null || UI3.mode !== 'v3' || S3.focusId || UI3.torch !== T) return; T.x = Math.max(0.02, Math.min(0.98, 0.5 + ev.gamma / 60)); T.y = Math.max(0.02, Math.min(0.98, 0.5 + (ev.beta - 45) / 60)); S3.touched = performance.now(); S3.invalidate(); };
+      window.removeEventListener('deviceorientation', views.scene.to); views.scene.to = (ev) => { if (ev.gamma == null || UI3.mode !== 'v3' || S3.focusId || UI3.torch !== T) return; T.used = true; T.x = Math.max(0.02, Math.min(0.98, 0.5 + ev.gamma / 60)); T.y = Math.max(0.02, Math.min(0.98, 0.5 + (ev.beta - 45) / 60)); S3.touched = performance.now(); S3.invalidate(); };
       window.addEventListener('deviceorientation', views.scene.to); toast('Inclinez le téléphone pour déplacer le faisceau.');
     };
   }

@@ -68,7 +68,7 @@
   views.suspects = () => {
     if (!UI3.ok) return V0.suspects(); const nc = Object.values(G.interro).reduce((n, x) => n + ((x.contra || []).length), 0);
     if (!run3('v3', (h) => sheet3(h, { id: 'suspects', title: 'Suspects', sub: `${D.suspects.length} personnes · ${nc} contradiction${nc > 1 ? 's' : ''} relevée${nc > 1 ? 's' : ''}`, hud: back3('#/hub', 'Bureau') }), () => V0.suspects())) return;
-    const w = deskWorld3(); if (!w) return; const v = w.figView || (w.figView = { target: [-0.16, 0.435, -0.42], yaw: 0, pitch: 9, fit: [0.99, 0.42], fov: 30, yawR: [-34, 34], pitchR: [2, 40], zoomR: [0.32, 1.05], pan: [0.42, 0.06, 0] }); if (S3.cur !== v) S3.view(v, S3.still ? 0 : 620);
+    const w = deskWorld3(); if (!w) return; const v = w.figView || (w.figView = { target: [-0.16, 0.435, -0.42], yaw: 0, pitch: 24, fit: [0.99, 0.42], fov: 30, yawR: [-34, 34], pitchR: [2, 40], zoomR: [0.32, 1.05], pan: [0.42, 0.06, 0] }); if (S3.cur !== v) S3.view(v, S3.still ? 0 : 620);
     hot3(D.suspects.map((s, i) => { const p = w.points['fig' + i]; const c = (G.interro[s.id] || { contra: [] }).contra.length; const up = i % 2; return { id: s.id, p: [p[0], up ? p[1] + 0.028 : p[1] - 0.215, p[2] + (up ? 0 : 0.03)], always: true, cls: 'lb', title: `${s.name}, ${s.role}`, html: `<span class="chip3 ${c ? 'hot' : ''}">${esc(s.name.split(' ')[0])}${c ? `<b>${c}</b>` : ''}</span>` }; }), (sid) => { buzz([10]); go('#/s/' + sid); });
     S3.onPick = (id, hit) => { if (id !== 'suspects' || !hit) return true; const k = D.suspects.map((s, i) => [s, Math.abs(w.points['fig' + i][0] - hit.point.x)]).sort((a, b) => a[1] - b[1])[0]; if (k) go('#/s/' + k[0].id); return true; };
   };

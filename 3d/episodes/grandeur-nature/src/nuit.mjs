@@ -74,7 +74,7 @@ export const plan3d = [
     floors: [{ id: 'rdc', name: 'Rue du Puits et place de l’Église' }],
     rooms: [
       R('rue', 'Rue du Puits', 'Rue', 40, 40, 70, 330, { cam: true, out: true }),
-      R('atelier', 'L’atelier', 'Atelier', 120, 120, 150, 130, { color: 'chaud' }),
+      R('atelier', 'L’atelier', 'Atelier', 120, 120, 150, 130, { color: '#dca35c' }),
       R('remise', 'La remise', 'Remise', 280, 60, 90, 50),
       R('cour', 'La cour de l’atelier', 'Cour', 280, 120, 90, 130, { out: true }),
       R('venelle', 'La venelle', 'Venelle', 380, 60, 40, 240, { blind: true, out: true }),

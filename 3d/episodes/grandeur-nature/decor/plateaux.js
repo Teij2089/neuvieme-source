@@ -13,7 +13,7 @@ const table = (o = {}) => ({ church: { lit: !!o.lit, clock: o.clock || [22, 45],
 // ---------- L'atelier ----------
 export function atelier(p = {}) {
   const night = p.when === 'nuit'; const w = room({ when: night ? 'nuit' : 'jour', town: table(night ? { lit: true, clock: [22, 39], soir: true } : { bent: true }) });
-  w.view = { target: [0.1, 0.7, -0.35], yaw: 26, pitch: 36, fit: [5.0, 3.9], fov: 34, pitchR: [5, 78], zoomR: [0.13, 1.5], pan: [2.9, 0.9, 2.4] };
+  w.view = { target: [0.3, 0.62, -0.75], yaw: night ? 26 : 170, pitch: night ? 36 : 41, fit: [4.5, 3.8], fov: 34, pitchR: [5, 78], zoomR: [0.13, 1.5], pan: [2.9, 0.9, 2.4] };
   const cour = onModel(...V.PLACES.cour, 0.6);
   w.anchors = night ? {
     marche: { p: [0.06, 1.2, -1.5], n: [0.25, 0.4, 1], dist: 1.9 }, tamis: { p: [0.02, 1.72, -1.78], n: [0.2, 0.8, 1], dist: 0.9 },
@@ -21,7 +21,7 @@ export function atelier(p = {}) {
     the: { p: [-2.62, 0.62, -0.28], n: [0.8, 0.9, 0.5], dist: 0.62 }, cour: { p: [cour[0], cour[1] + 0.02, cour[2]], n: [0.9, 0.75, 0.35], dist: 0.2, cone: -0.2, skin: 0.03 }, lampe: { p: [-3.4, 1.08, 0.1], n: [1, 0.35, 0.35], dist: 0.8 }
   } : {
     marche: { p: [0.72, 0.36, -1.74], n: [0.75, 1, 0.02], dist: 1.35, cone: -0.1 }, pieds: { p: [0.03, 0.02, -1.7], n: [-0.7, 1, -0.02], dist: 1.45, skin: 0.08, cone: -0.1 },
-    presse: { p: [1.93, 0.55, -2.03], n: [-0.45, 0.75, 1], dist: 0.8 }, fil: { p: [0.17, TABLE + 0.3, -0.92], n: [0.3, 0.9, -0.62], dist: 0.42, cone: -0.35, skin: 0.09 },
+    presse: { p: [1.9, 0.53, -2.05], n: [-1, 0.62, 0.42], dist: 0.72 }, fil: { p: [0.17, TABLE + 0.3, -0.92], n: [0.3, 0.9, -0.62], dist: 0.42, cone: -0.35, skin: 0.09 },
     the: { p: [-2.62, 0.62, -0.28], n: [0.8, 0.9, 0.5], dist: 0.62 }, balai: { p: [3.2, 0.24, 1.35], n: [-1, 0.6, 0.25], dist: 0.95 },
     neige: { p: onModel(-24, 14, 5), n: [-0.1, 0.75, 1], dist: 1.05 }, cour: { p: [cour[0], cour[1], cour[2]], n: [0.7, 1, 0.35], dist: 0.17, cone: -0.2, skin: 0.03 },
     tiroir: { p: [-0.14, 1.12, -2.4], n: [0.1, 0.25, 1], dist: 0.7 }, lampe: { p: [-3.4, 1.08, 0.1], n: [1, 0.35, 0.35], dist: 0.8 }, porte: { p: [RX - 0.05, 1.05, -0.24], n: [-1, 0.15, 0.1], dist: 0.8 }
@@ -31,12 +31,15 @@ export function atelier(p = {}) {
 
 // ---------- La ville sur sa table : carte, marche, reconstitution ----------
 const nuitBleue = (scene, k = 1) => { scene.add(new THREE.HemisphereLight('#9fb8e6', '#4a3423', 0.75 * k)); const key = new THREE.DirectionalLight('#bcd0f6', 1.55 * k); key.position.set(-1.5, 2.7, -1.2); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -2, right: 2, top: 1.5, bottom: -1.5, near: 0.5, far: 7 }); key.shadow.radius = 3; key.shadow.bias = -0.0008; key.shadow.normalBias = 0.004; scene.add(key); return key; };
+const vers = (y, p) => { const a = (y * Math.PI) / 180, b = (p * Math.PI) / 180; return [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]; };
 const HAUT = { belvedere: 0.05, eglise: 0.12, cimetiere: 0.1, ecole: 0.24, atelier: 0.17, pharmacie: 0.17, cafe: 0.17, mairie: 0.26, ferme: 0.2, naima: 0.17, n7: 0.17, genevieve: 0.18, lambert: 0.18, ernest: 0.24, fulbert: 0.14, place: 0.08, barriere: 0.08 };
+// D'où regarder chaque lieu sans qu'un toit le cache : [lacet, hauteur, distance]
+const ANGLE = { cimetiere: [120, 36], cafe: [62, 36], n7: [104, 38], lambert: [300, 38], place: [104, 36, 0.9], ernest: [62, 40], eglise: [34, 34, 1.0], barriere: [48, 40], cour: [62, 40], belvedere: [48, 27, 0.9] };
 export function ville(p = {}) {
   const scene = new THREE.Scene(); const T = V.town({ no7: p.no7 !== false, lamps: true, haloA: 0.4, church: { lit: p.eglise !== false, clock: p.clock || [13, 0] }, snowZ: p.neige === false ? V.SNOWZ : 60 }); scene.add(T);
   const b = new N.Builder(); b.box('varnish', [3.2, 0.06, 2.2], { at: [0, -0.075, 0], color: '#6d4427', bevel: 0.014, seg: [10, 1, 7] }); b.box('varnish', [3.18, 0.05, 0.05], { at: [0, -0.03, 1.05], color: '#83532f', bevel: 0.012 }); b.box('varnish', [3.18, 0.05, 0.05], { at: [0, -0.03, -1.05], color: '#83532f', bevel: 0.012 }); for (const s of [-1, 1]) b.box('varnish', [0.05, 0.05, 2.1], { at: [s * 1.57, -0.03, 0], color: '#83532f', bevel: 0.012 }); scene.add(b.build({ name: 'plateau', cast: false }));
   nuitBleue(scene); const w = new THREE.PointLight('#ffb766', 0.7, 2.4, 2); w.position.set(0.5, 0.9, 0.7); scene.add(w);
-  const anchors = {}; for (const [k, [x, z]] of Object.entries(V.PLACES)) { const a = V.at(x, z, 0.1); const up = HAUT[k] || 0.14; anchors[k] = { p: [a[0], a[1] + 0.03, a[2]], pin: [a[0], a[1] + up + 0.03, a[2]], pawn: V.at(x, z, 0.1), n: [0.35, 0.75, 0.8], dist: k === 'eglise' ? 1.0 : 0.78 }; }
+  const anchors = {}; for (const [k, [x, z]] of Object.entries(V.PLACES)) { const a = V.at(x, z, 0.1); const up = HAUT[k] || 0.14; anchors[k] = { p: [a[0], a[1] + 0.03, a[2]], pin: [a[0], a[1] + up + 0.03, a[2]], pawn: V.at(x, z, 0.1), n: vers(...(ANGLE[k] || [24, 40])), dist: (ANGLE[k] || [])[2] || 0.78 }; }
   return { scene, anchors, pawn: 0.085, env: 'night', envI: 0.42, exposure: 1.18, bg: '#0a0f1a', town: T,
     view: { target: [-0.02, 0.1, 0], yaw: 86, pitch: 58, fit: [2.12, 3.0], fov: 30, pitchR: [18, 84], zoomR: [0.24, 1.12], pan: [1.4, 0.1, 0.9] }, viewWide: { target: [0, 0.1, 0.06], yaw: -8, pitch: 44, fit: [3.3, 2.1], fov: 30, pitchR: [18, 84], zoomR: [0.24, 1.12], pan: [1.4, 0.1, 0.9] } };
 }
