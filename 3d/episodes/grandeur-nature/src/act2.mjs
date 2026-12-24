@@ -79,11 +79,11 @@ export default [
     content: {
       ref: 'Maison n° 7, rue Basse — démontée de la maquette par le technicien. À prendre en main (preuves en 3D).',
       plates: [
-        { img: 'maison7-1', alt: 'Une petite maison aux volets verts, avec une fenêtre éclairée.', caption: 'La maison d’Ernest Perrodin, au cinquantième. Ses volets, sa cheminée, la lampe de la cuisine. Tout y est.' },
-        { img: 'maison7-2', alt: 'La même maison, le toit soulevé : on voit une pièce minuscule.', caption: 'Le toit se soulève. Dessous, l’escalier d’Ernest, marche par marche. **Et sous l’escalier, sur le plancher, quelque chose est gravé à la pointe.** C’est trop petit pour la photo.' }
+        { img: 'maison7-1', alt: 'Une petite maison aux volets bleus, avec une fenêtre éclairée.', caption: 'La maison d’Ernest Perrodin, au cinquantième. Ses volets, sa cheminée, la lampe de la cuisine. Tout y est.' },
+        { img: 'maison7-2', alt: 'La même maison, le haut soulevé d’un seul bloc : on voit une pièce minuscule et un escalier.', caption: 'Le haut se soulève, d’un seul bloc. Dessous, l’escalier d’Ernest, marche par marche. **Et sous l’escalier, sur le plancher, quelque chose est gravé à la pointe.** C’est trop petit pour la photo.' }
       ]
     },
-    clue: c2('Blanche Aubertin a gravé quelque chose sous le toit de la petite maison du 7.', 'Rien seul : il faut l’ouvrir et s’approcher.')
+    clue: c2('Blanche Aubertin a gravé quelque chose à l’intérieur de la petite maison du 7.', 'Rien seul : il faut l’ouvrir et s’approcher.')
   },
   {
     id: 'B07', act: 2, profile: 'terrain', duo: 'A', type: 'courrier', title: 'L’arrêté du 1er janvier', support: 'Affiche de la mairie',
