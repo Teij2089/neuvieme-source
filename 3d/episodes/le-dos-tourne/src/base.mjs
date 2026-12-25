@@ -135,7 +135,7 @@ export const suspects = [
   {
     id: 'rodrigue', code: 'S4', name: 'Rodrigue Chabert', age: 45, role: 'Serrurier et horloger', portrait: P('messy', 0.8, { beard: true }), fig: GENS.s4,
     bio: 'Il s’occupe de la pendule du hall, des 240 serrures et des trois minuteries de la porte forte. Il comprend toutes les mécaniques, sauf les formulaires. Devant un papier, il dit qu’il a oublié ses lunettes. Il n’en porte pas.',
-    motive: 'C’est lui qui a réglé la porte forte, et c’est sa mallette que l’on a retrouvée au sous-sol, à dix pas du corps.',
+    motive: 'C’est lui qui a réglé la porte forte, et c’est sa mallette que l’on a retrouvée au sous-sol, à quinze pas du corps.',
     alibi: 'Dit qu’il était en haut d’une échelle, dans le hall, à s’occuper de la pendule. Il jure que rien ne manque dans sa mallette.',
     secret: 'Il ne sait pas lire. Depuis septembre, une inconnue lui envoie des billets doux par le tube. Edmée Escoffier les lui lisait, et elle écrivait ses réponses.',
     lie: 'Il affirme que rien ne manque dans sa mallette. Il y manque une pièce.',
@@ -193,7 +193,7 @@ export const timeline = [
   { t: '14/07 23:40', what: 'Samedi 14 juillet 1979. Trois voleurs entrent par la cave voisine, et s’enfuient devant un gardien. La banque n’en avait pas.', who: ['marguerite'], src: ['A10', 'C13'] },
   { t: '12/11 20:15', what: 'Mercredi 12 novembre 2025. Un employé reste enfermé dans la salle des coffres. À 2 h 31, il rabat une glace, pour voir. C’est Augustin Bonnefoy.', who: ['augustin'], src: ['B10', 'C11'] },
   { t: '12/03 11:00', what: 'Jeudi 12 mars 2026. L’ordinateur refuse 2 400 euros à Gaston Ribeiro. Quatre jours plus tard, Augustin Bonnefoy « inventorie » le casier 88.', who: ['augustin'], src: ['C03', 'C06'] },
-  { t: '07/11 10:20', what: 'Mardi 7 novembre 2034. Suzanne Rey finit de rembourser. Les six ont tout rendu à Edmée Escoffier, et lui ont fait promettre le silence.', who: ['edmee'], src: ['C04', 'C07'] },
+  { t: '07/11 10:20', what: 'Mardi 7 novembre 2034. Edmée Escoffier remet les 750 euros de Suzanne Rey dans le casier 203. Les six ont tout rendu, et lui ont fait promettre le silence.', who: ['edmee'], src: ['C04', 'C06', 'C07'] },
   { t: '30/11 16:50', what: 'Augustin Bonnefoy apporte un verre d’eau à Marguerite Desormeaux. Elle regarde l’heure dans le grand miroir.', who: ['augustin', 'marguerite'], src: ['C09', 'C10', 'C13'] },
   { t: '30/11 17:40', what: 'Farah Nasri envoie un billet à l’atelier. Rodrigue Chabert ne peut pas le lire, et ne trouve personne pour le lui lire.', who: ['farah', 'rodrigue'], src: ['B09'] },
   { t: '30/11 18:30', what: 'La porte forte se ferme. Trois mouvements réglés sur quatorze heures. Rodrigue Chabert laisse sa mallette au sous-sol.', who: ['rodrigue', 'benedicte', 'edmee'], src: ['A13', 'B05'] },

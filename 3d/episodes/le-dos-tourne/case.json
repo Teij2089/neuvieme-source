@@ -488,7 +488,7 @@
     "build": 1.06
    },
    "bio": "Il s’occupe de la pendule du hall, des 240 serrures et des trois minuteries de la porte forte. Il comprend toutes les mécaniques, sauf les formulaires. Devant un papier, il dit qu’il a oublié ses lunettes. Il n’en porte pas.",
-   "motive": "C’est lui qui a réglé la porte forte, et c’est sa mallette que l’on a retrouvée au sous-sol, à dix pas du corps.",
+   "motive": "C’est lui qui a réglé la porte forte, et c’est sa mallette que l’on a retrouvée au sous-sol, à quinze pas du corps.",
    "alibi": "Dit qu’il était en haut d’une échelle, dans le hall, à s’occuper de la pendule. Il jure que rien ne manque dans sa mallette.",
    "secret": "Il ne sait pas lire. Depuis septembre, une inconnue lui envoie des billets doux par le tube. Edmée Escoffier les lui lisait, et elle écrivait ses réponses.",
    "lie": "Il affirme que rien ne manque dans sa mallette. Il y manque une pièce.",
@@ -874,12 +874,13 @@
   },
   {
    "t": "07/11 10:20",
-   "what": "Mardi 7 novembre 2034. Suzanne Rey finit de rembourser. Les six ont tout rendu à Edmée Escoffier, et lui ont fait promettre le silence.",
+   "what": "Mardi 7 novembre 2034. Edmée Escoffier remet les 750 euros de Suzanne Rey dans le casier 203. Les six ont tout rendu, et lui ont fait promettre le silence.",
    "who": [
     "edmee"
    ],
    "src": [
     "C04",
+    "C06",
     "C07"
    ]
   },
@@ -1109,7 +1110,7 @@
      ]
     ],
     "paras": [
-     "Je suis entrée à **21 h 05**, par le toit, avec l’échelle des pompiers. La porte de la rue est bloquée **jusqu’à 8 h 30**. Le corps est sorti par le même chemin, à 22 h 40. Depuis, tout a gelé : plus personne ne passe.",
+     "Je suis entrée à **21 h 05**, par le toit, avec l’échelle des pompiers. La porte de la rue est bloquée **jusqu’à 8 h 30**. Le corps est sorti par le même chemin, à 22 h 40. Depuis, tout a gelé : plus personne ne passe. Les scellés, eux, descendent dans un panier, au bout d’une corde.",
      "Edmée ESCOFFIER, 62 ans, préposée aux coffres, était couchée dans le couloir des coffres, **côté nord**. Gilet vert, lunettes rouges, un trousseau de clés dans la main droite.",
      "Sept personnes regardaient l’écran de la caméra. Elles disent toutes la même chose : à 20 h 09, le couloir était vide ; à **20 h 10**, elle y était. Personne ne l’a vue tomber. Le groupe Proxima en conclut qu’elle est tombée **entre deux images**.",
      "La porte forte est fermée, sa minuterie tourne. Rien ne manque. Les quatre grandes glaces sont à leur place.",
@@ -1660,7 +1661,7 @@
    "content": {
     "title": "JOURNAL DU SAS",
     "edition": "Comptoir Saint-Éloi — jeudi 30 novembre 2034, mode nuit",
-    "intro": "« Le jour, les deux portes restent ouvertes. À partir de 18 h 32 : une personne à la fois, un badge, et **quatre minutes entre les deux portes**. »",
+    "intro": "« Le jour, les deux portes restent ouvertes. À partir de 18 h 32 : une personne à la fois, un badge, et **quatre minutes entre les deux portes**. Celle du haut donne sur l’escalier, celle du bas sur les coffres. »",
     "cols": [
      "Entrée",
      "Sortie",
@@ -1910,7 +1911,7 @@
      {
       "h": "Pas à 20 h 10",
       "p": [
-       "Elle est restée couchée sur le côté droit, sans bouger, **pendant plus d’une heure**, avant qu’on la trouve. Le carrelage a laissé son dessin sur sa manche.",
+       "Elle est restée couchée sur le dos, sans bouger, **pendant plus d’une heure**, avant qu’on la trouve. Le carrelage a laissé son dessin sur l’envers de sa manche.",
        "Quelqu’un l’a tirée d’un mètre, en faisant attention. **Il lui a fermé les yeux, et il lui a remis ses lunettes.**"
       ]
      },
@@ -4255,7 +4256,7 @@
      "id": "r4",
      "act": 2,
      "q": "Qu’avez-vous dans votre poche ?",
-     "a": "Un billet. Il est venu par le tube, jeudi, avant la fermeture. Il y en a un par semaine, depuis septembre. Edmée me les lisait, et elle écrivait ma réponse, de la main gauche, pour que l’on ne reconnaisse pas son écriture. Elle disait : « C’est quelqu’un de bien. » [Il le tient devant la caméra. Il le tient à l’envers.] Celui-là, personne ne me l’a lu.",
+     "a": "Un billet. Il est venu par le tube, jeudi, un peu avant six heures. Il y en a un par semaine, depuis septembre. Edmée me les lisait, et elle écrivait ma réponse, de la main gauche, pour que l’on ne reconnaisse pas son écriture. Elle disait : « C’est quelqu’un de bien. » [Il le tient devant la caméra. Il le tient à l’envers.] Celui-là, personne ne me l’a lu.",
      "mood": -10,
      "requires": {
       "flags": [
@@ -4384,7 +4385,7 @@
      "id": "m5",
      "act": 3,
      "q": "Cette lettre d’excuses, elle est finie ?",
-     "a": "« Messieurs, je vous demande pardon pour le trou. » Voilà cinquante-cinq ans que je m’arrête là. [Elle ouvre son sac.] Jeudi, Edmée m’a mise devant la porte, et elle m’a fait lever le bras. L’homme a levé le bras. Alors, hier soir, j’ai écrit la fin. « Il n’y avait personne. On aurait pu se dire bonsoir. »",
+     "a": "« Messieurs, je vous demande pardon pour le trou. » Voilà cinquante-cinq ans que je m’arrête là. [Elle ouvre son sac.] Jeudi, Edmée m’a mise devant la porte, et elle m’a fait lever le bras. L’homme a levé le bras. Alors, tout à l’heure, sur un bordereau de dépôt, j’ai écrit la fin. « Il n’y avait personne. On aurait pu se dire bonsoir. »",
      "mood": -15,
      "requires": {
       "flags": [
@@ -4696,7 +4697,7 @@
   }
  },
  "accusation": {
-  "intro": "Vendredi, 8 h 20. Derrière la porte de la rue, on entend la foule : 214 personnes, et quelqu’un qui a apporté des croissants. Dans le hall, sept témoins sont assis sous une pendule sans chiffres. Personne ne la regarde, et tout le monde l’écoute. La commandante Vauthier est au bout du fil. « Dans dix minutes, cette porte s’ouvre, et ils rentrent chez eux. Je vous écoute. Un seul nom. » Une seule accusation, présentée d’une seule voix par toute l’équipe.",
+  "intro": "Vendredi, 8 h 20. Derrière la porte de la rue, il y a 214 personnes, et quelqu’un qui a apporté des croissants. On n’entend rien. Dans le hall, sept témoins sont assis sous une pendule sans chiffres. Personne ne la regarde, et tout le monde l’écoute. La commandante Vauthier est au bout du fil. « Dans dix minutes, cette porte s’ouvre, et ils rentrent chez eux. Je vous écoute. Un seul nom. » Une seule accusation, présentée d’une seule voix par toute l’équipe.",
   "questions": [
    {
     "id": "qui",
@@ -4809,7 +4810,7 @@
     "choices": [
      [
       "nord",
-      "Au milieu du côté nord, là où on l’a trouvée"
+      "Côté nord, là où on l’a trouvée"
      ],
      [
       "no",
@@ -4914,11 +4915,11 @@
  },
  "solution": {
   "summary": "Augustin Bonnefoy, conseiller, a tué Edmée Escoffier le jeudi 30 novembre 2034, à 19 h 06. Il n’avait rien prévu contre elle. Il venait forcer six casiers, pour que l’on croie à un vol avant l’inventaire du lendemain : depuis bientôt neuf ans, il prêtait l’argent des morts à des gens que l’ordinateur refusait. Il attendait derrière une grande glace, rabattue comme une porte. Edmée Escoffier est venue remettre cette glace à sa place. Elle a vu son propre reflet, et elle lui a dit : « Bonsoir, collègue. » Il a cru qu’elle lui parlait. Il a poussé. Ismaël Diop lui avait prêté sa blouse, avec le badge accroché dessus : il croyait rendre service à un homme qui avait froid.",
-  "how": "À 18 h 55, il sort du sas avec la blouse et le badge d’Ismaël Diop (A11, A12). À 18 h 56, entre deux images, il rabat la glace du coin nord-ouest et passe le crochet (A05, B04) : la caméra ne voit plus le côté nord. Il compose 1081, il se glisse par la trappe, et il force six casiers (C02). À 19 h 06, il est ressorti, et Edmée Escoffier est devant la glace. Elle défait le crochet, elle passe la tête. Il repousse le battant des deux mains. La tranche de laiton la frappe à la tempe gauche, et l’angle de marbre à la tempe droite (B02, B03).",
+  "how": "À 18 h 55, il sort du sas avec la blouse et le badge d’Ismaël Diop (A11, A12). À 18 h 56, entre deux images, il rabat la glace du coin nord-ouest et passe le crochet (A05, B04) : la caméra ne voit plus le côté nord. Il compose 1081, il se glisse par la trappe, et il force six casiers (C02). De dehors, on n’entend rien : il le sait depuis 2025 (B10). À 19 h 06, il est ressorti, et Edmée Escoffier est devant la glace. Elle défait le crochet, elle passe la tête. Il repousse le battant des deux mains. La tranche de laiton la frappe à la tempe gauche, et l’angle de marbre à la tempe droite (B02, B03).",
   "why": "Depuis 2026, chaque fois que l’ordinateur disait non, il disait : « On va regarder » (C03). Puis il descendait « inventorier » un casier dormant (C06). Six prêts, 9 300 euros, et jamais un remboursement : c’est ce qu’il croyait. Vendredi, à 8 h 30, on allait compter (B07). Il ne savait pas que les six avaient tout rendu à Edmée Escoffier (C04, C07), et qu’elle avait tout remis en place (C06).",
   "when": "19 h 06. La pendule sonne sept heures à 4 min 30 s de l’enregistrement, et « Bonsoir, collègue » arrive à 10 min 45 s (A09). La caméra est d’accord : image n° 2 292, à deux images par minute depuis minuit (A07). Le choc suit, sept secondes plus tard.",
   "staging": "Il l’a tirée d’un mètre, du côté que la caméra ne voyait pas (A14). Il lui a fermé les yeux, et il lui a remis ses lunettes (B02). À 19 h 10, il a pris un mouvement de minuterie dans la mallette de l’horloger, il l’a réglé sur une heure, et il l’a accroché à la glace (B05, C08). Puis il est remonté, il a rendu la blouse, pliée, et il a proposé de trinquer devant l’écran. À 20 h 10, la minuterie a lâché la glace, le contrepoids l’a ramenée en quatre secondes, sans un bruit, et sept témoins ont vu apparaître une femme morte depuis une heure. Il est descendu le premier. À 20 h 17, il a fait disparaître le mouvement dans le tube (B09).",
-  "twist": "Ce soir-là, tout le monde a dit la vérité sur ce qu’il voyait, et tout le monde regardait dans une glace. L’homme de dos, c’était celui qui le poursuivait. Les deux femmes, c’était une femme. Sept heures dix, c’était cinq heures moins dix. 1801, c’était 1081. Le chantage, c’étaient des remerciements. Et « collègue », ce n’était pas lui. Pendant neuf ans, Edmée Escoffier l’avait vu, et elle avait tourné le dos, par gentillesse. Le seul soir où elle ne l’a pas vu, il a cru que si. Dans la première des six cassettes, sous un couvercle qu’il n’a pas soulevé, il y avait un mot pour lui. Il l’aurait lu le lendemain, à 8 h 35 : « Vous pouvez respirer. »",
+  "twist": "Ce soir-là, tout le monde a dit la vérité sur ce qu’il voyait, et tout le monde regardait dans une glace. L’homme de dos, c’était celui qui le poursuivait. Les deux femmes, c’était une femme. Sept heures dix, c’était cinq heures moins dix. 1801, c’était 1081. Le chantage, c’étaient des remerciements. Et « collègue », ce n’était pas lui. Pendant neuf ans, Edmée Escoffier l’avait vu, et elle avait tourné le dos, par gentillesse. Le seul soir où elle ne l’a pas vu, il a cru que si. Dans chacune des six cassettes, sous un couvercle qu’il n’a pas soulevé, il y avait un mot pour lui. Il l’aurait lu le lendemain, à 8 h 35 : « Vous pouvez respirer. »",
   "chain": [
    "Elle n’est pas tombée. Deux chocs au même instant, neuf marques rondes, et des talons râpés par-derrière : on l’a frappée, puis on l’a tirée (A02, A14).",
    "Le badge d’Ismaël Diop est descendu deux fois, mais pas lui : à 18 h 55, sa voix est au guichet 3 (A11, A09). Il a prêté sa blouse à un homme (A12), et cet homme marche plus lourd que lui (A13).",
@@ -5016,7 +5017,7 @@
   ],
   "epilogue": [
    "À 8 h 30, trois petits cadrans sont arrivés à zéro, et la porte de quatre tonnes s’est ouverte toute seule. On a fait passer Augustin Bonnefoy par le hall, entre deux gendarmes. Devant lui, il y avait 214 personnes avec un numéro, et six autres, au premier rang, qui n’en avaient pas. Il a regardé ses chaussures. Il a cherché l’autre trottoir. « Monsieur Augustin », a dit Gaston Ribeiro. Et il a posé une enveloppe sur le comptoir. « C’est pour l’avocat. On s’est cotisés. C’est un prêt. » Personne ne s’est retourné. Les six l’ont regardé en face jusqu’à la porte. Kenza Amrani a dit : « Vous rembourserez quand vous pourrez. »",
-   "Les casiers se sont ouverts, un par un. Dans le numéro 7, il y avait un bonnet noir, avec deux trous, et une lettre qui avait enfin une dernière phrase. Bénédicte Castellan l’a lue en entier, avant de signer. Puis elle n’a pas signé. Elle a enlevé la plaque de la direction, qui ne tenait plus que par une vis, et elle est descendue s’asseoir au guichet 3, à côté de Farah Nasri. Depuis le printemps, on y prête à ceux que l’ordinateur refuse. Sur la grille, il y a un petit écriteau : « On va regarder. » Il n’y a jamais eu d’impayé. L’enseigne a retrouvé ses dix-sept lettres. En revanche, à Paris, pendant toute une semaine, le siège du groupe s’est appelé PR XIMA. On n’a jamais retrouvé le O. Dans un jardin, quelque part, on peut lire : ENTREZ DONC.",
+   "Les casiers se sont ouverts, un par un. Dans le numéro 7, il y avait un bonnet noir, avec deux trous, et une lettre sans dernière phrase. Marguerite Desormeaux l’avait dans son sac, sur un bordereau de dépôt. Bénédicte Castellan a tout lu, comme d’habitude. Puis elle a relu le contrat de fermeture, et elle a repris sa signature. Elle a enlevé la plaque de la direction, qui ne tenait plus que par une vis, et elle est descendue s’asseoir au guichet 3, à côté de Farah Nasri. Depuis le printemps, on y prête à ceux que l’ordinateur refuse. Sur la grille, il y a un petit écriteau : « On va regarder. » Il n’y a jamais eu d’impayé. L’enseigne a retrouvé ses dix-sept lettres. En revanche, à Paris, pendant toute une semaine, le siège du groupe s’est appelé PR XIMA. On n’a jamais retrouvé le O. Dans un jardin, quelque part, on peut lire : ENTREZ DONC.",
    "Rodrigue Chabert lit, maintenant. Lentement, à voix haute, avec Farah Nasri qui tient la lampe. Le premier billet qu’il a lu tout seul est dans sa mallette, à la place du quatrième mouvement. Il n’y manque rien. Ismaël Diop a fini ses « bruits de la banque ». Le dernier dure sept secondes : une voix de femme, très loin, toute contente. Il l’a coupé juste après « collègue ». Et le soir de l’enterrement, la brigadière Lafourcade est redescendue au sous-sol, pour rendre une clé. Elle s’est perdue, bien sûr. Elle a fini devant la porte ronde. Tout au bout du couloir, à trente mètres, il y avait une femme en uniforme, qui lui tournait le dos. Elle a levé la main. L’autre aussi. « Rien à signaler », a dit la brigadière. Elle a attendu un peu. « La collègue non plus. »"
   ]
  },
@@ -5102,7 +5103,7 @@
       "lines": [
        {
         "sp": "malzac",
-        "t": "Les talons sont râpés, tous les deux, et par-derrière. On l’a prise sous les bras, et on l’a tirée. Pas loin : un mètre. Et pas vite : les chaussures sont restées aux pieds. **Quelqu’un s’est donné beaucoup de mal pour ne pas lui en faire.**"
+        "t": "Les talons sont râpés, tous les deux, et par-derrière. On l’a prise sous les bras, et on l’a tirée. Pas loin : un mètre. Et doucement : les chaussures sont restées aux pieds. **Quelqu’un s’est donné beaucoup de mal pour ne pas lui en faire.**"
        }
       ]
      },
@@ -5329,7 +5330,7 @@
         "reply": [
          {
           "sp": "vauthier",
-          "t": "Deux traits de craie grise, et quatre cent vingt-huit semelles. Vous avez raison. … Je vais réveiller le boulanger. Deux cents croissants, sur la note du groupe Proxima. Personne ne quitte une file où l’on distribue des croissants. Cela vous fait dix minutes."
+          "t": "Deux traits gris, et quatre cent vingt-huit semelles. Vous avez raison. … Je vais réveiller le boulanger. Deux cents croissants, sur la note du groupe Proxima. Personne ne quitte une file où l’on distribue des croissants. Cela vous fait dix minutes."
          }
         ],
         "fx": "+3 pts, et dix minutes gagnées"
@@ -5516,7 +5517,7 @@
         "reply": [
          {
           "sp": "farah",
-          "t": "Pas osé ? Il règle une horloge à onze mètres du sol, d’une seule main !"
+          "t": "Pas osé ? Il règle une horloge à cinq mètres du sol, d’une seule main !"
          }
         ]
        },
@@ -5533,7 +5534,7 @@
      },
      {
       "a": "Mais alors, les réponses ? Toutes ces semaines ? « Quand vous riez, on dirait un ressort neuf. » Qui m’a écrit cela ?",
-      "b": "… [Il regarde la lampe verte, par la porte ouverte.]",
+      "b": "… [Il regarde la bouche du tube, au plafond.]",
       "opts": [
        {
         "t": "Le groupe Proxima, sans doute.",
@@ -6215,7 +6216,7 @@
       "lines": [
        {
         "sp": "lilas",
-        "t": "Fleurs Doucet. … La boîte ? Vous avez ouvert la boîte ? [Un silence.] Tous les ans, le 15 juin, Edmée venait m’acheter un œillet blanc. Un seul. Je lui disais : « C’est pour qui ? » Elle répondait : « C’est pour une boîte. » **Je croyais que c’était une façon de parler.**"
+        "t": "Fleurs Doucet. … Ah. Vous avez lu le livret. [Un silence.] Ce jour-là, avec l’enveloppe, je lui ai donné une fleur : le tout premier œillet sorti de ma vitrine, que j’avais gardé. Edmée m’a dit : « Celui-là, je le mets au coffre. » **Je croyais que c’était une façon de parler.**"
        }
       ]
      },
@@ -6762,7 +6763,7 @@
      },
      {
       "sp": "augustin",
-      "t": "Après, j’ai fait ce que je sais faire. J’ai rangé. Ses yeux, ses lunettes, ses mains. Je l’ai mise bien droite. Le petit cadran, je l’avais pris pour la trappe. Je l’ai accroché à la place du crochet, et je l’ai réglé sur un. Une heure, cela laisse le temps de remonter, et de servir les verres. … C’est moi qui ai tourné l’écran vers vous tous. Je ne voulais pas qu’elle reste toute seule jusqu’au matin."
+      "t": "Après, j’ai fait ce que je sais faire. J’ai rangé. Ses yeux, ses lunettes, ses mains. Je l’ai mise bien droite. Le petit cadran, je l’ai pris dans la mallette de Rodrigue, au pied de son bureau à elle. Sa lampe était encore allumée. Je l’ai accroché à la place du crochet, et je l’ai réglé sur un. Une heure, cela laisse le temps de remonter, et de servir les verres. … C’est moi qui ai tourné l’écran vers vous tous. Je ne voulais pas qu’elle reste toute seule jusqu’au matin."
      },
      {
       "sp": "sys",
@@ -8199,7 +8200,7 @@
         },
         {
          "sp": "narr",
-         "t": "Quand quelqu’un passe dans le couloir, il y a une ombre, toute petite, qui nage sous le marbre. **Jeudi, à 20 h 10, sept personnes regardaient un écran. Elles étaient debout sur ce carré de verre, et aucune n’a baissé les yeux.**"
+         "t": "Quand quelqu’un passe dans le couloir, il y a une ombre, toute petite, qui nage sous le verre. **Jeudi, à 20 h 10, sept personnes regardaient un écran. Elles étaient debout sur ce carré de verre, et aucune n’a baissé les yeux.**"
         }
        ]
       },
@@ -8387,11 +8388,11 @@
        "lines": [
         {
          "sp": "lafourcade",
-         "t": "On voit la rue de la Gare. En face, il y a un café, déjà allumé. Tout le givre est piétiné, devant."
+         "t": "On voit la rue de la Gare. En face, il y a un café, déjà allumé. Devant, le trottoir est tout usé."
         },
         {
          "sp": "narr",
-         "t": "Sauf une trace. Elle part de la banque, elle traverse, elle fait le tour complet de la place, et elle revient vers la gare par derrière. **Quelqu’un marche quatre cents mètres de plus, tous les jours, pour ne pas passer devant ce café.**"
+         "t": "Et de l’autre côté de la place, dans la pelouse, il y a un petit chemin de terre, large comme deux chaussures. Il part de la banque, il fait un grand détour, et il ressort après le café. **Quelqu’un marche quatre cents mètres de plus, tous les jours, depuis des années, pour ne pas passer devant.**"
         }
        ]
       }
@@ -8785,7 +8786,7 @@
         },
         {
          "sp": "narr",
-         "t": "De là-haut, on voit le sommet de l’échelle, et le sommet du crâne de celui qui est dessus. **Jeudi soir, à onze mètres l’un de l’autre, deux personnes ont attendu. Aucune n’a appelé.**"
+         "t": "De là-haut, on voit le sommet de l’échelle, et le sommet du crâne de celui qui est dessus. **Jeudi soir, à six mètres l’un de l’autre, deux personnes ont attendu. Aucune n’a appelé.**"
         }
        ]
       }
@@ -9619,7 +9620,7 @@
     "from": "cyprien",
     "fromName": "Cyprien Montfort, groupe Proxima",
     "num": "06 39 98 44 70",
-    "text": "J’ai compté la file, par la fenêtre : 214 personnes, avec un numéro. Et au premier rang, six autres, qui n’en ont pas. Un cafetier, une fleuriste, un chauffeur de bibliobus, une infirmière, une boulangère, et une dame avec des partitions. Je suis descendu leur dire qu’ils n’avaient pas de casier. Ils m’ont répondu : « Justement. » C. M."
+    "text": "J’ai regardé la file, par la fenêtre. Chacun a son numéro. Sauf six personnes, au premier rang : un cafetier, une fleuriste, un chauffeur de bibliobus, une infirmière, une boulangère, et une dame avec des partitions. Je leur ai dit, par la fente du courrier, qu’ils n’avaient pas de casier. Ils m’ont répondu : « Justement. » C. M."
    },
    {
     "id": "marguerite_voice",
@@ -9708,7 +9709,7 @@
     "anchor": "Corinne Maubert",
     "title": "Morte entre deux images",
     "img": "tv-1",
-    "alt": "Une journaliste, un micro à la main. Derrière elle, dans la nuit, la façade d’une petite banque de pierre, et ses grandes lettres. L’une est éteinte.",
+    "alt": "Une journaliste, un micro à la main. Derrière elle, dans la nuit, la façade d’une petite banque de pierre, et ses grandes lettres. Il en manque une : il ne reste que sa trace, toute sombre.",
     "ticker": [
      "Corvanne : la porte forte ne s’ouvrira qu’à 8 h 30",
      "Le Comptoir Saint-Éloi ferme ses portes, 123 ans après les avoir ouvertes",
@@ -11143,7 +11144,7 @@
      26
     ],
     "model": "objet-glace",
-    "intro": "En 1911, la maison Quintard livrait ses glaces avec une maquette, pour expliquer. La brigadière l’a retrouvée aux archives, et Perrine Dargent y a reporté, au crayon gras, tout ce qu’elle a relevé sur la vraie, celle du coin nord-ouest. Faites le tour, et poussez-la.",
+    "intro": "En 1911, la maison Quintard livrait ses glaces avec une maquette, pour expliquer. La brigadière l’a retrouvée aux archives, et Perrine Dargent y a reporté, au crayon gras, tout ce qui a été relevé sur la vraie, celle du coin nord-ouest. Faites le tour, et poussez-la.",
     "opens": {
      "g": "glace",
      "label": "Rabattre la glace",
@@ -13132,7 +13133,7 @@
        "plan_trappe"
       ],
       "label": "Du couloir à la salle des coffres, sans toucher à la porte forte",
-      "text": "Quarante-cinq centimètres de côté, quatre chiffres, et aucun compteur. **Il fallait connaître la combinaison, et pour la connaître, il fallait être déjà resté enfermé dedans.** Cela n’est arrivé qu’une fois, en 2025 (B10)."
+      "text": "Quarante-cinq centimètres de côté, quatre chiffres, et aucun compteur. **Deux personnes peuvent connaître la combinaison : celui qui graisse la trappe, et celui qui est déjà resté enfermé derrière.** Le premier était sur son échelle, le balancier dans la main (A09). Le second, c’était en 2025 (B10)."
      },
      {
       "id": "ismael_sas",
@@ -13479,7 +13480,7 @@
      "id": "enseigne",
      "flag": "cyprien_rend",
      "okText": "Cyprien Montfort est remonté sur le balcon, avec un tournevis, et il a revissé le O lui-même. Il l’a remis la tête en bas. Personne ne l’a remarqué : c’est un O.",
-     "missText": "On a retrouvé le O dans un pull, au vestiaire. Il a bien fallu demander à qui était le pull. Un homme a levé la main, tout au fond de la file."
+     "missText": "La brigadière Lafourcade a rendu le O, toujours dans son pull. Il a bien fallu demander à qui était le pull. Tout au fond de la file, un homme a levé la main."
     }
    ],
    "frames": [
@@ -13602,7 +13603,7 @@
      "tags": [
       "hint:homme"
      ],
-     "narr": "« Monsieur ! C’est fermé ! » L’homme de dos se met à courir. Ismaël Diop aussi. Ils font deux fois le tour, à la même vitesse, avec la même chaussure qui couine. Edmée Escoffier ne lève pas les yeux de ses papiers. « Un beau garçon », dit-elle."
+     "narr": "« Hé ! » L’homme de dos se met à courir. Ismaël Diop aussi. Ils font deux fois le tour, à la même vitesse, avec la même chaussure qui couine. À son bureau, Edmée Escoffier rit toute seule. « Un beau garçon », dit-elle."
     },
     {
      "t": "18 h 50",
@@ -13820,7 +13821,7 @@
       "hint:collegue",
       "frise:edmee:18:55"
      ],
-     "narr": "Edmée Escoffier lève les yeux vers le bout du couloir, comme tous les soirs. La collègue est là, plus près que d’habitude. De face. Edmée prend un tout petit papier, elle écrit quatre mots, et elle appuie longtemps sur le point. La navette monte. Personne ne l’ouvre."
+     "narr": "Edmée Escoffier lève les yeux vers le bout du couloir, comme tous les soirs. La collègue est là, plus près que d’habitude. De face. Edmée prend un tout petit papier, elle écrit cinq mots, et elle appuie longtemps sur le point. La navette monte, et elle attend dans son panier."
     },
     {
      "t": "19 h 06",
@@ -13935,7 +13936,7 @@
       "hint:photo",
       "frise:farah:19:06"
      ],
-     "narr": "Tout en haut, Farah Nasri attend, avec deux choux à la crème. Elle photographie ce qu’il y a à la place de quelqu’un : un rectangle de lumière, trois traits en biais, un trait droit. Juste au-dessous d’elle, sur une échelle, un homme arrête une pendule. L’une ne baisse pas la tête, l’autre ne la lève pas."
+     "narr": "Tout en haut, Farah Nasri attend, avec deux choux à la crème. Elle photographie ce qu’il y a à la place de quelqu’un : un rectangle de lumière, trois traits en biais, un trait droit. Juste au-dessous d’elle, sur une échelle, un homme tient le balancier d’une pendule. L’une ne baisse pas la tête, l’autre ne la lève pas."
     },
     {
      "t": "19 h 10",
@@ -14163,7 +14164,7 @@
       "id": "traits",
       "zone": "Devant le contour",
       "label": "Deux traits gris",
-      "text": "Bien parallèles, longs d’un mètre, comme les rails d’un tout petit train. C’est le cuir de ses talons. Ils arrivent du coin, et ils s’arrêtent à ses pieds. **On l’a tirée jusqu’ici, par les épaules, sans se presser.**",
+      "text": "Bien parallèles, longs d’un mètre, comme les rails d’un tout petit train. C’est le cuir de ses talons. Ils arrivent du coin, et ils s’arrêtent à ses pieds. **On l’a tirée jusqu’ici, par les épaules, en faisant attention.**",
       "near": 15,
       "sets": [
        "traits_suivis"

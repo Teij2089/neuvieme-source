@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { OUT3 } from '../../src/build/lib3d.mjs';
-import { LARGE, CARREAU, AXE, BLOC, MURS, TOUR, GLACE, COINS, CAMERA, PLAQUES, CORPS, TRAPPE, CONDUIT, PERLE, LIBRE, FERME, casier } from './decor/banque.js';
+import { LARGE, CARREAU, AXE, BLOC, MURS, TOUR, GLACE, COINS, CAMERA, PLAQUES, CORPS, TRAPPE, CONDUIT, PERLE, LIBRE, FERME, HALL, casier } from './decor/banque.js';
 
 export default function ({ C, X, P, ok, text, flat, min, digits, list, trip, ep, flags }) {
   const A = Object.fromEntries(C.puzzles.map((z) => [z.id, z.answer])); const accuse = Object.fromEntries(C.accusation.questions.map((q) => [q.id, q.answer])); const recompense = (id) => flat(C.puzzles.find((z) => z.id === id).reward);
@@ -130,6 +130,14 @@ export default function ({ C, X, P, ok, text, flat, min, digits, list, trip, ep,
   { const lieu = { benedicte: 'direction', augustin: 'hall', ismael: 'guichets', rodrigue: 'hall', marguerite: 'hall', farah: 'archives', cyprien: 'galerie' }; const ou = [[/Dans mon bureau/, 'direction'], [/Dans le hall|Sur l’échelle|Je dormais/, 'hall'], [/Au guichet 3/, 'guichets'], [/Aux archives/, 'archives'], [/Dans la galerie/, 'galerie']]; const F = X.frise;
     for (const r of table('A06')) { const w = who(r[0]); ok(ou.find(([re]) => re.test(r[1]))[1] === lieu[w] && F.slots.every((s) => { const d = F.cells[w][s].claim; return !d || s === '20:10' || (d.place === lieu[w] && d.src === 'A06'); }), `Frise : déclaration de ${w} conforme à A06`); }
     const ment = (w) => F.slots.some((s) => { const x = F.cells[w][s]; return x.claim && x.claim.place !== x.truth; }); ok(['benedicte', 'ismael', 'rodrigue', 'marguerite'].every((w) => !ment(w)) && ['augustin', 'farah', 'cyprien'].every(ment), 'Frise : trois personnes ne disent pas où elles étaient, et quatre disent vrai'); ok(F.slots.includes('19:06') && X.reco[0].slots.includes('19:06') && min('19:06') === MORT, 'Frise et reconstitution : la minute de la mort'); }
+
+  // ---------- D'un écran à l'autre : pièces, scènes, téléphone et film racontent la même soirée ----------
+  { const dit = (re) => re.test(flat(JSON.stringify([C.victim, C.suspects, C.solution, X]))); const film = flat(JSON.stringify(X.replay)); const examen = flat(JSON.stringify(X.autopsy));
+    ok(/couchée sur le dos/.test(text('B02')) && /l’envers de sa manche/.test(text('B02')) && /l’envers de la manche/i.test(examen) && /couchée sur le dos/.test(flat(JSON.stringify(scene.couloir))) && !dit(/couchée sur le côté/), 'Le corps : sur le dos, dans le rapport, sur la table et à la craie');
+    const mots = flat(P.A13.content.lines.at(-1)).replace(/^.*?\d\.\s*/, '').match(/\p{L}+/gu); ok(mots.length === 5 && /cinq mots/.test(flat(C.victim.discovery)) && /elle écrit cinq mots/.test(film), `Le dernier billet : ${mots.join(' ')}, ${mots.length} mots`);
+    const pendule = Math.round(HALL.galerie + 0.66), toit = Math.round(HALL.verriere); ok(pendule === 5 && toit === 11 && dit(/une horloge à cinq mètres du sol/) && dit(/à onze mètres du sol/) && toit - pendule === 6 && dit(/à six mètres l’un de l’autre/), `Le hall : la pendule à ${pendule} m, la passerelle à ${toit} m`);
+    const pas = Math.round((AXE.x + 2 * AXE.z + (AXE.x + CORPS.x0)) / 0.8); ok(pas === 15 && dit(/à quinze pas du corps/), `La mallette : à ${pas} pas du corps`);
+    const rey = C.timeline.find((e) => /Suzanne Rey/.test(e.what)); ok(rey && rey.t.startsWith('07/11') && /750 euros/.test(rey.what) && /casier 203/.test(rey.what) && livret.at(-1)[4] === '07/11/2034' && livret.at(-1)[2] === 750 && visites.at(-1)[1] === 203 && jour(num3('07/11/2034')) === 'mardi' && /^Mardi 7 novembre 2034/.test(rey.what), 'Le dernier remboursement : la même date sur la frise, au livret et au registre'); }
 
   // ---------- Écoutes, rôles, aveux, carnet, objets ----------
   for (const [id, re] of [['ecoute1', /badge était accroché dessus/], ['ecoute2', /Il me manque un mouvement/], ['ecoute3', /bonsoir, collègue/]]) { const t = X.taps.find((x) => x.id === id); ok(re.test(flat(P[t.piece].content.lines[t.key].t)), `Écoute ${id} : la phrase clé est la bonne`); }

@@ -26,7 +26,7 @@ export default [
       org: 'INSTITUT MÉDICO-LÉGAL', ref: 'Vendredi 1er décembre 2034, 5 h 15', title: 'EDMÉE ESCOFFIER, 62 ANS',
       sections: [
         { h: 'Deux chocs, un seul geste', p: ['À la tempe gauche, neuf marques rondes, l’une au-dessus de l’autre, espacées de **onze millimètres**. À la tempe droite, une arête de marbre, bien droite. Les deux chocs sont du même instant : sa tête était entre les deux. **C’est ce qui arrive à un doigt, dans une porte.**'] },
-        { h: 'Pas à 20 h 10', p: ['Elle est restée couchée sur le côté droit, sans bouger, **pendant plus d’une heure**, avant qu’on la trouve. Le carrelage a laissé son dessin sur sa manche.', 'Quelqu’un l’a tirée d’un mètre, en faisant attention. **Il lui a fermé les yeux, et il lui a remis ses lunettes.**'] },
+        { h: 'Pas à 20 h 10', p: ['Elle est restée couchée sur le dos, sans bouger, **pendant plus d’une heure**, avant qu’on la trouve. Le carrelage a laissé son dessin sur l’envers de sa manche.', 'Quelqu’un l’a tirée d’un mètre, en faisant attention. **Il lui a fermé les yeux, et il lui a remis ses lunettes.**'] },
         { h: 'La mort', p: ['Immédiate. Et elle souriait. Cela n’a pas sa place dans un rapport, alors je l’écris en petit.'] }
       ],
       sign: 'Dr H. Malzac'

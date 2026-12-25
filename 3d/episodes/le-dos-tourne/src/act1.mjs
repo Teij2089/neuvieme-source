@@ -8,7 +8,7 @@ export default [
       org: 'GENDARMERIE NATIONALE — CORVANNE', ref: 'Découverte d’un corps — Comptoir Saint-Éloi, place de l’Horloge', title: 'RAPPORT DE CONSTATATION',
       meta: [['Date', 'Vendredi 1er décembre 2034, 0 h 20'], ['Rédactrice', 'Brigadière Quitterie LAFOURCADE, seule sur place'], ['Lieu', 'Comptoir Saint-Éloi, sous-sol']],
       paras: [
-        'Je suis entrée à **21 h 05**, par le toit, avec l’échelle des pompiers. La porte de la rue est bloquée **jusqu’à 8 h 30**. Le corps est sorti par le même chemin, à 22 h 40. Depuis, tout a gelé : plus personne ne passe.',
+        'Je suis entrée à **21 h 05**, par le toit, avec l’échelle des pompiers. La porte de la rue est bloquée **jusqu’à 8 h 30**. Le corps est sorti par le même chemin, à 22 h 40. Depuis, tout a gelé : plus personne ne passe. Les scellés, eux, descendent dans un panier, au bout d’une corde.',
         'Edmée ESCOFFIER, 62 ans, préposée aux coffres, était couchée dans le couloir des coffres, **côté nord**. Gilet vert, lunettes rouges, un trousseau de clés dans la main droite.',
         'Sept personnes regardaient l’écran de la caméra. Elles disent toutes la même chose : à 20 h 09, le couloir était vide ; à **20 h 10**, elle y était. Personne ne l’a vue tomber. Le groupe Proxima en conclut qu’elle est tombée **entre deux images**.',
         'La porte forte est fermée, sa minuterie tourne. Rien ne manque. Les quatre grandes glaces sont à leur place.',
@@ -183,7 +183,7 @@ export default [
   {
     id: 'A11', act: 1, profile: 'archives', duo: 'B', trio: 'interrogatoire', type: 'book', title: 'Le journal du sas', support: 'Journal de la double porte',
     content: {
-      title: 'JOURNAL DU SAS', edition: 'Comptoir Saint-Éloi — jeudi 30 novembre 2034, mode nuit', intro: '« Le jour, les deux portes restent ouvertes. À partir de 18 h 32 : une personne à la fois, un badge, et **quatre minutes entre les deux portes**. »',
+      title: 'JOURNAL DU SAS', edition: 'Comptoir Saint-Éloi — jeudi 30 novembre 2034, mode nuit', intro: '« Le jour, les deux portes restent ouvertes. À partir de 18 h 32 : une personne à la fois, un badge, et **quatre minutes entre les deux portes**. Celle du haut donne sur l’escalier, celle du bas sur les coffres. »',
       cols: ['Entrée', 'Sortie', 'Badge'],
       rows: [
         ['18 h 37, en haut', '18 h 41, en bas', 'I. DIOP'],

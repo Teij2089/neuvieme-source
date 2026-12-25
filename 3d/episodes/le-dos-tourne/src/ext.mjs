@@ -73,7 +73,7 @@ export const map = {
         { id: 'verres', label: 'Compter les verres', name: 'Huit verres', kind: 'meet', when: { act: 1 }, sets: ['huit_verres'], feed: 'a compté les verres du pot de départ',
           lines: [L('lafourcade', 'Sept verres vides. Et un huitième, plein, posé tout seul devant l’écran de la caméra.'), L('benedicte', 'Ne le débarrassez pas, s’il vous plaît.'), L('narr', 'Les bulles sont parties. **On trinquait avec quelqu’un que l’on ne voyait pas, et personne n’a trouvé cela étrange.**')] },
         { id: 'verre', label: 'S’agenouiller sur le plancher de verre', name: 'Sous leurs pieds', kind: 'meet', when: { act: 2 }, sets: ['sous_leurs_pieds'], feed: 's’est agenouillée sur le plancher de verre du hall',
-          lines: [L('lafourcade', 'C’est du verre dépoli, épais comme un dictionnaire. On voit de la lumière, en dessous, et c’est tout. Attendez. Je mets la main.'), L('narr', 'Quand quelqu’un passe dans le couloir, il y a une ombre, toute petite, qui nage sous le marbre. **Jeudi, à 20 h 10, sept personnes regardaient un écran. Elles étaient debout sur ce carré de verre, et aucune n’a baissé les yeux.**')] },
+          lines: [L('lafourcade', 'C’est du verre dépoli, épais comme un dictionnaire. On voit de la lumière, en dessous, et c’est tout. Attendez. Je mets la main.'), L('narr', 'Quand quelqu’un passe dans le couloir, il y a une ombre, toute petite, qui nage sous le verre. **Jeudi, à 20 h 10, sept personnes regardaient un écran. Elles étaient debout sur ce carré de verre, et aucune n’a baissé les yeux.**')] },
         { id: 'fauteuil', label: 'S’asseoir dans le fauteuil rouge', name: 'Le fauteuil rouge', kind: 'meet', when: { act: 3 }, sets: ['hall_fauteuil'], feed: 's’est assise dans le fauteuil rouge',
           lines: [L('lafourcade', 'On y est très bien. On enfonce un peu. … Quelle heure est-il ? [Elle lève la tête. Elle regarde sa montre. Elle relève la tête.] Ah.'), L('narr', 'Elle se lève, elle fait le tour du fauteuil, elle se rassied. **Elle est la seule personne de cette banque à ne pas être surprise : elle se trompe de sens tous les jours.**')] }
       ] },
@@ -94,7 +94,7 @@ export const map = {
         { id: 'tiroir', label: 'Ouvrir le tiroir du bas', name: 'Le tiroir du bas', kind: 'meet', when: { act: 3 }, sets: ['tiroir_souvenirs'], feed: 'a ouvert un tiroir, au bureau des conseillers',
           lines: [L('narr', 'Pas un dossier. Une photo du bibliobus, découpée dans le journal. Le programme d’un concert de piano. Le faire-part d’un diplôme d’infirmière. Un sachet de boulangerie, plié en quatre.'), L('lafourcade', 'Il garde des souvenirs de ses clients ?'), L('narr', '**Il ne leur demandait pas leur argent. Il regardait, de loin, ce qu’ils en avaient fait.**')] },
         { id: 'fenetre', label: 'Regarder par la fenêtre', name: 'L’autre trottoir', kind: 'meet', when: { act: 3 }, sets: ['autre_trottoir'], feed: 'a regardé par la fenêtre des conseillers',
-          lines: [L('lafourcade', 'On voit la rue de la Gare. En face, il y a un café, déjà allumé. Tout le givre est piétiné, devant.'), L('narr', 'Sauf une trace. Elle part de la banque, elle traverse, elle fait le tour complet de la place, et elle revient vers la gare par derrière. **Quelqu’un marche quatre cents mètres de plus, tous les jours, pour ne pas passer devant ce café.**')] }
+          lines: [L('lafourcade', 'On voit la rue de la Gare. En face, il y a un café, déjà allumé. Devant, le trottoir est tout usé.'), L('narr', 'Et de l’autre côté de la place, dans la pelouse, il y a un petit chemin de terre, large comme deux chaussures. Il part de la banque, il fait un grand détour, et il ressort après le café. **Quelqu’un marche quatre cents mètres de plus, tous les jours, depuis des années, pour ne pas passer devant.**')] }
       ] },
     { id: 'galerie', name: 'La galerie', short: 'Galerie', icon: '▭', sub: 'Un balcon intérieur, un bureau pliant', pieces: ['B07'],
       desc: 'Un balcon intérieur, qui fait le tour du hall. Cyprien Montfort y a installé un bureau pliant. Sur sa mallette, une carte : « Groupe Proxima, délégué aux fermetures, 06 39 98 44 70. »',
@@ -142,7 +142,7 @@ export const map = {
         { id: 'choux', label: 'Regarder ce que l’on a laissé sur le rebord', name: 'Deux choux', kind: 'meet', when: { act: 2 }, sets: ['deux_choux'], feed: 'a trouvé un carton de pâtissier, tout en haut de la verrière',
           lines: [L('lafourcade', 'Un petit carton de la boulangerie Valois. Je l’ouvre d’une main. Je tiens la rampe avec l’autre, et avec les dents.'), L('narr', 'Deux choux à la crème, sur une serviette en papier. Ils ont gelé pendant la nuit. **Personne n’a mangé le deuxième, alors personne n’a mangé le premier.**')] },
         { id: 'aplomb', label: 'Regarder droit en bas', name: 'Juste en dessous', kind: 'meet', when: { act: 2 }, sets: ['verriere_echelle'], feed: 'a regardé droit en bas, depuis la verrière',
-          lines: [L('lafourcade', 'Je regarde ? Je regarde. Une seconde. … Il y a la pendule, juste en dessous, et l’échelle de l’horloger, contre le mur.'), L('narr', 'De là-haut, on voit le sommet de l’échelle, et le sommet du crâne de celui qui est dessus. **Jeudi soir, à onze mètres l’un de l’autre, deux personnes ont attendu. Aucune n’a appelé.**')] }
+          lines: [L('lafourcade', 'Je regarde ? Je regarde. Une seconde. … Il y a la pendule, juste en dessous, et l’échelle de l’horloger, contre le mur.'), L('narr', 'De là-haut, on voit le sommet de l’échelle, et le sommet du crâne de celui qui est dessus. **Jeudi soir, à six mètres l’un de l’autre, deux personnes ont attendu. Aucune n’a appelé.**')] }
       ] },
     { id: 'atelier', name: 'L’atelier de l’horloger', short: 'Atelier', icon: '⚙', sub: 'Rodrigue Chabert', pieces: ['B01', 'B05'],
       desc: 'Au sous-sol, avant le sas. Des ressorts, des clés minuscules, une odeur d’huile et de café. Quarante petits tiroirs, quarante étiquettes, et tout est en ordre. Au plafond, la bouche d’un tube.',
@@ -327,7 +327,7 @@ export const objects3d = [
       { id: 'fleur', p: [0.092, 0.02, 0.045], n: [0, 1, 0.45], needs: 'open', zoom: 1.7, zone: 'Dans un coin', label: 'Une fleur', text: 'Un œillet blanc, tout sec. Le premier qui soit sorti de la vitrine froide, au mois d’octobre 2027. **On ne met pas des intérêts dans un casier. On met une fleur.**', sets: ['cassette_fleur'] }
     ] },
   { id: 'glace', act: 3, piece: 'B04', name: 'La glace, au dixième', view: [146, 26], model: 'objet-glace',
-    intro: 'En 1911, la maison Quintard livrait ses glaces avec une maquette, pour expliquer. La brigadière l’a retrouvée aux archives, et Perrine Dargent y a reporté, au crayon gras, tout ce qu’elle a relevé sur la vraie, celle du coin nord-ouest. Faites le tour, et poussez-la.',
+    intro: 'En 1911, la maison Quintard livrait ses glaces avec une maquette, pour expliquer. La brigadière l’a retrouvée aux archives, et Perrine Dargent y a reporté, au crayon gras, tout ce qui a été relevé sur la vraie, celle du coin nord-ouest. Faites le tour, et poussez-la.',
     opens: { g: 'glace', label: 'Rabattre la glace', back: 'La laisser revenir', move: [0, 0, 0], rot: [0, -37.5, 0], look: [128, 34] },
     props: { ecrits: QUINTARD },
     marks: [
@@ -377,7 +377,7 @@ export const autopsy = [
     zones: [
       { id: 'tete', label: 'La tempe gauche', key: true, sets: ['tempe_perles'], lines: [L('malzac', 'Neuf petits ronds, l’un sous l’autre, comme les boutons d’une chemise. Un sol, cela fait une grande tache. Un marteau, cela fait un rond. **Ceci, c’est le bord de quelque chose. Quelque chose de haut, de droit, et de très décoré.** Dans une banque de 1911, je vous souhaite bien du courage.')] },
       { id: 'main-d', label: 'La main droite', key: true, item: 'trousseau', lines: [L('malzac', 'Des clés. Quatre, et une étiquette. Elle les tenait si fort que j’ai dû lui parler. **On ne serre pas ses clés comme cela quand on a peur. On les serre quand on est occupé, et que l’on compte bien revenir travailler.** Je vous les envoie. Regardez l’étiquette, des deux côtés.')] },
-      { id: 'pied-g', label: 'Les chaussures', key: true, sets: ['talons_rapes'], lines: [L('malzac', 'Les talons sont râpés, tous les deux, et par-derrière. On l’a prise sous les bras, et on l’a tirée. Pas loin : un mètre. Et pas vite : les chaussures sont restées aux pieds. **Quelqu’un s’est donné beaucoup de mal pour ne pas lui en faire.**')] },
+      { id: 'pied-g', label: 'Les chaussures', key: true, sets: ['talons_rapes'], lines: [L('malzac', 'Les talons sont râpés, tous les deux, et par-derrière. On l’a prise sous les bras, et on l’a tirée. Pas loin : un mètre. Et doucement : les chaussures sont restées aux pieds. **Quelqu’un s’est donné beaucoup de mal pour ne pas lui en faire.**')] },
       { id: 'bras-d', label: 'La manche droite', key: true, sets: ['manche_dessin'], lines: [L('malzac', 'Regardez l’envers de la manche. Un carré, un trait, un carré. C’est le carrelage du couloir, imprimé dans le coton, comme un drap sur une joue. **Quand la brigadière est arrivée, à 21 h 05, il y était déjà, et la main était froide.** On m’a dit : tombée à 20 h 10. Je ne dis pas que l’on m’a menti. Je dis que l’on m’a donné une heure.')] },
       { id: 'poitrine', label: 'Le gilet vert', key: true, sets: ['gilet_couture'], lines: [L('malzac', 'Il y a une poche intérieure, et elle est cousue. Fermée. Avec du **fil rouge**, à tout petits points. Cela craque sous le doigt : c’est du papier. Je n’ai pas le droit de découdre sans un mot du juge. Je le lui ai demandé. Il dort. J’attends, avec mes petits ciseaux.')] },
       { id: 'main-g', label: 'La main gauche', sets: ['encre_gauche'], lines: [L('malzac', 'Elle était droitière : les cals sont à droite, à cause des clés. Et pourtant, là, sur l’index **gauche**, il y a de l’encre bleue. Elle écrivait de la main gauche. Pas longtemps, et pas bien. Je ne vois que deux raisons : se casser le bras droit, ou ne pas vouloir que l’on reconnaisse son écriture. Le bras droit va très bien.')] },
@@ -438,7 +438,7 @@ export const contacts = [
     ] },
   { id: 'lilas', num: '02 61 91 30 08', name: 'Lilas Doucet, fleuriste',
     scripts: [
-      { when: { act: 3 }, lines: [L('lilas', 'Fleurs Doucet. … La boîte ? Vous avez ouvert la boîte ? [Un silence.] Tous les ans, le 15 juin, Edmée venait m’acheter un œillet blanc. Un seul. Je lui disais : « C’est pour qui ? » Elle répondait : « C’est pour une boîte. » **Je croyais que c’était une façon de parler.**')] },
+      { when: { act: 3 }, lines: [L('lilas', 'Fleurs Doucet. … Ah. Vous avez lu le livret. [Un silence.] Ce jour-là, avec l’enveloppe, je lui ai donné une fleur : le tout premier œillet sorti de ma vitrine, que j’avais gardé. Edmée m’a dit : « Celui-là, je le mets au coffre. » **Je croyais que c’était une façon de parler.**')] },
       { lines: [L('lilas', 'Fleurs Doucet, bonjour, je rentre du marché. … Encore vous. Les vingt roses, je ne vous dirai pas qui c’était. Il a payé en pièces, il a compté trois fois, et il m’a demandé si cela suffisait. Je lui ai dit : « Pour quoi faire ? » Il m’a dit : **« Pour avoir vingt ans sans son père. »**')] }
     ] },
   { id: 'gaston', num: '02 61 91 08 88', name: 'Gaston Ribeiro, Café de la Gare',
@@ -561,7 +561,7 @@ export const msgs = [
   { id: 'crack_call', act: 3, trig: { after: 5 }, kind: 'video', crack: 'augustin', from: 'augustin', fromName: 'Bureau des conseillers (vidéo)', num: '02 61 91 19 11',
     text: 'Augustin Bonnefoy accepte de répéter sa version devant la caméra. Il a servi deux cafés. Il n’y a qu’une chaise en face de lui, et personne dessus. Écoutez-le, et interrompez-le avec la bonne preuve, au bon moment.' },
   { id: 'cyprien_sms', act: 3, trig: { after: 8 }, kind: 'sms', from: 'cyprien', fromName: 'Cyprien Montfort, groupe Proxima', num: '06 39 98 44 70',
-    text: 'J’ai compté la file, par la fenêtre : 214 personnes, avec un numéro. Et au premier rang, six autres, qui n’en ont pas. Un cafetier, une fleuriste, un chauffeur de bibliobus, une infirmière, une boulangère, et une dame avec des partitions. Je suis descendu leur dire qu’ils n’avaient pas de casier. Ils m’ont répondu : « Justement. » C. M.' },
+    text: 'J’ai regardé la file, par la fenêtre. Chacun a son numéro. Sauf six personnes, au premier rang : un cafetier, une fleuriste, un chauffeur de bibliobus, une infirmière, une boulangère, et une dame avec des partitions. Je leur ai dit, par la fente du courrier, qu’ils n’avaient pas de casier. Ils m’ont répondu : « Justement. » C. M.' },
   { id: 'marguerite_voice', act: 3, trig: { flag: 'z:pendule' }, kind: 'voice', from: 'marguerite', fromName: 'Marguerite Desormeaux (message vocal)', num: '02 61 91 19 11',
     lines: [L('marguerite', 'C’est Marguerite. On vient de m’expliquer, pour la pendule. Cela fait cinquante-cinq ans que je m’assieds dans ce fauteuil, et que je lis l’heure dans la glace. Je me disais : c’est drôle, le jeudi, le temps ne passe pas comme les autres jours. [Elle rit un peu.] Il m’a vue me tromper. Il a ri avec moi, et il a ri gentiment, vous savez. **C’est cela qui me fait de la peine. Il a ri gentiment, et il l’a gardé pour plus tard.**')] },
   { id: 'lafourcade_voice', act: 3, trig: { flag: 'z:casiers' }, kind: 'voice', ...LA, fromName: 'Brigadière Lafourcade (message vocal)',
@@ -577,7 +577,7 @@ export const msgs = [
 // ---------- Journal télévisé (entre les enveloppes) ----------
 const TV = { channel: 'TÉLÉ GRANDE COURONNE', anchor: 'Corinne Maubert' };
 export const news = [
-  { act: 2, ...TV, title: 'Morte entre deux images', img: 'tv-1', alt: 'Une journaliste, un micro à la main. Derrière elle, dans la nuit, la façade d’une petite banque de pierre, et ses grandes lettres. L’une est éteinte.',
+  { act: 2, ...TV, title: 'Morte entre deux images', img: 'tv-1', alt: 'Une journaliste, un micro à la main. Derrière elle, dans la nuit, la façade d’une petite banque de pierre, et ses grandes lettres. Il en manque une : il ne reste que sa trace, toute sombre.',
     ticker: ['Corvanne : la porte forte ne s’ouvrira qu’à 8 h 30', 'Le Comptoir Saint-Éloi ferme ses portes, 123 ans après les avoir ouvertes', 'Météo : moins quatre degrés, et du soleil, mais plus tard'],
     lines: [
       L('maubert', 'Bonjour. Ici Corinne Maubert, en direct de la place de l’Horloge, où il fait moins quatre. Dans cette banque, derrière moi, une employée est morte hier soir, sous les yeux de sept témoins. Ils ne l’ont pas vue. Ils la regardaient.'),
@@ -630,7 +630,7 @@ export const chief = [
       { q: 'À 8 h 30, 214 personnes descendent au sous-sol, avec 214 paires de chaussures. Donnez-moi une raison de les faire attendre dehors.',
         opts: [
           { t: 'Il fait froid. Elles comprendront.', pts: 5, reply: [L('vauthier', 'Il fait moins quatre. Elles comprendront surtout qu’elles sont dehors.')] },
-          { t: 'Le couloir est encore la scène du crime : sur le sol, il y a les deux traits de ses talons (A14).', ok: true, gain: 3, min: -10, sets: ['foule_retard'], reply: [L('vauthier', 'Deux traits de craie grise, et quatre cent vingt-huit semelles. Vous avez raison. … Je vais réveiller le boulanger. Deux cents croissants, sur la note du groupe Proxima. Personne ne quitte une file où l’on distribue des croissants. Cela vous fait dix minutes.')], fx: '+3 pts, et dix minutes gagnées' },
+          { t: 'Le couloir est encore la scène du crime : sur le sol, il y a les deux traits de ses talons (A14).', ok: true, gain: 3, min: -10, sets: ['foule_retard'], reply: [L('vauthier', 'Deux traits gris, et quatre cent vingt-huit semelles. Vous avez raison. … Je vais réveiller le boulanger. Deux cents croissants, sur la note du groupe Proxima. Personne ne quitte une file où l’on distribue des croissants. Cela vous fait dix minutes.')], fx: '+3 pts, et dix minutes gagnées' },
           { t: 'Le juge n’a pas fini son café.', pts: 3, reply: [L('vauthier', 'C’est vrai. Mais c’est vrai tous les matins.')] }
         ] }
     ] }
@@ -653,10 +653,10 @@ export const confront = [
       { a: 'J’ai attendu vingt-cinq minutes, sous un toit de verre, par zéro degré, avec deux choux à la crème. S’il ne voulait pas, il pouvait me répondre non.', b: 'Je ne savais pas qu’il fallait monter. Je suis resté sur l’échelle. J’attendais que quelqu’un me dise quelque chose.',
         opts: [
           { t: 'Il l’a reçu, et il l’a gardé dans sa poche. Il ne l’a pas lu, madame. Regardez dans quel sens il le tient.', ok: true, requires: ['rodrigue_lire'], sets: ['billet_envers'], reply: [L('rodrigue', 'Je ne sais pas lire. [Il le dit au tiroir, pas à elle.] Voilà. D’habitude, c’est là que les gens parlent plus fort.', true), L('farah', '[Elle ne parle pas plus fort.] … Vous l’avez gardé quand même ? — C’était à moi.')] },
-          { t: 'Il n’a peut-être pas osé.', reply: [L('farah', 'Pas osé ? Il règle une horloge à onze mètres du sol, d’une seule main !')] },
+          { t: 'Il n’a peut-être pas osé.', reply: [L('farah', 'Pas osé ? Il règle une horloge à cinq mètres du sol, d’une seule main !')] },
           { t: 'Il avait du travail, avec la pendule.', reply: [L('rodrigue', 'Non. Elle n’avait rien. Je l’ai réglée trois fois, pour rester.')] }
         ] },
-      { a: 'Mais alors, les réponses ? Toutes ces semaines ? « Quand vous riez, on dirait un ressort neuf. » Qui m’a écrit cela ?', b: '… [Il regarde la lampe verte, par la porte ouverte.]',
+      { a: 'Mais alors, les réponses ? Toutes ces semaines ? « Quand vous riez, on dirait un ressort neuf. » Qui m’a écrit cela ?', b: '… [Il regarde la bouche du tube, au plafond.]',
         opts: [
           { t: 'Le groupe Proxima, sans doute.', reply: [L('farah', 'Modèle n° 5 ?')] },
           { t: 'Edmée Escoffier. Elle a dû bien s’amuser.', reply: [L('rodrigue', 'Ne dites pas cela. [Il se lève.] Elle ne s’amusait pas. Elle mettait ses lunettes.')] },
@@ -733,7 +733,7 @@ export const crack = [
     confession: [
       L('augustin', '… [Il enlève ses lunettes. Il les plie. Il ne sait pas où les poser.] C’est mon mot. Je le donne à tout le monde, depuis trente-deux ans. Personne ne me l’avait jamais rendu. J’étais derrière cette glace, avec la limaille des six portes sur les manches, et j’ai entendu ses clés, et puis sa voix, tout près, toute contente : « Bonsoir, collègue. » Qui d’autre ? Dites-moi qui d’autre.'),
       L('augustin', 'J’ai poussé. Pas elle ! La glace. Je voulais juste qu’elle ne me voie pas. Je voulais qu’elle ait vu personne. [Il montre, avec les deux mains, à plat.] C’est très lourd, vous savez, et cela ne fait aucun bruit. Et il y avait sa tête, dans l’ouverture. Elle avait passé la tête. Pour dire bonsoir de plus près.'),
-      L('augustin', 'Après, j’ai fait ce que je sais faire. J’ai rangé. Ses yeux, ses lunettes, ses mains. Je l’ai mise bien droite. Le petit cadran, je l’avais pris pour la trappe. Je l’ai accroché à la place du crochet, et je l’ai réglé sur un. Une heure, cela laisse le temps de remonter, et de servir les verres. … C’est moi qui ai tourné l’écran vers vous tous. Je ne voulais pas qu’elle reste toute seule jusqu’au matin.'),
+      L('augustin', 'Après, j’ai fait ce que je sais faire. J’ai rangé. Ses yeux, ses lunettes, ses mains. Je l’ai mise bien droite. Le petit cadran, je l’ai pris dans la mallette de Rodrigue, au pied de son bureau à elle. Sa lampe était encore allumée. Je l’ai accroché à la place du crochet, et je l’ai réglé sur un. Une heure, cela laisse le temps de remonter, et de servir les verres. … C’est moi qui ai tourné l’écran vers vous tous. Je ne voulais pas qu’elle reste toute seule jusqu’au matin.'),
       L('sys', 'La brigadière Lafourcade pose une boîte de métal devant lui : la cassette du casier 23 (C02). Il la connaît. Jeudi soir, il l’a eue sous les yeux pendant une minute, à la lampe. La brigadière ne dit rien. Elle regarde le couvercle. Alors il avance un doigt, et il le soulève.'),
       L('augustin', '« Vous pouvez respirer. » … [Il ne respire plus du tout.] C’était là depuis combien de temps ? … Six ans. J’étais à genoux devant. Je me suis dit : ne regarde pas, tu sais bien qu’elle est vide. [Il repose le couvercle, très doucement. Il ne fait pas le même bruit qu’un couvercle vide.] … Est-ce que quelqu’un pourrait aller lui dire bonsoir ? À la collègue. Tout au bout du couloir. Moi, je ne pourrai plus : je sais qui c’est.')
     ] }
