@@ -25,6 +25,10 @@ const RULES = [
   ["if (s.includes('NS1.')) { go('#/join/' + s.slice(s.indexOf('NS1.'))); return true; }", "classic3(s); if (s.includes('NS3.')) { go('#/join/' + s.slice(s.indexOf('NS3.'))); return true; }"],
   ["if (!txt.includes('NS1.')) throw new Error('Ce QR code n’est pas une invitation.'); go('#/join/' + txt.slice(txt.indexOf('NS1.')));", "classic3(txt); if (!txt.includes('NS3.')) throw new Error('Ce QR code n’est pas une invitation.'); go('#/join/' + txt.slice(txt.indexOf('NS3.')));"],
   ["NSNet.invite(GAME.gid, inviteId, { n: DEV.name })", "NSNet.invite(GAME.gid, inviteId, { n: DEV.name, e: EPN })"],
+  // Montrer un objet à un suspect, et non une pièce du dossier : on le nomme par son nom.
+  ['me: p.id ? `Je vous présente la pièce', 'me: piece(d.p) ? `Je vous présente la pièce'],
+  // Le tableau à deux colonnes compare ce que veut l'épisode (« heading ») ; sans précision, les deux morts du jeu d'origine.
+  ['<h2>Comparer les deux morts</h2>', "<h2>${esc(S.heading || 'Comparer les deux morts')}</h2>"],
   // Écrans ajoutés par la couche 3D : un appel, un message ou un scellé, face à face.
   ["      default: return views.home();", "      case 'call': case 'msg': case 'item': return views[v](arg);\n      default: return views.home();"]
 ];

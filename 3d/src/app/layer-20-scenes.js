@@ -99,7 +99,7 @@
     const mix = () => { $('#cadi').style.opacity = v.mix; }; mix(); lay(); show(); $('#cadm').oninput = (e) => { v.mix = e.target.value / 100; mix(); };
     const snap = (done) => S3.glide({ yaw: P.yaw, pitch: P.pitch, dist: P.dist, t: new N3.THREE.Vector3(...P.target) }, 700, done);
     $('#cadgo').onclick = () => {
-      if (ok) { snap(); return; } if (!near()) { const e = err(); toast(e.y > 40 ? 'Pas d’ici. Tournez encore autour de la ville.' : e.d >= 0.17 ? (S3.rig.dist > P.dist ? 'Presque : approchez-vous.' : 'Presque : reculez.') : e.p >= 5 ? (S3.rig.pitch > P.pitch ? 'Presque : baissez-vous.' : 'Presque : prenez de la hauteur.') : 'Presque. Tournez encore un peu.'); return; }
+      if (ok) { snap(); return; } if (!near()) { const e = err(); toast(e.y > 40 ? f.away || 'Pas d’ici. Tournez encore autour de la ville.' : e.d >= 0.17 ? (S3.rig.dist > P.dist ? 'Presque : approchez-vous.' : 'Presque : reculez.') : e.p >= 5 ? (S3.rig.pitch > P.pitch ? 'Presque : baissez-vous.' : 'Presque : prenez de la hauteur.') : 'Presque. Tournez encore un peu.'); return; }
       snap(() => { buzz([30, 40, 80]); const fl = document.createElement('div'); fl.className = 'flash3'; document.body.appendChild(fl); setTimeout(() => fl.remove(), 600); emit('find', { sc: s.id, h: h.id }); v.mix = 0; cap3(`<h2>${esc(h.label)}</h2><p>${h.text}</p><p>${f.done}</p>`, { id: 'cadrage', back: 'Comparer les deux images', onBack: () => { S3.unfocus(); } }); });
     };
     UI3.relay = lay;

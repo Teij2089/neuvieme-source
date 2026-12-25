@@ -7,6 +7,7 @@ Même jeu (coopératif, 1 à 4 téléphones reliés par QR code, 3 actes, codes 
 | N° | Enquête | Adresse |
 |---|---|---|
 | 1 | **Grandeur nature** — Une enquête à Merlevent, haut Jura | https://teij2089.github.io/neuvieme-source/3d/grandeur-nature/ |
+| 2 | **Un quart de tour** — Une enquête en mer du Nord, plateforme Alcyon | https://teij2089.github.io/neuvieme-source/3d/un-quart-de-tour/ |
 
 ## Ce qui est partagé avec le jeu d'origine, et ce qui ne l'est pas
 
@@ -36,7 +37,7 @@ Propre à la 3D :
 ```bash
 npm run build:3d        # construit docs/3d/
 npm run validate:3d     # construit, puis contrôle chaque épisode (cohérence, réponses recalculées, fuites)
-npm run test:3d         # validation, puis tous les tests (environ 12 minutes)
+npm run test:3d         # validation, puis tous les tests (environ 18 minutes)
 npm run photos:3d       # refait les photos du dossier à partir des décors
 npm run serve           # aperçu : http://localhost:8080/3d/
 ```
@@ -45,15 +46,16 @@ npm run serve           # aperçu : http://localhost:8080/3d/
 
 ## Ajouter un épisode
 
-Même format que les épisodes à dossier imprimé (lire `EPISODES.md`) : 3 actes, environ 41 pièces, 11 énigmes, 7 suspects, toutes les mécaniques. Aucun fichier du moteur n'est à modifier : l'écran de choix, les cadenas et les adresses suivent les dossiers présents. Partir du pilote, `3d/episodes/grandeur-nature/`.
+Même format que les épisodes à dossier imprimé (lire `EPISODES.md`) : 3 actes, environ 41 pièces, 11 énigmes, 7 suspects, toutes les mécaniques. Le moteur n'est pas à modifier : l'écran de choix, les cadenas et les adresses suivent les dossiers présents. Seule la miniature de la boule à neige se dessine dans `stage/shelf.js`. Partir du pilote, `3d/episodes/grandeur-nature/`, ou de `3d/episodes/un-quart-de-tour/`.
 
-1. **`episode.json`** : `num`, `slug`, `title`, `subtitle`, `storage` (`ns3d-…`, unique), `cover`, `players`, `duration`, `age`, `pitch`.
+1. **`episode.json`** : `num`, `slug`, `title`, `subtitle`, `storage` (`ns3d-…`, unique), `cover` (une fonction de `COVER`, dans `stage/shelf.js`), `players`, `duration`, `age`, `pitch`.
 2. **`conception.md`** : l'histoire, la nuit minute par minute, la solution. À écrire d'abord. Une bonne enquête en 3D a un retournement qu'on ne peut voir qu'en tournant autour de quelque chose.
-3. **`src/*.mjs`**, assemblés par `make-case.mjs` en `case.json` : pièces, énigmes, interrogatoires, `ext` (scènes, objets, écoutes, relevé, ADN…).
+3. **`src/*.mjs`**, assemblés par `make-case.mjs` en `case.json` : pièces, énigmes, interrogatoires, `ext` (scènes, objets, écoutes, relevé, ADN…). Quatre réglages facultatifs, pour ce qui est propre à un décor ; sans eux, l'épisode garde ceux du pilote : `ui.globe` (la boule à neige posée sur le bureau, une clé de `COVER`), `ui.cale` (pour un décor haut : la maquette de la marche et de la reconstitution se cadre au-dessus des boutons au lieu de passer derrière eux ; le décor peut alors donner une vue `viewLow`, de plus près, pour la reconstitution sur un téléphone couché), `ext.second[].heading` (titre du tableau à deux colonnes), `frame.away` d'une scène à cadrer (phrase affichée quand on vise trop loin).
 4. **`decor/index.js`** : les décors, déclarés par `NS3D.define('nom', (props) => monde)`. Fichier public : aucun texte d'enquête, aucun nom de coupable, aucune heure clé. Ce qui trahit passe par les données chiffrées (`props`, `decals`).
 5. **`illus.mjs`**, **`photos.js`**, **`images/`** : dessins et photos des pièces.
 6. **`validate.mjs`** : recalcule chaque réponse à partir du texte des pièces.
 7. **Le code** : `node 3d/src/build/code.mjs <épisode>`. Seule l'empreinte va dans `episode.json`. Le code en clair reste dans `3d/access-codes.local.json`, jamais versionné, et n'est donné que dans le résumé final.
+8. **Les tests** : les gestes communs à tous les épisodes sont dans `3d/tests/pilote.mjs` et `vues.mjs`. Un fichier de test choisit son épisode par `process.env.NS3D_EP`, avant de charger `helpers.mjs`. Exemple à copier : `quart.mjs` et les fichiers `quart-*.test.mjs`.
 
 ### Un décor
 

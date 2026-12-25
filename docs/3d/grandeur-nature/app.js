@@ -191,7 +191,7 @@
       return;
     }
     const p = piece(d.p) || (String(d.p).startsWith('@') && g.items[d.p.slice(1)] && item(d.p.slice(1))); if (!p) return;
-    it.log.push({ me: p.id ? `Je vous présente la pièce ${d.p} : ${strip(p.title)}.` : `Je vous montre ceci : ${strip(p.name)}.`, by: who });
+    it.log.push({ me: piece(d.p) ? `Je vous présente la pièce ${d.p} : ${strip(p.title)}.` : `Je vous montre ceci : ${strip(p.name)}.`, by: who });
     const cands = data.presents.filter((x) => x.piece === d.p && x.act <= g.act);
     if (!cands.length) { it.log.push({ them: data.def }); mood(3); return; }
     const ok = cands.find((x) => (x.requiresFlags || []).every((f) => hasFlag(g, f, e.t)) && (!x.requiresAsked || it.asked.includes(x.requiresAsked)));
@@ -1488,7 +1488,7 @@
     const S = secondData(); if (!S || (S.act || 1) > G.act) return go('#/hub');
     const z = S.puzzle && puzzle(S.puzzle); const sv = z && G.solved[z.id];
     setView(`<h1>⚠ ${esc(S.title)}</h1><div class="card"><p>${S.intro}</p></div>
-      <h2>Comparer les deux morts</h2><div class="scrollx"><table class="grid second"><thead><tr><th scope="col"></th><th scope="col">${esc(S.a)}</th><th scope="col">${esc(S.b)}</th></tr></thead><tbody>
+      <h2>${esc(S.heading || 'Comparer les deux morts')}</h2><div class="scrollx"><table class="grid second"><thead><tr><th scope="col"></th><th scope="col">${esc(S.a)}</th><th scope="col">${esc(S.b)}</th></tr></thead><tbody>
       ${S.rows.map((r) => { const ok = (!r.flag || [].concat(r.flag).some((f) => hasFlag(G, f))) && (!r.act || G.act >= r.act); return `<tr><th scope="row">${esc(r.label)}</th><td>${r.a}</td><td>${ok ? r.b : `<span class="mut small">${esc(r.hint || 'À établir')}</span>`}</td></tr>`; }).join('')}
       </tbody></table></div>
       <p class="small mut">${S.question}</p>
@@ -3337,7 +3337,7 @@
   }
   function deskWorld3(o = {}) {
     if (!UI3.ok) return null; const pl = me(); const prof = pl ? pl.profile : 'solo'; const key = 'desk:' + prof + ':' + (GAME.gid || '');
-    const w = world3(key, () => N3.desk({ profile: prof, figs: D.suspects.map(fig3), portraits: Object.fromEntries(D.suspects.map((s) => [s.id, img3(s.portrait)]).filter((x) => x[1])), snow: UI.snow !== false }), o);
+    const w = world3(key, () => N3.desk({ profile: prof, figs: D.suspects.map(fig3), portraits: Object.fromEntries(D.suspects.map((s) => [s.id, img3(s.portrait)]).filter((x) => x[1])), snow: UI.snow !== false, globe: UI.globe }), o);
     if (w && G.act) { try { w.set(deskState3()); S3.invalidate(true); } catch (e) { fail3(e); return null; } } return w;
   }
   const chip3 = (t, n, hot) => `<span class="chip3${hot ? ' hot' : ''}">${t}${n != null && n !== '' ? `<b>${n}</b>` : ''}</span>`;
@@ -3387,7 +3387,7 @@
   };
 
   // ---------- Accueil, réglages, règles ----------
-  const heroWorld3 = () => { if (!UI3.ok) return; const w = world3('desk:hero', () => N3.desk({ profile: 'solo', figs: D.suspects.map(fig3), portraits: {}, snow: UI.snow !== false })); if (w) { S3.lim.lock = true; S3.setHot([], null); UI3.sig = ''; try { w.set({ dusk: 0.85, clock: [22, 0], act: 0, read: {}, phoneClock: '', unread: 0, solved: 0, puzzles: 0, items: 0, name: DEV.name || 'Enquêteur', badge: '' }); } catch { /* décor d'accueil facultatif */ } } };
+  const heroWorld3 = () => { if (!UI3.ok) return; const w = world3('desk:hero', () => N3.desk({ profile: 'solo', figs: D.suspects.map(fig3), portraits: {}, snow: UI.snow !== false, globe: UI.globe })); if (w) { S3.lim.lock = true; S3.setHot([], null); UI3.sig = ''; try { w.set({ dusk: 0.85, clock: [22, 0], act: 0, read: {}, phoneClock: '', unread: 0, solved: 0, puzzles: 0, items: 0, name: DEV.name || 'Enquêteur', badge: '' }); } catch { /* décor d'accueil facultatif */ } } };
   const hero3 = (name, tune) => { const f = V0[name]; if (!f) return; views[name] = (...a) => { UI3.next = { mode: 'vhero', wrap: tune }; const r = f(...a); UI3.next = null; if (UI3.mode === 'vhero') heroWorld3(); return r; }; };
   const LINKS3 = '<p class="links3"><a href="../">← Toutes les enquêtes en 3D</a></p>';
   hero3('home', (h) => h.replace('<p class="small mut" style="margin-top:2rem">', LINKS3 + '<p class="small mut" style="margin-top:2rem">'));
@@ -3528,7 +3528,7 @@
     const mix = () => { $('#cadi').style.opacity = v.mix; }; mix(); lay(); show(); $('#cadm').oninput = (e) => { v.mix = e.target.value / 100; mix(); };
     const snap = (done) => S3.glide({ yaw: P.yaw, pitch: P.pitch, dist: P.dist, t: new N3.THREE.Vector3(...P.target) }, 700, done);
     $('#cadgo').onclick = () => {
-      if (ok) { snap(); return; } if (!near()) { const e = err(); toast(e.y > 40 ? 'Pas d’ici. Tournez encore autour de la ville.' : e.d >= 0.17 ? (S3.rig.dist > P.dist ? 'Presque : approchez-vous.' : 'Presque : reculez.') : e.p >= 5 ? (S3.rig.pitch > P.pitch ? 'Presque : baissez-vous.' : 'Presque : prenez de la hauteur.') : 'Presque. Tournez encore un peu.'); return; }
+      if (ok) { snap(); return; } if (!near()) { const e = err(); toast(e.y > 40 ? f.away || 'Pas d’ici. Tournez encore autour de la ville.' : e.d >= 0.17 ? (S3.rig.dist > P.dist ? 'Presque : approchez-vous.' : 'Presque : reculez.') : e.p >= 5 ? (S3.rig.pitch > P.pitch ? 'Presque : baissez-vous.' : 'Presque : prenez de la hauteur.') : 'Presque. Tournez encore un peu.'); return; }
       snap(() => { buzz([30, 40, 80]); const fl = document.createElement('div'); fl.className = 'flash3'; document.body.appendChild(fl); setTimeout(() => fl.remove(), 600); emit('find', { sc: s.id, h: h.id }); v.mix = 0; cap3(`<h2>${esc(h.label)}</h2><p>${h.text}</p><p>${f.done}</p>`, { id: 'cadrage', back: 'Comparer les deux images', onBack: () => { S3.unfocus(); } }); });
     };
     UI3.relay = lay;
@@ -3619,8 +3619,11 @@
 
   // ---------- La ville en maquette : carte, lieux, marche chronométrée, reconstitution, film ----------
   const tall3 = () => { const a = S3.area(); return a.w / a.h < 1.15; };
-  const view3 = (w, cam) => cam || (!tall3() && w.viewWide ? w.viewWide : w.view);
-  function mapWorld3(set, cam) { const M = XD.map || {}; const name = set || M.set; if (!has3(name)) return null; const was = S3.key; const w = world3(setKey3(name, M.props), make3(name, M.props)); if (w && was !== S3.key) S3.view(view3(w, cam || M.cam), 0); return w; }
+  // Vue de départ d'un décor : « viewWide » sur un écran large ; « viewLow », de plus près, pour la reconstitution sur un téléphone couché, s'il les prévoit.
+  const view3 = (w, cam, low) => { const a = S3.area(); return cam || (low && a.w / a.h > 2.4 && w.viewLow) || (!tall3() && w.viewWide) || w.view; };
+  // Un décor haut (« ui.cale ») se cadre au-dessus des boutons, sur grand écran aussi ; une ville plate passe derrière eux.
+  const dock3 = () => 'dock3 pousse3' + (UI.cale ? ' cale3 serre3' : '');
+  function mapWorld3(set, cam, low) { const M = XD.map || {}; const name = set || M.set; if (!has3(name)) return null; const was = S3.key; const w = world3(setKey3(name, M.props), make3(name, M.props)); if (w) { const v = view3(w, cam || M.cam, low); if (was !== S3.key || (w.viewLow && w.vue !== v)) S3.view(v, 0); w.vue = v; } return w; }
   // Pions posés sur la maquette : ils glissent d'une place à l'autre comme sur un plateau de jeu.
   // list : [{ id, fig, p:[x,y,z], q?: arrivée, k?: avancement 0..1, r?: rang (décalage quand plusieurs pions partagent un lieu) }]
   function actors3(w, list, o = {}) {
@@ -3640,7 +3643,7 @@
   // Un nom qui ne trouve pas de place passe au-dessus de son épingle, ou s'efface ; il revient quand on zoome.
   function tidy3() {
     if (!S3.hs.length) return; const A = S3.area(); const L3 = S3.hs.filter((x) => x.on && x.el && x.html).sort((a, b) => b.sy - a.sy);
-    const P = L3.map((h, i) => { const e = h.el.querySelector('.dot, .chip3') || h.el; const chip = e.classList.contains('chip3'); return { h, i, e, w: e.offsetWidth + (chip ? 6 : 3), t: e.offsetHeight + (chip ? 6 : 3), ox: 0, oy: 0 }; });
+    const P = L3.map((h, i) => { const e = h.el.querySelector('.dot, .chip3') || h.el; const chip = e.classList.contains('chip3') && !(UI.cale && low3()); return { h, i, e, w: e.offsetWidth + (chip ? 6 : 3), t: e.offsetHeight + (chip ? 6 : 3), ox: 0, oy: 0 }; });
     for (let n = 0; n < 60; n++) {
       let mv = 0; for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
         const p = P[a], q = P[b]; const dx = q.h.sx + q.ox - p.h.sx - p.ox, dy = q.h.sy + q.oy - p.h.sy - p.oy; const ex = (p.w + q.w) / 2 - Math.abs(dx), ey = (p.t + q.t) / 2 - Math.abs(dy); if (ex <= 0.5 || ey <= 0.5) continue; mv = 1;
@@ -3679,7 +3682,7 @@
     const W = walkData(); if (!W || (W.act || 1) > G.act || !UI3.ok || !has3(W.set || (XD.map || {}).set)) return V0.walk(); const s = G.walk; const min = () => (s ? Math.min(hm2m(W.end), hm2m(W.start) + (Date.now() - s.t0) / ((W.scale || 3) * 1000)) : hm2m(W.start)); const over = s && min() >= hm2m(W.end);
     const mine = W.cast.filter((c) => G.wcast[c.id] === DEV.id || (!G.wcast[c.id] && teamSize() <= 1)); const sel = UI3.wsel && mine.some((c) => c.id === UI3.wsel) ? UI3.wsel : (UI3.wsel = (mine[0] || {}).id); const pn = (x) => (W.places.find((p) => p.id === x) || {}).name || x; const cur = sel && s ? s.pos[sel][s.pos[sel].length - 1] : null; const at = sel && s ? walkAt(s.pos[sel], min()) : null; const stay = at && at.place;
     const line = !s ? 'Lancez la scène, puis touchez les lieux où le pion doit aller.' : over ? `Fin de la scène : ${W.tests.filter((T) => walkPass(W, s, T)).length}/${W.tests.length} parcours tenus.` : !sel ? 'Vous n’incarnez personne : regardez, ou choisissez un personnage dans le volet.' : stay ? `${esc(W.cast.find((c) => c.id === sel).name)} : ${esc(pn(at.place))}. Touchez sa destination.` : `${esc(W.cast.find((c) => c.id === sel).name)} est en chemin : ${esc(low1(pn(cur.to)))}, à ${m2hm(cur.arr)}.`;
-    run3('v3', (h) => sheet3(h, { id: 'walk', title: esc(W.title), sub: s ? 'Scène en cours' : 'Qui pouvait y être à temps ?', hud: `${back3('#/hub', 'Bureau')}<span class="clk3" id="wck3" role="timer">${m2hm(min())}</span>` }) + `<div class="dock3 pousse3"><p class="sub3">${line}</p><div class="row">${mine.length > 1 ? mine.map((c) => `<button type="button" class="tb3" data-ws="${c.id}" aria-pressed="${c.id === sel}">${esc(c.name.split(' ')[0])}</button>`).join('') : ''}<button type="button" class="btn ${s && !over ? '' : 'primary'}" data-fwd="wgo" ${s ? 'aria-label="Relancer la scène"' : ''}>${s && !over ? '↺' : s ? '↺ Relancer' : '▶ Lancer la scène'}</button></div></div>`, () => V0.walk()); fwd3();
+    run3('v3', (h) => sheet3(h, { id: 'walk', title: esc(W.title), sub: s ? 'Scène en cours' : 'Qui pouvait y être à temps ?', hud: `${back3('#/hub', 'Bureau')}<span class="clk3" id="wck3" role="timer">${m2hm(min())}</span>` }) + `<div class="${dock3()}"><p class="sub3">${line}</p><div class="row">${mine.length > 1 ? mine.map((c) => `<button type="button" class="tb3" data-ws="${c.id}" aria-pressed="${c.id === sel}">${esc(c.name.split(' ')[0])}</button>`).join('') : ''}<button type="button" class="btn ${s && !over ? '' : 'primary'}" data-fwd="wgo" ${s ? 'aria-label="Relancer la scène"' : ''}>${s && !over ? '↺' : s ? '↺ Relancer' : '▶ Lancer la scène'}</button></div></div>`, () => V0.walk()); fwd3();
     $$('[data-ws]').forEach((b) => b.onclick = () => { UI3.wsel = b.dataset.ws; views.walk(); }); const w = mapWorld3(W.set, W.cam); if (!w) return; if (S3.back) S3.unfocus(400);
     const put = () => { const m = min(); const n = {}; actors3(w, W.cast.map((c) => { const L2 = s ? s.pos[c.id] : null; const p = L2 ? walkAt(L2, m) : { place: W.starts[c.id] }; const f = figOf3(c.sp || c.id); if (!p || !p.place) { const l = L2[L2.length - 1]; return { id: 'w' + c.id, fig: f, p: spot3(w, atOf(l.from)), q: spot3(w, atOf(l.to)), k: Math.max(0, Math.min(1, (m - l.dep) / Math.max(0.01, l.arr - l.dep))) }; } const r = n[p.place] = n[p.place] === undefined ? 0 : n[p.place] + 1; return { id: 'w' + c.id, fig: f, p: spot3(w, atOf(p.place)), r }; }), { now: true }); const k = $('#wck3'); if (k) k.textContent = m2hm(m); }; const atOf = (x) => (W.places.find((p) => p.id === x) || {}).at || x;
     put(); clearInterval(UI3.timer); if (s && !over) UI3.timer = setInterval(() => { if (!/^#\/walk/.test(location.hash)) return clearInterval(UI3.timer); put(); S3.touched = performance.now(); }, 90);
@@ -3690,9 +3693,9 @@
   // ---------- Reconstitution jouée : les pions rejouent ce que l'équipe a décidé ----------
   views.reco = () => {
     const R = recoData(); const set = R && (R.set || (XD.map || {}).set); if (!R || (R.act || 1) > G.act) return V0.reco(); const rep = recoReport(R); const play = views.reco.play; const i = play ? play.i : 0; const sl = R.slots[i]; const flat = !UI3.ok || !has3(set); const h24 = (x) => esc(x.replace(':', ' h '));
-    const wrap = (h) => (flat ? h : sheet3(h, { id: 'reco', title: esc(R.title || 'Reconstitution jouée'), sub: `${rep.filled}/${rep.total} positions · ${rep.issues.length} impossibilité${rep.issues.length > 1 ? 's' : ''}`, hud: `${back3('#/hub', 'Bureau')}<span class="clk3">${h24(sl)}</span>${rep.truth ? '<span class="pil3">✓ Votre version tient</span>' : ''}` }) + `<div class="dock3 pousse3"><div class="tabs3">${R.slots.map((x, k) => `<button type="button" class="tb3" data-sl="${k}" aria-pressed="${k === i}">${h24(x)}</button>`).join('')}</div><div class="row"><button type="button" class="btn primary" data-fwd="rplay">▶ Jouer la scène</button><button type="button" class="btn" id="rpos">Placer les pions</button></div></div>`);
+    const wrap = (h) => (flat ? h : sheet3(h, { id: 'reco', title: esc(R.title || 'Reconstitution jouée'), sub: `${rep.filled}/${rep.total} positions · ${rep.issues.length} impossibilité${rep.issues.length > 1 ? 's' : ''}`, hud: `${back3('#/hub', 'Bureau')}<span class="clk3">${h24(sl)}</span>${rep.truth ? '<span class="pil3">✓ Votre version tient</span>' : ''}` }) + `<div class="${dock3()}"><div class="tabs3">${R.slots.map((x, k) => `<button type="button" class="tb3" data-sl="${k}" aria-pressed="${k === i}">${h24(x)}</button>`).join('')}</div><div class="row"><button type="button" class="btn primary" data-fwd="rplay">▶ Jouer la scène</button><button type="button" class="btn" id="rpos">Placer les pions</button></div></div>`);
     run3(flat ? 'vtext' : 'v3', wrap, () => V0.reco()); const st = $('.reco-stage'); if (st) { const d = document.createElement('div'); d.className = 'card'; d.innerHTML = `<h3>${h24(sl)}</h3><p class="small">${R.cast.map((c) => { const v = (G.reco[c.id] || {})[sl]; return `<b>${esc(c.name)}</b> : ${v ? esc((R.places.find((p) => p.id === v) || {}).name || v) : 'non placé'}`; }).join('<br>')}</p>`; if (flat) st.replaceWith(d); else st.remove(); } if (flat) return;
-    fwd3(); $('#rpos').onclick = () => openSheet3(true); $$('[data-sl]').forEach((b) => b.onclick = () => { clearTimeout(views.reco.t); views.reco.play = { i: +b.dataset.sl }; views.reco(); }); const w = mapWorld3(set, R.cam); if (!w) return; if (S3.back) S3.unfocus(400); const at = (x) => { const p = R.places.find((q) => q.id === x) || {}; return spot3(w, p.at || p.id); }; const n = {}; const on = R.cast.map((c) => { const v = (G.reco[c.id] || {})[sl]; if (!v) return null; const r = n[v] = n[v] === undefined ? 0 : n[v] + 1; return { id: 'r' + c.id, c, fig: figOf3(c.sp || c.id), p: at(v), r }; }).filter(Boolean); actors3(w, on, { ms: 1000 });
+    fwd3(); $('#rpos').onclick = () => openSheet3(true); $$('[data-sl]').forEach((b) => b.onclick = () => { clearTimeout(views.reco.t); views.reco.play = { i: +b.dataset.sl }; views.reco(); }); const w = mapWorld3(set, R.cam, true); if (!w) return; if (S3.back) S3.unfocus(400); const at = (x) => { const p = R.places.find((q) => q.id === x) || {}; return spot3(w, p.at || p.id); }; const n = {}; const on = R.cast.map((c) => { const v = (G.reco[c.id] || {})[sl]; if (!v) return null; const r = n[v] = n[v] === undefined ? 0 : n[v] + 1; return { id: 'r' + c.id, c, fig: figOf3(c.sp || c.id), p: at(v), r }; }).filter(Boolean); actors3(w, on, { ms: 1000 });
     // Une seule étiquette par lieu : son nom, et ceux qui s'y trouvent à cette heure. Une impossibilité s'explique au toucher.
     const checked = views.reco.check || (play && play.end); const ko = (c) => { const r = (rep.out[c.id] || {})[sl]; return checked && r && r.s === 'bad' ? r : null; }; const inn = (p) => R.cast.filter((c) => (G.reco[c.id] || {})[sl] === p.id);
     hot3(R.places.map((p) => { const a = anchor3(w, p.at ? { at: p.at } : p); const l = inn(p); return { id: 'p:' + p.id, p: a.pin || a.p, always: true, cls: 'lb', title: p.name + (l.length ? ' : ' + l.map((c) => c.name).join(', ') : ''), html: `<span class="chip3 lieu3 ${l.some(ko) ? 'hot' : l.length ? 'pris' : ''}"><span>${esc(p.name.split(' (')[0])}</span>${l.length ? `<b>${l.map((c) => (ko(c) ? '✗ ' : '') + esc(c.name.split(' ')[0])).join(' · ')}</b>` : ''}</span>` }; }), (id) => { const p = R.places.find((x) => 'p:' + x.id === id); const r = p && inn(p).map(ko).find((x) => x && x.t); if (r) toast(strip(r.t)); });

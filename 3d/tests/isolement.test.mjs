@@ -5,7 +5,7 @@ import { test, before, after } from 'node:test';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import { create as create0, signal as signal0 } from '../../tests/helpers.mjs';
-import { assert, fs, path, ROOT, OUT3, DOCS, PILOT, T, serve3, launch, phone, go, text, state, create, signal, solved, look, tapEl, yes, settle, walkDir, sha } from './helpers.mjs';
+import { assert, fs, path, ROOT, OUT3, DOCS, PILOT, T, serve3, launch, phone, go, text, state, create, signal, solved, look, tapEl, yes, settle, walkDir, sha, jusqua } from './helpers.mjs';
 
 let S, browser;
 before(async () => { S = await serve3({ codes: true }); browser = await launch(); });
@@ -42,7 +42,7 @@ test('Hors ligne : chaque jeu rouvre sa propre page, quel que soit l’ordre des
     const tenu = (u) => p.waitForFunction((x) => navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL.endsWith(x), u, { timeout: 30000 });
     // Ce que le jeu d'origine garde sous sa propre adresse, et s'il a rangé des fichiers de la 3D.
     const garde = () => p.evaluate(async (root) => { const out = { page: '', intrus: [] }; for (const k of await caches.keys()) { if (!k.startsWith('neuvieme-source-')) continue; const c = await caches.open(k); const r = await c.match(root); out.page = r ? (await r.text()).includes('name="ns3d"') ? '3d' : 'origine' : 'vide'; out.intrus = (await c.keys()).map((q) => q.url).filter((q) => q.includes('/3d/')); } return out; }, R.root);
-    for (const v of ordre) { await visite[v](); if (v !== 'jeu' && ordre.includes('jeu')) await p.waitForFunction(async (root) => { for (const k of await caches.keys()) if (k.startsWith('neuvieme-source-')) { const r = await (await caches.open(k)).match(root); if (r && (await r.text()).includes('name="ns3d"')) return false; } return true; }, R.root, { timeout: 5000, polling: 200 }); }
+    for (const v of ordre) { await visite[v](); if (v !== 'jeu' && ordre.includes('jeu')) await jusqua(p, async (root) => { for (const k of await caches.keys()) if (k.startsWith('neuvieme-source-')) { const r = await (await caches.open(k)).match(root); if (r && (await r.text()).includes('name="ns3d"')) return false; } return true; }, R.root, 5000); }
     assert.deepEqual(await garde(), { page: 'origine', intrus: [] }, 'le jeu d’origine garde sa page, et rien de la 3D');
     // Plus de réseau : les trois adresses s'ouvrent, chacune avec son jeu.
     R.down = true;
