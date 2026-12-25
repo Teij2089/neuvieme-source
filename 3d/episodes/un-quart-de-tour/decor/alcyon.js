@@ -15,3 +15,7 @@ export const auNord = ([x, y, z]) => [-x, y, -z - COTE / 2]; // face nord -> pla
 export const D2R = Math.PI / 180; export const clamp = (x, a, b) => Math.min(b, Math.max(a, x)); export const lerp = (a, b, t) => a + (b - a) * t;
 export const hash = (x, y = 0) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 export const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j; const a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return lerp(lerp(hash(i, j), hash(i + 1, j), a), lerp(hash(i, j + 1), hash(i + 1, j + 1), a), b); };
+// La maquette de la plateforme est au cinquantième. PHOTO : ce que voit quelqu'un qui est assis dans la cabine de la grue.
+export const K = 1 / 50;
+const OEIL = [-20.2, 53.2, -27.8], VISE = [1.5, 28.5, 0], RECUL = OEIL.map((v, i) => v - VISE[i]), LOIN = Math.hypot(...RECUL);
+export const PHOTO = { target: VISE.map((v) => v * K), yaw: Math.atan2(RECUL[0], RECUL[2]) / D2R, pitch: Math.asin(RECUL[1] / LOIN) / D2R, dist: LOIN * K, fov: 46, ratio: 1.5 };
