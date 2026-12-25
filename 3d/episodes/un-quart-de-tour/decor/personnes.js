@@ -21,5 +21,8 @@ export const GENS = {
   jelena: { base: 'round', coat: '#e07a9a', hair: 'braid', hairC: '#4a3524', skin: 'clair', short: true, legs: '#4a5f8a', scarf: '#f4d35e' },
   plouvier: { base: 'square', coat: '#17171b', hair: 'crown', hairC: '#c9c4ba', skin: 'clair', glasses: '#c79a3c', scarf: '#f4f1ea', build: 1.12 },
   maubert: { base: 'round', coat: '#2f6f86', hair: 'bob', hairC: '#6a3a22', skin: 'mat', scarf: '#f0ede4' },
+  delattre: { base: 'round', coat: '#7a5a3a', hair: 'crown', hairC: '#dcd8ce', skin: 'clair', glasses: '#4a3a2a', apron: '#5a4330', moustache: '#dcd8ce' },
+  lestienne: { base: 'round', coat: '#2f6b62', hair: 'updo', hairC: '#8a4a2a', skin: 'rose', scarf: '#f0d9a0', apron: '#33434a', prop: 'keys' },
+  pilote: { base: 'square', coat: '#c8502a', hair: 'short', hairC: '#3a2a20', skin: 'mat', glasses: '#1c2226', scarf: '#22303c', prop: 'folder' },
   procureur: { base: 'square', coat: '#2a2430', hair: 'short', hairC: '#3a3a3c', skin: 'brun', glasses: '#222', scarf: '#e9e4da' }
 };

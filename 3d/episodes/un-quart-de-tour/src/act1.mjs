@@ -71,7 +71,7 @@ export default [
       org: 'PLATEFORME ALCYON — BORNES DE RONDE', title: 'BADGE N° 8 — A. KERMAREC, RONDIER', intro: 'Le rondier passe son badge devant quatre bornes. Voici une ronde d’avant, et celle de jeudi soir.',
       cols: ['Passage', 'Jeudi 8 septembre', 'Jeudi 8 décembre'],
       rows: [['1er', '22 h 30 — **borne 1**', '22 h 30 — **borne 1**'], ['2e', '22 h 52 — **borne 2**', '22 h 41 — **borne 4**'], ['3e', '23 h 03 — **borne 3**', '22 h 53 — **borne 3**'], ['4e', '23 h 14 — **borne 4**', '23 h 05 — **borne 2**']],
-      notes: ['Du côté nord, le rondier relève aussi douze manomètres. Cela prend du temps.', 'La ronde tourne dans l’autre sens depuis le lundi 17 octobre. Personne n’a rien demandé.', 'À 23 h 05, jeudi, la machine a écrit : « Ronde complète. Bonne nuit, Abel. »']
+      notes: ['De chaque côté, on vérifie les lampes et les vannes : une dizaine de minutes. Du côté nord, il faut aussi relever douze manomètres : le double.', 'La ronde tourne dans l’autre sens depuis le lundi 17 octobre. Personne n’a rien demandé.', 'À 23 h 05, jeudi, la machine a écrit : « Ronde complète. Bonne nuit, Abel. »']
     },
     clue: { proves: 'Depuis octobre, le badge fait la ronde à l’envers, et plus vite. Abel Kermarec partait vers le nord ; son badge, lui, partait vers l’ouest.', excludes: 'Célian Ferracci de l’atelier, à 22 h 52 : c’est lui qui badge la borne 3 à 22 h 53.', ...E1 }
   },
@@ -91,6 +91,7 @@ export default [
         ] } },
         { h: 'Remarques', p: [
           'Chaque soir, à la même heure, M. KERMAREC tapait du pied sur trois plaques du côté nord. Tout le bord l’entend, **par le métal**. Ils appellent cela « les notes d’Abel ».',
+          'Tous s’étaient donné rendez-vous au réfectoire à 23 h 15, pour attendre minuit. Ceux qui dormaient avaient mis un réveil.',
           'M. FERRACCI a repeint la rambarde **au-dessus des plaques 16, 17 et 18**. La peinture est encore fraîche. J’en ai plein la manche.',
           'M. LAZAREVIC a des miettes plein les poches. Il dit que c’est pour plus tard.',
           'M. DESWARTE n’est pas descendu avec les autres, quand on a trouvé le corps. Personne n’a eu l’air surpris.'

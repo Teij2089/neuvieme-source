@@ -66,7 +66,7 @@ export const hintCosts = { levels: [3, 6, 12], factor: { 1: 0.5, 2: 0.67, 3: 0.8
 
 export const places = [
   { id: 'refectoire', name: 'Le réfectoire', desc: 'Pont principal. Une grande table, un four, un compteur. On y règle sa montre sur le gâteau.' },
-  { id: 'cabines', name: 'Les cabines', desc: 'Pont principal, côté nord. Huit hublots allumés, juste au-dessus de la coursive.' },
+  { id: 'cabines', name: 'Les cabines', desc: 'Pont principal, côté nord. Une rangée de hublots, juste au-dessus de la coursive.' },
   { id: 'infirmerie', name: 'L’infirmerie', desc: 'Un lit, un hublot, une armoire fermée à clé, un appareil d’échographie qui sert surtout aux genoux.' },
   { id: 'passerelle', name: 'La passerelle', desc: 'La salle de commandement, à trente-huit mètres. La radio, les écrans, le bureau de la cheffe.' },
   { id: 'atelier', name: 'L’atelier de bord', desc: 'Un établi, un tableau électrique, des perches, des pots de peinture. Trois personnes s’en servent, personne ne le range.' },
@@ -185,7 +185,8 @@ export const statementNodes = { hermance: 'h1', blaise: 'b1', oumou: 'o1', mirko
 // Figurines des autres voix du dossier (appels, écoutes, répondeurs).
 export const figures = {
   abel: GENS.abel, prigent: GENS.prigent, vauthier: GENS.vauthier, malzac: GENS.malzac, dargent: GENS.dargent, marzin: GENS.marzin,
-  delobel: GENS.delobel, mariepaule: GENS.mariepaule, ange: GENS.ange, jelena: GENS.jelena, maubert: GENS.maubert, avocat: GENS.plouvier, procureur: GENS.procureur
+  delobel: GENS.delobel, mariepaule: GENS.mariepaule, ange: GENS.ange, jelena: GENS.jelena, maubert: GENS.maubert, avocat: GENS.plouvier, procureur: GENS.procureur,
+  delattre: GENS.delattre, lestienne: GENS.lestienne, pilote: GENS.pilote
 };
 
 export const timeline = [
