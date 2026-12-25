@@ -58,6 +58,9 @@ export async function phone(browser, url, errors, label, o = {}) {
   if (o.clock) await page.clock.install({ time: new Date(o.clock) }); await page.goto(url); return page;
 }
 
+// Attendre qu'une fonction asynchrone de la page réponde oui. (« waitForFunction » ne sait pas le faire : il prend la promesse elle-même pour un oui.)
+export async function jusqua(p, f, arg, ms = 30000) { const fin = Date.now() + ms; let err = ''; for (;;) { const oui = await p.evaluate(f, arg).catch((e) => { err = e.message.split('\n')[0]; return false; }); if (oui) return; assert.ok(Date.now() < fin, `attendu en vain pendant ${ms / 1000} s : ${f} ${err}`); await p.waitForTimeout(120); } }
+
 // Copie la partie d'un téléphone, pour la rouvrir ailleurs (init) sans la rejouer.
 export const garder = (p) => p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k !== 'test-init').map((k) => [k, localStorage.getItem(k)])));
 

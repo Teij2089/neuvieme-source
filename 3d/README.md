@@ -37,7 +37,7 @@ Propre à la 3D :
 ```bash
 npm run build:3d        # construit docs/3d/
 npm run validate:3d     # construit, puis contrôle chaque épisode (cohérence, réponses recalculées, fuites)
-npm run test:3d         # validation, puis tous les tests (environ 12 minutes)
+npm run test:3d         # validation, puis tous les tests (environ 18 minutes)
 npm run photos:3d       # refait les photos du dossier à partir des décors
 npm run serve           # aperçu : http://localhost:8080/3d/
 ```
