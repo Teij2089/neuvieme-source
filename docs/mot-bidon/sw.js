@@ -1,7 +1,7 @@
 // Le service worker de Mot Bidon. Il ne s'occupe que du dossier mot-bidon/ et de ses propres caches.
 // La page vient toujours du réseau d'abord ; les fichiers portent leur version (?v=…), donc une copie gardée est toujours la bonne.
-const CACHE = 'mot-bidon-607f38384e';
-const FICHIERS = ["./","app.js?v=607f38384e","style.css?v=607f38384e","baloo-2.woff2?v=607f38384e","nunito.woff2?v=607f38384e","icone.svg?v=607f38384e"];
+const CACHE = 'mot-bidon-c5c782dc03';
+const FICHIERS = ["./","app.js?v=c5c782dc03","style.css?v=c5c782dc03","baloo-2.woff2?v=c5c782dc03","nunito.woff2?v=c5c782dc03","icone.svg?v=c5c782dc03"];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((l) => Promise.all(l.filter((n) => n.startsWith('mot-bidon-') && n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {

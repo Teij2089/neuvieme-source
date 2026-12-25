@@ -9,7 +9,7 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--creme); overscroll-behavior-y: none; }
 body {
   min-height: 100vh; min-height: 100dvh; color: var(--marine); font: 700 1.0625rem/1.4 var(--texte); -webkit-tap-highlight-color: transparent; touch-action: manipulation;
-  background: var(--creme) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='%231c2b4a' stroke-opacity='.055' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 34c0-7 5-11 11-11s11 4 11 10c0 8-11 8-11 16M33 58v.1M112 22v22M112 54v.1M66 98l24-6 8 34-24 6zM128 108c0-6 4-9 9-9s9 3 9 8c0 7-9 7-9 13M137 128v.1M18 104h20M18 114h14'/%3E%3C/svg%3E");
+  background: var(--creme) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='%231c2b4a' stroke-opacity='.055' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 34c0-7 5-11 11-11s11 4 11 10c0 8-11 8-11 16M33 58v.1M112 22v22M112 54v.1M128 108c0-6 4-9 9-9s9 3 9 8c0 7-9 7-9 13M137 128v.1M18 102h24M18 112h18M18 122h11'/%3E%3Cg transform='rotate(-14 81 114)'%3E%3Crect x='66' y='93' width='30' height='42' rx='7'/%3E%3Cpath d='M76 109c0-4 2-6 5-6s5 2 5 5c0 5-5 4-5 9M81 124v.1'/%3E%3C/g%3E%3C/svg%3E");
 }
 button, input, textarea { font: inherit; color: inherit; }
 button { border: 0; background: none; cursor: pointer; touch-action: manipulation; }

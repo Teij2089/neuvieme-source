@@ -25,7 +25,7 @@ export function Revelation() {
   const fausses = e.ordre.filter((x) => x !== OFFICIELLE && pour[x] && s.joueurs[x]).sort((a, b) => pour[b].length - pour[a].length || e.ordre.indexOf(a) - e.ordre.indexOf(b));
   const vote = fausses.length > 1; const ecoule = calme() ? 1e9 : serveur() - e.debut; const suspense = 1800; const pas = 800;
   const montrees = Math.floor((ecoule - suspense - 700) / pas); const fini = montrees > fausses.length; useTic(fini ? 1000 : 100);
-  const trouve = connus(pour[OFFICIELLE]); const g = gains[M.id];
+  const trouve = connus(pour[OFFICIELLE]); const amuses = connus(rires[OFFICIELLE]); const g = gains[M.id];
   return (
     <main class="ecran revelation">
       <Barre e={e} />
@@ -33,6 +33,7 @@ export function Revelation() {
         {ecoule < suspense ? <p class="suspense">La vraie définition était…</p> : <div class="officielle"><p class="sceau"><Icone nom="etoile" taille={18} />Définition officielle{vote && ` : la ${lettre(e.ordre.indexOf(OFFICIELLE))}`}</p><p class="texte">{texteDe(OFFICIELLE, manche, carte)}</p></div>}
       </CarteMot>
       {ecoule >= suspense && vote && <p class="trouvee">{trouve.length ? <>{plus(POINTS.trouve * double)}<Votants ids={trouve} joueurs={s.joueurs} /><span>{trouve.length > 1 ? 'l’ont trouvée' : 'l’a trouvée'}&nbsp;!</span></> : 'Personne ne l’a trouvée. Bravo les bluffeurs\u00a0!'}</p>}
+      {ecoule >= suspense && vote && amuses.length > 0 && <p class="trouvee qui"><Icone nom="rire" taille={18} /><span>Elle a fait rire</span><Votants ids={amuses} joueurs={s.joueurs} /></p>}
       {fausses.length > 0 && montrees > 0 && <h2 class="sous-titre">{vote ? 'Et qui a inventé quoi\u00a0?' : 'La seule définition inventée'}</h2>}
       <ol class="definitions">{fausses.slice(0, Math.max(0, montrees)).map((x) => {
         const j = s.joueurs[x]; const pieges = connus(pour[x]); const rieurs = connus(rires[x]); const drole = drolissimes.includes(x);
@@ -41,7 +42,7 @@ export function Revelation() {
           {vote && <p class="qui"><Icone nom="cible" taille={18} />{pieges.length ? <><span>A piégé</span><Votants ids={pieges} joueurs={s.joueurs} />{plus(pieges.length * POINTS.bluff * double)}</> : <span>N’a piégé personne</span>}</p>}
           {vote && rieurs.length > 0 && <p class="qui"><Icone nom="rire" taille={18} /><span>A fait rire</span><Votants ids={rieurs} joueurs={s.joueurs} />{drole && <b class="plus drole">La plus drôle +{POINTS.drole * double}</b>}</p>}</div></div></li>;
       })}</ol>
-      {fini && vote && drolissimes.includes(OFFICIELLE) && <p class="mention">La définition officielle a fait rire {pluriel(rires[OFFICIELLE].length, 'joueur')}. Elle, elle ne marque pas de point.</p>}
+      {fini && vote && drolissimes.includes(OFFICIELLE) && <p class="mention">La définition officielle est élue la plus drôle{drolissimes.length > 1 && ', à égalité'}. Mais elle, elle ne marque pas de point.</p>}
       {fini && <section class="bilan arrive">
         {!vote ? <p>{fausses.length ? 'Avec une seule définition inventée, il n’y avait rien à deviner' : 'Personne n’a envoyé de définition'}&nbsp;: pas de points cette fois.</p>
           : g ? <><p>Ta manche <b class="total">{g.total ? `+${g.total}` : '0'}</b></p><ul>{g.trouve > 0 && <li>Vraie trouvée {plus(g.trouve)}</li>}{g.bluff > 0 && <li>{pluriel(connus(pour[M.id]).length, 'joueur piégé', 'joueurs piégés')} {plus(g.bluff)}</li>}{g.drole > 0 && <li>La plus drôle {plus(g.drole)}</li>}{!g.total && <li>Ça ira mieux au prochain mot&nbsp;!</li>}{finale && g.total > 0 && <li>Points doublés</li>}</ul></>

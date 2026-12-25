@@ -75,7 +75,8 @@ test('une partie complète à trois téléphones, puis la revanche', async (t) =
 
       // Révélation
       await chacun((x) => x.ecran('revelation')); await L.page.waitForSelector('.officielle'); assert.ok((await L.page.locator('.officielle').innerText()).includes(vraie)); await L.page.waitForSelector('.bilan', { timeout: 9000 });
-      const noms = { L: 'Léa', T: 'Tom', Z: 'Zoé' }; const trouveurs = Object.keys(noms).filter((k) => plan[k]?.[1] === V); for (const k of trouveurs) assert.ok((await L.page.locator('.trouvee').innerText()).includes(noms[k]), `${noms[k]} a trouvé`);
+      const noms = { L: 'Léa', T: 'Tom', Z: 'Zoé' }; const trouveurs = Object.keys(noms).filter((k) => plan[k]?.[1] === V); for (const k of trouveurs) assert.ok((await L.page.locator('.trouvee:not(.qui)').innerText()).includes(noms[k]), `${noms[k]} a trouvé`);
+      const amuses = Object.keys(noms).filter((k) => plan[k]?.[2] === V); const rire = L.page.locator('.trouvee.qui'); assert.equal(await rire.count(), amuses.length ? 1 : 0); for (const k of amuses) assert.ok((await rire.innerText()).includes(noms[k]), 'qui a trouvé la vraie la plus drôle se voit aussi');
       for (const k of Object.keys(noms).filter((x) => plan[x])) {
         const bloc = await L.page.locator('.revelation .definition', { hasText: texte(k) }).innerText(); assert.ok(bloc.includes(noms[k]), 'l’auteur est dévoilé'); const victimes = Object.keys(noms).filter((x) => plan[x]?.[1] === k); const rieurs = Object.keys(noms).filter((x) => plan[x]?.[2] === k);
         assert.equal(/A piégé/.test(bloc), victimes.length > 0); for (const x of [...victimes, ...rieurs]) assert.ok(bloc.includes(noms[x]), 'on voit qui a voté quoi'); assert.equal(/A fait rire/.test(bloc), rieurs.length > 0);

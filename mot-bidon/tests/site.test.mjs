@@ -38,6 +38,10 @@ test('dans un navigateur : cohabitation avec le jeu d’enquête et le jeu 3D', 
     await page.goto(`${site.url}?emulateur=${base.port}`); await page.waitForSelector('.accueil'); await jusqua(async () => { const x = await range(); return x && !x.includes('name="mot-bidon"'); }, 'l’accueil du jeu d’enquête est rendu', 14000); assert.equal(await range(), avant);
     await jusqua(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration('./')).scope.endsWith('/mot-bidon/')), 'notre service worker ne couvre que mot-bidon/'); const noms = await page.evaluate(() => caches.keys()); assert.ok(noms.some((n) => n.startsWith('mot-bidon-'))); assert.ok(noms.some((n) => n.startsWith('neuvieme-source-')), 'le cache du jeu d’enquête est toujours là');
   });
+  await t.test('l’adresse tapée sans la barre finale mène au jeu, même chez qui a déjà le jeu d’enquête', async () => {
+    const autre = await nav.newContext({ locale: 'fr-FR' }); const p = await autre.newPage(); await p.goto(racine + 'mot-bidon'); await p.waitForSelector('.accueil'); assert.equal(p.url(), site.url); await autre.close();
+    const joueur = await nav.newContext({ locale: 'fr-FR' }); const q = await joueur.newPage(); await q.goto(racine); await jusqua(() => q.evaluate(() => !!navigator.serviceWorker.controller), 'le service worker du jeu d’enquête est en place', 20000); await q.goto(racine + 'mot-bidon'); await q.waitForSelector('.accueil'); assert.equal(q.url(), site.url); await joueur.close();
+  });
   await t.test('les deux autres jeux s’ouvrent toujours, même hors ligne pour le jeu d’enquête', async () => {
     const titre = async (u) => { await page.goto(u); return page.title(); }; const enquete = await titre(racine); assert.match(enquete, /Neuvième Source/); await page.goto(site.url); await page.waitForSelector('.accueil');
     await contexte.setOffline(true); try { assert.equal(await titre(racine), enquete, 'hors ligne, le jeu d’enquête retrouve son accueil'); await page.goto(site.url); await page.waitForSelector('.accueil'); } finally { await contexte.setOffline(false); } // et l'accueil de Mot Bidon s'affiche aussi
