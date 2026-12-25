@@ -184,5 +184,8 @@ export function troupe(scene, l, o = {}) {
   const G = new THREE.Group(); for (const [id, v] of Object.entries(l || {})) {
     const pose = v.couchee ? 'couchee' : v.assis ? 'assis' : v.court ? 'court' : v.pose || 'debout'; const g = gens(id, pose, { tenue: v.gris ? GRIS : v.sansBlouse ? PULL : null, leve: v.assis && v.arm, tend: v.tend, bas: v.bas });
     if (v.couchee) { const c = o.corps; const t = g.scale.x; g.rotation.set(-Math.PI / 2, 0, -Math.PI / 2, 'YXZ'); g.rotation.set(0, 0, 0); g.matrixAutoUpdate = false; g.matrix.makeBasis(new V(0, 0, 1), new V(1, 0, 0), new V(0, 1, 0)).scale(new V(t, t, t)).setPosition(c.x0 + 0.02, 0.135, c.z); const u = g.userData; if (u.arm) { u.arm.rotation.set(-0.35, 0, -0.42); u.fore.rotation.set(-0.7, 0, -1.25); } } else placer(g, { ...v, y: v.haut ? o.haut : v.echelle ? o.echelle : v.y || 0 }); G.add(g);
-  } scene.add(G); return G;
+  }
+  // À partir de cinq personnes, les petites pièces (yeux, boutons, verres) ne portent plus d'ombre : personne ne la voit, et le téléphone respire
+  if (G.children.length > 4) G.traverse((x) => { if (x.isMesh && (x.geometry.index || x.geometry.attributes.position).count < 2400) x.castShadow = false; });
+  scene.add(G); return G;
 }

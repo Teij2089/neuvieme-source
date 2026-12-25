@@ -9922,7 +9922,7 @@
        1,
        0.45
       ],
-      "zoom": 1.4,
+      "zoom": 2.2,
       "label": "Une gravure",
       "text": "« Comptoir Saint-Éloi, 1911. À renvoyer, s. v. p. » Le « s. v. p. » est presque effacé, à l’endroit où l’on pose le pouce. **En cent vingt-trois ans, on l’a toujours renvoyée.**",
       "sets": [
@@ -9962,7 +9962,7 @@
        0.3
       ],
       "needs": "open",
-      "zoom": 1.2,
+      "zoom": 1.5,
       "key": true,
       "zone": "Sorti avec le bouchon",
       "label": "Le dernier billet",
@@ -12815,6 +12815,32 @@
       "mat": "paint",
       "color": "#7f8f8a",
       "wall": "#aab3b6"
+     },
+     {
+      "id": "verre",
+      "floor": "toit",
+      "name": "Le toit de verre",
+      "short": "Toit de verre",
+      "x": 130,
+      "y": 70,
+      "w": 300,
+      "h": 212,
+      "out": true,
+      "mat": "paint",
+      "color": "#a7c3b6"
+     },
+     {
+      "id": "zinc",
+      "floor": "toit",
+      "name": "Le toit de zinc",
+      "short": "Zinc",
+      "x": 30,
+      "y": 70,
+      "w": 92,
+      "h": 260,
+      "out": true,
+      "mat": "paint",
+      "color": "#8b979d"
      }
     ],
     "doors": [
@@ -13036,6 +13062,19 @@
       "label": "L’échelle de fer",
       "kind": "secours",
       "note": "dix-neuf barreaux, et aucune envie de la prendre deux fois"
+     },
+     {
+      "id": "t_luc",
+      "floor": "toit",
+      "a": "zinc",
+      "b": "verriere",
+      "x": 126,
+      "y": 310,
+      "who": [],
+      "label": "La lucarne",
+      "kind": "cle",
+      "shut": true,
+      "note": "elle ne s’ouvre que de l’intérieur. La brigadière Lafourcade y est passée hier soir, les pieds d’abord"
      }
     ],
     "cams": [

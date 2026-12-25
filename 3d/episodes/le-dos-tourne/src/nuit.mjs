@@ -102,7 +102,9 @@ export const plan3d = [
       R('etage', 'direction', 'La direction', 'Direction', 30, 200, 92, 142, BOIS),
       R('etage', 'archives', 'Les archives', 'Archives', 438, 156, 132, 186, { ...BOIS, color: '#9a7d57' }),
       R('etage', 'balcon', 'Le balcon de l’enseigne', 'Balcon', 130, 350, 300, 40, DEHORS),
-      R('toit', 'verriere', 'La passerelle de la verrière', 'Passerelle', 130, 290, 300, 40, { ...ACIER, color: '#7f8f8a' })
+      R('toit', 'verriere', 'La passerelle de la verrière', 'Passerelle', 130, 290, 300, 40, { ...ACIER, color: '#7f8f8a' }),
+      R('toit', 'verre', 'Le toit de verre', 'Toit de verre', 130, 70, 300, 212, { ...DEHORS, color: '#a7c3b6' }),
+      R('toit', 'zinc', 'Le toit de zinc', 'Zinc', 30, 70, 92, 260, { ...DEHORS, color: '#8b979d' })
     ],
     doors: [
       D('sous', 'd_sas', 'marches', 'sas', 470, 177, 'La porte du sas', { kind: 'entree', cam: true, note: 'elle note chaque badge, à l’aller et au retour (A11)' }),
@@ -124,7 +126,8 @@ export const plan3d = [
       D('etage', 'e_dir', 'galerie', 'direction', 126, 314, 'La porte de la direction'),
       D('etage', 'e_arc', 'galerie', 'archives', 434, 314, 'La porte des archives'),
       D('etage', 'e_bal', 'galerie', 'balcon', 280, 346, 'La fenêtre du balcon', { note: 'elle ne s’ouvre pas souvent, et cela s’entend' }),
-      D('toit', 't_ech', 'galerie', 'verriere', 416, 300, 'L’échelle de fer', { kind: 'secours', note: 'dix-neuf barreaux, et aucune envie de la prendre deux fois' })
+      D('toit', 't_ech', 'galerie', 'verriere', 416, 300, 'L’échelle de fer', { kind: 'secours', note: 'dix-neuf barreaux, et aucune envie de la prendre deux fois' }),
+      D('toit', 't_luc', 'zinc', 'verriere', 126, 310, 'La lucarne', { kind: 'cle', shut: true, who: [], note: 'elle ne s’ouvre que de l’intérieur. La brigadière Lafourcade y est passée hier soir, les pieds d’abord' })
     ],
     cams: [{ floor: 'sous', x: 221, y: 285, a: 180, fov: 44, r: 150 }],
     people: [...NOMS7, EDMEE],
