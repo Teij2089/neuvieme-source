@@ -68,7 +68,7 @@ export const map = {
   go: 'Y aller avec la brigadière', here: 'Vous y êtes, en vidéo',
   places: [
     { id: 'hall', name: 'Le hall', short: 'Hall', icon: '◷', sub: 'Une pendule, un miroir, un fauteuil rouge', pieces: ['A03', 'A06', 'A10', 'C09', 'C10', 'C12', 'C13'],
-      desc: 'Du marbre, du laiton, et un silence d’église. Une pendule sans chiffres d’un côté, un très grand miroir de l’autre. Sur le dossier du fauteuil rouge, une carte est épinglée : « Ne pas réveiller. M. Desormeaux, 02 61 91 07 81. »',
+      desc: 'Du marbre, du laiton, et un silence d’église. Sous la galerie, les néons de veille bourdonnent tout bas. Une pendule sans chiffres d’un côté, un très grand miroir de l’autre. Sur le dossier du fauteuil rouge, une carte est épinglée : « Ne pas réveiller. M. Desormeaux, 02 61 91 07 81. »',
       actions: [
         { id: 'verres', label: 'Compter les verres', name: 'Huit verres', kind: 'meet', when: { act: 1 }, sets: ['huit_verres'], feed: 'a compté les verres du pot de départ',
           lines: [L('lafourcade', 'Sept verres vides. Et un huitième, plein, posé tout seul devant l’écran de la caméra.'), L('benedicte', 'Ne le débarrassez pas, s’il vous plaît.'), L('narr', 'Les bulles sont parties. **On trinquait avec quelqu’un que l’on ne voyait pas, et personne n’a trouvé cela étrange.**')] },
