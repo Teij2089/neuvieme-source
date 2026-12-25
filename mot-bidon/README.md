@@ -86,9 +86,6 @@ npm install
 
 Aucun téléphone n'est le serveur. L'avancement de la partie tient dans un petit bloc de la base ; quand il est temps de passer à la suite, le premier téléphone qui l'écrit l'emporte. Chacun recalcule les points à partir des définitions et des votes.
 
-## Attention : reconstruire le jeu d'enquête efface ce dossier publié
+## Vivre à côté du jeu d'enquête
 
-`npm run build` et `npm test`, lancés **à la racine du dépôt**, vident `docs/` et n'y gardent que les enquêtes et la 3D : `docs/mot-bidon/` disparaît. Deux solutions :
-
-- relancer `npm run build` dans `mot-bidon/` juste après ;
-- ou, une fois pour toutes, écrire `const APART = ['3d', 'mot-bidon'];` dans `src/build/build.mjs`.
+Reconstruire le jeu d'enquête (`npm run build` ou `npm test`, à la racine du dépôt) vide `docs/`, sauf les dossiers de la liste `APART` dans `src/build/build.mjs`. `mot-bidon` est dans cette liste. Il ne faut pas l'en retirer : `docs/mot-bidon/` serait effacé à la construction suivante. Un test le vérifie.

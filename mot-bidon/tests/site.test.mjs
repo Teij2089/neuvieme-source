@@ -28,6 +28,11 @@ test('chaque fichier demandé existe et porte la même version', () => {
   assert.ok(demandes.length > 8); for (const u of demandes) { const [f, v] = u.split('?v='); assert.equal(v, version, u); assert.ok(fs.existsSync(path.join(PUBLIE, f)), `${f} existe`); } assert.ok(!/https?:\/\//.test(demandes.join(' ')), 'rien ne vient d’un autre site'); for (const f of ['index.html', 'sw.js', 'style.css', 'manifest.webmanifest']) assert.ok(!/__[A-Z]+__/.test(lire(f)), f);
 });
 
+test('reconstruire le jeu d’enquête garde le dossier publié de Mot Bidon', () => {
+  const [, liste = ''] = fs.readFileSync(path.join(DOCS, '..', 'src', 'build', 'build.mjs'), 'utf8').match(/^const APART = \[([^\]]*)\]/m) || [];
+  assert.ok(liste.includes("'mot-bidon'"), 'src/build/build.mjs vide docs/ : « mot-bidon » doit rester dans sa liste APART');
+});
+
 test('dans un navigateur : cohabitation avec le jeu d’enquête et le jeu 3D', { timeout: 100000 }, async (t) => {
   const [base, site, nav] = await Promise.all([lancerEmulateur(), servir({ racine: DOCS }), navigateur()]); t.after(async () => { await nav.close(); await Promise.all([site.arreter(), base.arreter()]); }); const racine = site.url.replace('mot-bidon/', '');
   const contexte = await nav.newContext({ locale: 'fr-FR' }); const page = await contexte.newPage(); const dehors = []; page.on('request', (r) => { const u = new URL(r.url()); if (u.origin !== new URL(site.url).origin) dehors.push(u.host + u.pathname); });

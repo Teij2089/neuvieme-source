@@ -13,7 +13,7 @@ import { RETRO6 } from '../../episodes/retro-six.mjs';
 
 const OUT = EP.docs;
 const OTHER = EPISODES.filter((e) => e.slug && e.slug !== EP.slug).map((e) => e.slug); // sous-dossiers des autres épisodes, à préserver
-const APART = ['3d']; // l’application 3D (dossier 3d/) est publiée à côté : ni effacée, ni mise en cache par ce jeu
+const APART = ['3d', 'mot-bidon']; // l’application 3D (dossier 3d/) et Mot Bidon (dossier mot-bidon/) sont publiés à côté : ni effacés, ni mis en cache par ce jeu
 const C = loadCase();
 const SALT = C.meta.salt;
 
