@@ -14364,8 +14364,8 @@
      {
       "id": "genoux",
       "zone": "Sous vos coudes, au pied du mur",
-      "label": "Deux ronds clairs",
-      "text": "En vous penchant beaucoup, vous voyez le sol, devant la trappe. Dans la poussière de ciment, il y a deux ronds clairs, côte à côte, et la trace de deux mains. **Quelqu’un est entré ici à quatre pattes, et il en est ressorti de la même façon.** Il a refermé derrière lui.",
+      "label": "Deux ronds bien nets",
+      "text": "En vous penchant beaucoup, vous voyez le sol, devant la trappe. Dans la poussière de ciment, il y a deux ronds bien nets, côte à côte, et la trace de deux mains. **Quelqu’un est entré ici à quatre pattes, et il en est ressorti de la même façon.** Il a refermé derrière lui.",
       "sets": [
        "genoux_vus"
       ]
