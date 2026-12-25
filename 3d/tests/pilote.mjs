@@ -102,7 +102,7 @@ export async function acte1(p) {
   await solved(p, 'acte2'); await wait(p, () => location.hash === '#/signal'); await signal([p]); assert.equal((await state(p)).act, 2);
 }
 // Le tableau de liège : une note, un fil tendu entre deux fiches, une fiche déplacée du doigt.
-async function board(p) {
+export async function board(p) {
   await go(p, '#/board'); const [a, b] = C.suspects.map((s) => s.id);
   if (p.flat) { await G(p, ([x, y]) => { document.querySelector('#linkMode').click(); for (const id of [x, y]) { const n = document.querySelector(`.node[data-id="${id}"]`); n.onkeydown({ key: 'Enter', preventDefault() {} }); } }, [a, b]); } else {
     const f = await finger(p); const at = (id) => G(p, (i) => { const g = window.NS3D.stage.world.M[i]; const q = g.position.toArray(); q[1] -= 0.05; return window.NS3D.stage.toScreen(q); }, id); const from = await at(a); await f.drag(...from, 30, 26, 5); await wait(p, (i) => !!window.NS_APP.G.board.pos[i], a);
@@ -145,14 +145,14 @@ export async function torch(p, id) {
 }
 const flagsOf = (p, sc) => G(p, (x) => Object.keys(window.NS_APP.G.finds[x] || {}), sc);
 // Refaire la photo : tourner, monter, s'approcher, jusqu'à ce que l'image et le décor se superposent.
-async function frame(p) {
-  await go(p, '#/scene/angle'); if (p.flat) { await tapEl(p, '#cad0'); await flags(p, ['angle_trouve']); return; } const f = await finger(p); const at = await G(p, () => { const a = window.NS3D.stage.area(); return [a.x + a.w / 2, a.y + a.h * 0.42, a.w]; });
+export async function frame(p, id = 'angle') {
+  await go(p, '#/scene/' + id); if (p.flat) { await tapEl(p, '#cad0'); await flags(p, ['angle_trouve']); return; } const f = await finger(p); const at = await G(p, () => { const a = window.NS3D.stage.area(); return [a.x + a.w / 2, a.y + a.h * 0.42, a.w]; });
   await p.click('#cadgo'); await p.waitForTimeout(60); assert.equal(await flag(p, 'angle_trouve'), false, 'pas de photo au hasard');
   for (let k = 0; k < 60; k++) {
     const e = await G(p, () => { const s = window.NS3D.stage, q = s.world.photo, r = s.rig; return { y: ((((q.yaw - r.yaw) % 360) + 540) % 360) - 180, p: q.pitch - r.pitch, d: r.dist / q.dist, ok: /c’est là/.test(document.querySelector('#cadn').textContent) }; }); if (e.ok) break;
     if (Math.abs(e.y) > 3 || Math.abs(e.p) > 2.5) await f.drag(at[0], at[1], Math.max(-150, Math.min(150, -e.y * 3.4)), Math.max(-120, Math.min(120, e.p * 4.2)), 8); else await f.pinch(at[0], at[1], 120, Math.max(60, Math.min(230, 120 * Math.max(0.6, Math.min(1.7, e.d))))); await p.waitForTimeout(260); await settle(p);
   }
-  assert.match(await text(p, '#cadn'), /c’est là/); await p.click('#cadgo'); await wait(p, () => window.NS_APP.hasFlag('angle_trouve')); await p.waitForSelector('#cap3:not([hidden])'); assert.match(await text(p, '#cap3'), new RegExp(X.scenes.find((s) => s.id === 'angle').hot[0].label.slice(0, 10))); await p.click('#capBack'); await settle(p); await clean(p, 'angle');
+  assert.match(await text(p, '#cadn'), /c’est là/); await p.click('#cadgo'); await wait(p, () => window.NS_APP.hasFlag('angle_trouve')); await p.waitForSelector('#cap3:not([hidden])'); assert.match(await text(p, '#cap3'), new RegExp(X.scenes.find((s) => s.id === id).hot[0].label.slice(0, 10))); await p.click('#capBack'); await settle(p); await clean(p, 'angle');
 }
 
 // ---------- Acte III ----------
@@ -172,24 +172,24 @@ export function allFlags() {
   each(X.confront, (c) => c.rounds.forEach((r) => r.opts.forEach(add))); each(X.taps, add); each(X.banks, add); each(X.dna, (d) => d.candidates.forEach(add)); each(X.crack, add); each(X.walk, (w) => w.tests.forEach(add)); each(X.plan3d, (q) => q.finds.forEach(add)); each(X.cipher, (c) => c.pages.forEach(add)); for (const it of Object.values(C.interrogations)) { it.nodes.forEach(add); it.presents.forEach(add); } return [...S];
 }
 // La perquisition minutée : le temps court pour de vrai, la porte se referme, on négocie un retour.
-async function search(p) {
-  const s = X.scenes.find((x) => x.id === 'mairie'); await go(p, '#/scene/mairie'); if (!p.flat) assert.equal(Object.keys(await spots(p)).length, 0, 'porte fermée : rien à toucher'); await tapEl(p, p.flat ? '#srch' : '[data-fwd="srch"]'); await wait(p, () => (window.NS_APP.G.windows.mairie || []).length === 1); await settle(p);
-  const first = s.hot.slice(0, 6), rest = s.hot.slice(6); for (const h of first) await see(p, h); await later(p, s.timed / 60 + 0.1); await go(p, '#/hub'); await go(p, '#/scene/mairie'); assert.match(await text(p), /La porte s’est refermée/); if (!p.flat) assert.equal(Object.keys(await spots(p)).length, 0);
-  await tapEl(p, p.flat ? '#nego' : '[data-fwd="nego"]'); await yes(p); await wait(p, () => window.NS_APP.G.windows.mairie.length === 2); await settle(p); for (const h of rest) await see(p, h); await flags(p, s.hot.flatMap((h) => h.sets || [])); await clean(p, 'mairie');
+export async function search(p, id = 'mairie') {
+  const s = X.scenes.find((x) => x.id === id); await go(p, '#/scene/' + id); if (!p.flat) assert.equal(Object.keys(await spots(p)).length, 0, 'porte fermée : rien à toucher'); await tapEl(p, p.flat ? '#srch' : '[data-fwd="srch"]'); await wait(p, (k) => (window.NS_APP.G.windows[k] || []).length === 1, id); await settle(p);
+  const first = s.hot.slice(0, 6), rest = s.hot.slice(6); for (const h of first) await see(p, h); await later(p, s.timed / 60 + 0.1); await go(p, '#/hub'); await go(p, '#/scene/' + id); assert.match(await text(p), /La porte s’est refermée/); if (!p.flat) assert.equal(Object.keys(await spots(p)).length, 0);
+  await tapEl(p, p.flat ? '#nego' : '[data-fwd="nego"]'); await yes(p); await wait(p, (k) => window.NS_APP.G.windows[k].length === 2, id); await settle(p); for (const h of rest) await see(p, h); await flags(p, s.hot.flatMap((h) => h.sets || [])); await clean(p, 'perquisition');
 }
 // Le rideau « maintenant / cette nuit-là »
-async function curtain(p) {
+export async function curtain(p) {
   const A = X.ar[0]; await go(p, '#/ar/' + A.id); const slide = (v) => G(p, (x) => { const e = document.querySelector('#arx3'); e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); }, v);
   if (!p.flat) { await slide(100); await settle(p); assert.equal(Object.keys(await spots(p)).length, 0, 'rideau fermé : la nuit ne se voit pas'); } for (const h of A.hot) { if (!p.flat) { await slide(0); await settle(p); } await see(p, h); } await flags(p, A.hot.flatMap((h) => h.sets)); await clean(p, 'nuit du crime');
 }
-async function timeline(p) {
+export async function timeline(p) {
   const F = X.frise; await go(p, '#/frise'); for (const g of F.goal) for (const sl of F.slots) await G(p, ([a, b, v]) => { const s = document.querySelector(`[data-fp="${a}"][data-fs="${b}"]`); s.value = v; if (s.value !== v) throw new Error('lieu absent ' + v); s.onchange(); }, [g, sl, F.cells[g][sl].truth]);
   await tapEl(p, '#frck'); await wait(p, () => /La frise tient/.test(document.querySelector('#main').textContent)); assert.equal(await G(p, () => document.querySelectorAll('#main td.fr-bad').length), 0); await clean(p, 'frise');
 }
 // La reconstitution : une version impossible d'abord, puis la vraie ; les pions bougent sur la maquette.
-async function replay(p) {
+export async function replay(p, faux = 'belvedere') {
   const R = X.reco[0]; await go(p, '#/reco'); const set = (c, sl, v) => G(p, ([a, b, x]) => { const s = document.querySelector(`[data-rp="${a}"][data-rs="${b}"]`); s.value = x; if (s.value !== x) throw new Error('lieu absent ' + x); s.onchange(); }, [c, sl, v]);
-  for (const c of R.goal) for (const sl of R.slots) await set(c, sl, R.cells[c][sl].truth); const [c0, s0] = [R.goal[1], R.slots[2]]; const good = R.cells[c0][s0].truth; await set(c0, s0, 'belvedere'); await tapEl(p, '#rck'); await p.waitForTimeout(60); assert.match(await text(p), /Impossible physiquement|Contredit par le dossier/); await set(c0, s0, good); await go(p, '#/hub'); await go(p, '#/reco');
+  for (const c of R.goal) for (const sl of R.slots) await set(c, sl, R.cells[c][sl].truth); const [c0, s0] = [R.goal[1], R.slots[2]]; const good = R.cells[c0][s0].truth; await set(c0, s0, faux); await tapEl(p, '#rck'); await p.waitForTimeout(60); assert.match(await text(p), /Impossible physiquement|Contredit par le dossier/); await set(c0, s0, good); await go(p, '#/hub'); await go(p, '#/reco');
   if (!p.flat) assert.ok(await G(p, () => Object.values(window.NS3D.stage.world.actors).filter((g) => g.visible).length >= 3), 'les pions sont sur la maquette');
   await tapEl(p, p.flat ? '#rplay' : '[data-fwd="rplay"]'); for (let i = 0; i < R.slots.length; i++) { await p.waitForTimeout(120); await p.clock.fastForward(1700); } await wait(p, () => /correspond au dossier/.test(document.querySelector('#main').textContent)); await settle(p); await clean(p, 'reconstitution');
 }
@@ -201,15 +201,15 @@ async function walk(p) {
   await send('aime', 'atelier'); await till('22:54'); await send('aime', 'mairie'); await till('23:04'); await send('zelie', 'atelier'); await till('23:17'); await send('zelie', 'ecole'); await till(W.end); await p.waitForTimeout(1300); await go(p, '#/hub'); await go(p, '#/walk'); await wait(p, () => window.NS_APP.G.walk.ended); await flags(p, ['walk_aime', 'walk_zelie']); assert.match(await text(p), /Impossible\. Il faut vingt-sept minutes/); await clean(p, 'marche');
 }
 // L'aveu en direct : interrompre au bon moment, avec la bonne preuve.
-async function crack(p) {
+export async function crack(p) {
   const K = X.crack[0]; await go(p, '#/crack/' + K.id); await tapEl(p, '#ctalk'); await tapEl(p, `[data-cp="${K.steps[0].proof[0]}"]`); await wait(p, (id) => (window.NS_APP.G.crack[id] || {}).miss === 1, K.id);
   for (const [i, st] of K.steps.entries()) { await tapEl(p, '#ctalk'); await p.clock.fastForward((st.pre + 1.5) * 1000); await p.waitForTimeout(200); assert.match(await text(p, '#csub'), /\S{3}/); await tapEl(p, `[data-cp="${st.proof[0]}"]`); await wait(p, ([id, n]) => window.NS_APP.G.crack[id].step === n || window.NS_APP.G.crack[id].done, [K.id, i + 1]); }
   await wait(p, () => /Aveu/.test(document.querySelector('#main').textContent)); await flags(p, K.sets); await clean(p, 'aveu');
 }
 
 // ---------- Accusation, procès, épilogue, film ----------
-export async function finale(p) {
-  await accuse(p, { ...RIGHT, qui: 'fulbert' }); await wait(p, () => /result\/fail/.test(location.hash)); assert.match(await text(p), /Accusation rejetée/); await clean(p, 'accusation rejetée');
+export async function finale(p, faux = 'fulbert') {
+  await accuse(p, { ...RIGHT, qui: faux }); await wait(p, () => /result\/fail/.test(location.hash)); assert.match(await text(p), /Accusation rejetée/); await clean(p, 'accusation rejetée');
   await go(p, '#/truth'); assert.match(await text(p), /abandonnez l’enquête/); assert.doesNotMatch(await text(p), /livret|imprim/);
   await accuse(p); await wait(p, () => /Affaire résolue/.test(document.querySelector('#main').textContent)); assert.match(await text(p), /100 pts d’accusation/); const score = await G(p, () => parseInt(document.querySelector('.score').textContent, 10)); assert.ok(score >= 85, 'score ' + score); await clean(p, 'résultat');
   await go(p, '#/trial'); const T = X.trial; for (const r of T.rounds) { await tapEl(p, `[data-pl="${r.opts.findIndex((o) => o.ok)}"]`); await p.waitForTimeout(80); } await wait(p, () => /réfutées du premier coup/.test(document.querySelector('#main').textContent)); await clean(p, 'procès');

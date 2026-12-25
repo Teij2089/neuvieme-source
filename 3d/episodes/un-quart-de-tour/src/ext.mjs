@@ -159,14 +159,14 @@ export const map = {
           lines: [L('prigent', 'Il y a tous les noms, toutes les relèves, jusqu’à l’été prochain. C’est écrit au stylo bleu.'), L('narr', 'Jusqu’en mars, c’est au stylo bleu. Après, c’est au crayon à papier, très léger. **Celle qui a rempli ce tableau savait que l’on aurait à l’effacer.**')] }
       ] },
     { id: 'grue', name: 'La cabine de la grue', short: 'La grue', icon: '⚓', act: 2, sub: 'Interdite au-dessus de 45 nœuds', pieces: ['B06', 'B12'],
-      lock: { flag: 'z:photo', text: 'Vingt et un mètres d’échelle, par cinquante et un nœuds de vent. Pour y envoyer le gendarme Prigent, il faut une très bonne raison : commencez par « La grive et la nuit » (énigme de l’acte II).' },
+      lock: { flag: 'z:photo', text: 'Vingt et un mètres d’échelle, par cinquante et un nœuds de vent. Pour y envoyer le gendarme Prigent, il faut une très bonne raison : commencez par demander à une photo d’où elle a été prise (énigme de l’acte II).' },
       desc: 'Une échelle de soixante-dix barreaux, une boîte de verre, un siège chauffé. D’ici, l’Alcyon tient dans la main. Sur le tableau de bord, il y a un bonnet vert, et quelqu’un dedans.',
       actions: [
         { id: 'miette', label: 'Donner une miette', name: 'Sans respirer', kind: 'meet', when: { act: 2, flag: 'mirko_grive' }, sets: ['grive_miette'], feed: 'a donné une miette à quelqu’un, tout en haut de la grue',
           lines: [L('mirko', 'Doucement. À plat sur la main. Ne respirez pas. … Voilà.'), L('prigent', '[Tout bas.] Elle a les pattes froides.'), L('narr', 'Le gendarme Prigent est à cinquante-deux mètres au-dessus de la mer. **Il ne s’en est pas encore aperçu.**')] }
       ] },
     { id: 'helisurface', name: 'L’hélisurface', short: 'Hélisurface', icon: 'Ⓗ', act: 2, sub: 'Fermée jusqu’à 8 h', pieces: [],
-      lock: { flag: 'z:service', text: 'Fermée depuis 2 h, à cause du vent. Personne n’y monte avant l’acte III, et il faut d’abord savoir ce que l’on dira au pilote : résolvez « Mort trop tôt ».' },
+      lock: { flag: 'z:service', text: 'Fermée depuis 2 h, à cause du vent. Personne n’y monte avant l’acte III, et il faut d’abord savoir ce que l’on dira au pilote : comptez les minutes de trop (énigme de l’acte III).' },
       desc: 'Un grand H blanc, un filet, une manche à air. À côté de l’échelle, une plaque : « Météo marine, répondeur : 03 53 01 72 72. »',
       actions: [
         { id: 'valise', label: 'Regarder la manche à air', name: 'Une valise', kind: 'meet', when: { act: 3 }, sets: ['helisurface_valise'], feed: 'a regardé la manche à air de l’hélisurface',

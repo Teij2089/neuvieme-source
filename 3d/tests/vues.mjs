@@ -1,18 +1,19 @@
-// Les vues 3D de l'épisode pilote et ce qu'on attend d'elles : une image nette, des étiquettes lisibles, une charge raisonnable.
+// Les vues 3D d'un épisode et ce qu'on attend d'elles : une image nette, des étiquettes lisibles, une charge raisonnable.
 import { C, assert, create, signal, solved, emit, go, settle, flag, path, fs } from './helpers.mjs';
 
 const X = C.ext;
 // dark : fouille à la torche, noire par principe ; call : l'écran d'appel, une petite fenêtre au-dessus du texte ; split : deux décors dessinés côte à côte.
 export const VUES = [
   { h: '#/hub', nom: 'bureau' }, { h: '#/pieces', nom: 'dossier' }, { h: '#/suspects', nom: 'suspects' }, { h: '#/board', nom: 'tableau' }, { h: '#/map', nom: 'carte' },
-  { h: '#/scene/atelier', nom: 'atelier' }, { h: '#/scene/dessous', nom: 'sous-la-table', dark: true }, { h: '#/scene/angle', nom: 'photo' }, { h: '#/scene/mairie', nom: 'mairie' }, { h: '#/ar/nuit', nom: 'nuit-du-crime', split: true },
+  ...X.scenes.map((s) => ({ h: '#/scene/' + s.id, nom: s.id, dark: !!s.dark })), ...X.ar.map((a) => ({ h: '#/ar/' + a.id, nom: 'retour-' + a.id, split: true })),
   { h: '#/plan3d', nom: 'plan' }, { h: '#/walk', nom: 'marche' }, { h: '#/reco', nom: 'reconstitution' }, { h: '#/autopsy/au1', nom: 'mannequin' }, ...X.objects3d.map((o) => ({ h: '#/obj3d/' + o.id, nom: 'objet-' + o.id })),
-  { h: '#/i/aime', nom: 'interrogatoire', call: true }, { h: '#/tap/ecoute1', nom: 'ecoute', call: true }, { h: '#/crack/aime', nom: 'aveu', call: true }, { h: '#/news/2', nom: 'journal', call: true }, { h: '#/chief/rapport', nom: 'commandante', call: true }, { h: '#/confront/escabeau', nom: 'confrontation', call: true }
+  { h: '#/i/' + C.culprit, nom: 'interrogatoire', call: true }, { h: '#/tap/' + X.taps[0].id, nom: 'ecoute', call: true }, { h: '#/crack/' + X.crack[0].id, nom: 'aveu', call: true }, { h: '#/news/2', nom: 'journal', call: true }, { h: '#/chief/' + X.chief[0].id, nom: 'commandante', call: true }, { h: '#/confront/' + X.confront[0].id, nom: 'confrontation', call: true }
 ];
-// Va droit à l'acte III, avec tous les scellés : de quoi ouvrir chaque écran sans rejouer l'épisode.
+// Va droit à l'acte III, avec tous les scellés : de quoi ouvrir chaque écran sans rejouer l'épisode. Les énigmes qui ouvrent un lieu sont résolues au passage.
+const portes = (act) => C.puzzles.filter((z) => z.act === act && !z.gate && X.map.places.some((q) => q.lock && q.lock.flag === 'z:' + z.id));
 export async function ouvrir(p) {
-  await create(p, 1, 'Camille'); await signal([p]); await solved(p, 'acte2'); await signal([p]); await solved(p, 'photo'); await solved(p, 'acte3'); await signal([p]);
-  await emit(p, 'search', { sc: 'mairie' }); for (const s of X.scenes) for (const h of s.hot) if (h.item) await emit(p, 'find', { sc: s.id, h: h.id }); for (const x of X.reco[0].cast) for (const sl of X.reco[0].slots) await emit(p, 'rset', { c: x.id, s: sl, p: X.reco[0].cells[x.id][sl].truth }); assert.equal(await flag(p, 'z:photo'), true); await go(p, '#/hub');
+  await create(p, 1, 'Camille'); await signal([p]); await solved(p, 'acte2'); await signal([p]); for (const z of portes(2)) await solved(p, z.id); await solved(p, 'acte3'); await signal([p]); for (const z of portes(3)) await solved(p, z.id);
+  for (const s of X.scenes.filter((q) => q.timed)) await emit(p, 'search', { sc: s.id }); for (const s of X.scenes) for (const h of s.hot) if (h.item) await emit(p, 'find', { sc: s.id, h: h.id }); for (const x of X.reco[0].cast) for (const sl of X.reco[0].slots) await emit(p, 'rset', { c: x.id, s: sl, p: X.reco[0].cells[x.id][sl].truth }); assert.equal(await flag(p, 'z:photo'), true); await go(p, '#/hub');
 }
 // Mesure ce que montre l'écran : image (clarté, contraste), étiquettes (taille, chevauchements, débordements), charge de dessin.
 export const mesure = (p) => p.evaluate(() => {

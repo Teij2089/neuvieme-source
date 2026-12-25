@@ -11,7 +11,9 @@ import { DIR3, ROOT, OUT3, EPISODES3, loadCase3, hashCode } from '../src/build/l
 export { assert, DIR3, ROOT, OUT3, EPISODES3, loadCase3, hashCode, path, fs };
 export const DOCS = path.join(ROOT, 'docs');
 export const PILOT = EPISODES3.find((e) => e.slug === 'grandeur-nature');
-export const C = loadCase3(PILOT);
+// L'épisode joué : le pilote, sauf si le fichier de test en choisit un autre (NS3D_EP) avant de charger ces outils.
+export const EP = EPISODES3.find((e) => e.slug === (process.env.NS3D_EP || PILOT.slug));
+export const C = loadCase3(EP);
 export const ans = (id) => String(C.puzzles.find((z) => z.id === id).answer);
 export const RIGHT = Object.fromEntries(C.accusation.questions.map((q) => [q.id, q.answer]));
 export const MIN = 60000;
@@ -35,7 +37,7 @@ export async function serve3(o = {}) {
     if ((swap || o.tweak) && /^(html|js|json)$/.test(ext)) { let t = b.toString('utf8'); if (swap) for (const [a, z] of Object.entries(swap)) t = t.replaceAll(a, z); if (o.tweak) t = o.tweak(p, t); b = Buffer.from(t); }
     res.writeHead(200, { 'content-type': TYPES[ext] || 'application/octet-stream', 'cache-control': 'no-cache' }); res.end(b);
   });
-  await new Promise((r) => srv.listen(0, '127.0.0.1', r)); S.root = `http://127.0.0.1:${srv.address().port}${PREFIX}`; S.app = S.root + '3d/'; S.ep = S.app + PILOT.slug + '/';
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r)); S.root = `http://127.0.0.1:${srv.address().port}${PREFIX}`; S.app = S.root + '3d/'; S.ep = S.app + EP.slug + '/';
   S.close = () => new Promise((r) => { srv.closeAllConnections(); srv.close(r); }); return S;
 }
 

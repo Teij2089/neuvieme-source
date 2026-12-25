@@ -8336,7 +8336,7 @@
      ],
      "lock": {
       "flag": "z:photo",
-      "text": "Vingt et un mètres d’échelle, par cinquante et un nœuds de vent. Pour y envoyer le gendarme Prigent, il faut une très bonne raison : commencez par « La grive et la nuit » (énigme de l’acte II)."
+      "text": "Vingt et un mètres d’échelle, par cinquante et un nœuds de vent. Pour y envoyer le gendarme Prigent, il faut une très bonne raison : commencez par demander à une photo d’où elle a été prise (énigme de l’acte II)."
      },
      "desc": "Une échelle de soixante-dix barreaux, une boîte de verre, un siège chauffé. D’ici, l’Alcyon tient dans la main. Sur le tableau de bord, il y a un bonnet vert, et quelqu’un dedans.",
      "actions": [
@@ -8380,7 +8380,7 @@
      "pieces": [],
      "lock": {
       "flag": "z:service",
-      "text": "Fermée depuis 2 h, à cause du vent. Personne n’y monte avant l’acte III, et il faut d’abord savoir ce que l’on dira au pilote : résolvez « Mort trop tôt »."
+      "text": "Fermée depuis 2 h, à cause du vent. Personne n’y monte avant l’acte III, et il faut d’abord savoir ce que l’on dira au pilote : comptez les minutes de trop (énigme de l’acte III)."
      },
      "desc": "Un grand H blanc, un filet, une manche à air. À côté de l’échelle, une plaque : « Météo marine, répondeur : 03 53 01 72 72. »",
      "actions": [
