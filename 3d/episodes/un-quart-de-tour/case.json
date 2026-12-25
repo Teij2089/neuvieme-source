@@ -6732,48 +6732,50 @@
      20,
      16
     ],
-    "decals": [
-     {
-      "p": [
-       -0.078,
-       0.047,
-       0.0935
-      ],
-      "n": [
-       -0.1,
-       0.06,
-       1
-      ],
-      "size": [
-       0.046,
-       0.024
-      ],
-      "text": "Abel",
-      "color": "#b3262e",
-      "font": "Caveat, cursive",
-      "weight": 700
-     },
-     {
-      "p": [
-       0.082,
-       0.047,
-       0.0855
-      ],
-      "n": [
-       0.12,
-       0.06,
-       1
-      ],
-      "size": [
-       0.046,
-       0.024
-      ],
-      "text": "Petit",
-      "color": "#b3262e",
-      "font": "Caveat, cursive",
-      "weight": 700
-     }
-    ]
+    "props": {
+     "ecrits": [
+      {
+       "p": [
+        -0.078,
+        0.045,
+        0.0935
+       ],
+       "n": [
+        -0.1,
+        0.06,
+        1
+       ],
+       "size": [
+        0.05,
+        0.026
+       ],
+       "text": "Abel",
+       "color": "#b3262e",
+       "font": "Caveat, cursive",
+       "weight": 700
+      },
+      {
+       "p": [
+        0.082,
+        0.045,
+        0.0855
+       ],
+       "n": [
+        0.12,
+        0.06,
+        1
+       ],
+       "size": [
+        0.05,
+        0.026
+       ],
+       "text": "Petit",
+       "color": "#b3262e",
+       "font": "Caveat, cursive",
+       "weight": 700
+      }
+     ]
+    }
    },
    {
     "id": "peinture",
@@ -7489,8 +7491,8 @@
     "desc": "Elle sert à toucher les fils électriques sans se faire mal. Une fois dépliée, elle mesure deux mètres quarante. Prenez-la en main, et regardez ses deux bouts.",
     "model": "objet-perche",
     "view": [
-     38,
-     26
+     28,
+     34
     ]
    }
   ],
@@ -9013,89 +9015,93 @@
       -58
      ]
     },
-    "decals": [
-     {
-      "p": [
-       0.1085,
-       0.066,
-       -0.028
-      ],
-      "n": [
-       0.97,
-       0.22,
-       -0.1
-      ],
-      "size": [
-       0.07,
-       0.042
-      ],
-      "text": [
-       "CASINO DE MALO",
-       "Abel K., claquettes",
-       "printemps 1996"
-      ],
-      "bg": "#c9372c",
-      "color": "#fff3d6"
-     },
-     {
-      "p": [
-       0,
-       0.1115,
-       -0.024
-      ],
-      "n": [
-       0,
-       -1,
-       0.06
-      ],
-      "u": [
-       0,
-       0,
-       1
-      ],
-      "size": [
-       0.092,
-       0.036
-      ],
-      "text": [
-       "A. KERMAREC",
-       "06 39 98 70 88"
-      ],
-      "color": "#1c2226",
-      "font": "Caveat, cursive",
-      "weight": 700
-     },
-     {
-      "p": [
-       0,
-       0.062,
-       0.1085
-      ],
-      "n": [
-       0,
-       -0.32,
-       -0.95
-      ],
-      "size": [
-       0.088,
-       0.026
-      ],
-      "text": [
-       "1 = A, 2 = B, 3 = C…",
-       "au cas où j’oublierais"
-      ],
-      "bg": "#ece6d4",
-      "color": "#27406b",
-      "font": "Caveat, cursive",
-      "weight": 700
-     }
-    ],
+    "props": {
+     "ecrits": [
+      {
+       "p": [
+        0.0935,
+        0.0925,
+        -0.03
+       ],
+       "n": [
+        0.8,
+        0.58,
+        -0.14
+       ],
+       "size": [
+        0.07,
+        0.042
+       ],
+       "text": [
+        "CASINO DE MALO",
+        "Abel K., claquettes",
+        "printemps 1996"
+       ],
+       "bg": "#c9372c",
+       "color": "#fff3d6",
+       "e": 0.0018,
+       "ordre": 4
+      },
+      {
+       "p": [
+        0,
+        0.137,
+        -0.03
+       ],
+       "n": [
+        0,
+        -1,
+        -0.12
+       ],
+       "u": [
+        0,
+        0,
+        -1
+       ],
+       "size": [
+        0.112,
+        0.046
+       ],
+       "text": [
+        "A. KERMAREC",
+        "06 39 98 70 88"
+       ],
+       "color": "#1c2226",
+       "font": "Caveat, cursive",
+       "weight": 700
+      },
+      {
+       "p": [
+        0,
+        0.062,
+        0.118
+       ],
+       "n": [
+        0,
+        -0.3,
+        -0.95
+       ],
+       "size": [
+        0.098,
+        0.03
+       ],
+       "text": [
+        "1 = A, 2 = B, 3 = C…",
+        "au cas où j’oublierais"
+       ],
+       "bg": "#ece6d4",
+       "color": "#27406b",
+       "font": "Caveat, cursive",
+       "weight": 700
+      }
+     ]
+    },
     "marks": [
      {
       "id": "sangle",
       "p": [
        0,
-       0.0095,
+       0.0115,
        0.2325
       ],
       "n": [
@@ -9103,7 +9109,7 @@
        1,
        0.5
       ],
-      "zoom": 1.4,
+      "zoom": 2.4,
       "key": true,
       "label": "Le pli de la sangle",
       "text": "Un seul pli, très usé : tous les soirs, on accrochait ce casque au même crochet. Dans le pli, il y a de la peinture **verte**. Sur le pont principal, où on l’a trouvé, tout est jaune.",
@@ -9115,15 +9121,15 @@
       "id": "lampe",
       "p": [
        0,
-       0.0985,
-       0.151
+       0.0995,
+       0.1515
       ],
       "n": [
        0,
        1,
        0.55
       ],
-      "zoom": 1.6,
+      "zoom": 2,
       "key": true,
       "label": "Le bouton de la lampe",
       "text": "Vous appuyez : elle éclaire très bien. Vous appuyez encore : elle s’éteint. Sur le bouton, une trace de pouce, verte et toute fraîche. **Elle ne s’est pas éteinte dans la chute. Quelqu’un l’a éteinte.**",
@@ -9134,16 +9140,16 @@
      {
       "id": "casino",
       "p": [
-       0.1085,
-       0.066,
-       -0.028
+       0.0945,
+       0.0935,
+       -0.03
       ],
       "n": [
-       0.97,
-       0.22,
-       -0.1
+       0.86,
+       0.5,
+       -0.12
       ],
-      "zoom": 1.3,
+      "zoom": 1.5,
       "label": "L’autocollant",
       "text": "« Casino de Malo, Abel K., claquettes, printemps 1996. » Le casque a cinq ans, l’autocollant en a trente-sept. **Chaque fois qu’on lui donnait un casque neuf, il découpait l’ancien autour.**",
       "sets": [
@@ -9154,16 +9160,16 @@
       "id": "nom",
       "p": [
        0,
-       0.1115,
-       -0.024
+       0.139,
+       -0.03
       ],
       "n": [
        0,
        -1,
-       0.06
+       -0.12
       ],
       "needs": "open",
-      "zoom": 1.3,
+      "zoom": 1.4,
       "zone": "Dans la coque",
       "label": "Un nom, au feutre",
       "text": "« A. Kermarec, 06 39 98 70 88. » En dessous, plus petit : « Si vous trouvez ce casque, cherchez encore un peu : **je ne dois pas être loin.** »",
@@ -9176,15 +9182,15 @@
       "p": [
        0,
        0.062,
-       0.1085
+       0.1255
       ],
       "n": [
        0,
-       -0.32,
+       -0.36,
        -0.95
       ],
       "needs": "open",
-      "zoom": 1.5,
+      "zoom": 1.6,
       "key": true,
       "zone": "Dans la coque, devant",
       "label": "Un bout de ruban adhésif",
@@ -9206,45 +9212,47 @@
     ],
     "model": "objet-chaussure",
     "intro": "Pointure 42, coque en acier, lacets doublés. De dessus, c’est une chaussure de travail comme les trente autres du bord. C’est dessous que cela change.",
-    "decals": [
-     {
-      "p": [
-       0,
-       0.1235,
-       0.0235
-      ],
-      "n": [
-       0,
-       0.62,
-       0.78
-      ],
-      "size": [
-       0.05,
-       0.026
-      ],
-      "text": [
-       "Cordonnerie Delattre",
-       "Malo-les-Bains",
-       "03 53 01 66 71"
-      ],
-      "bg": "#efe5cb",
-      "color": "#3a2a1c"
-     }
-    ],
+    "props": {
+     "ecrits": [
+      {
+       "p": [
+        0.0015,
+        0.1205,
+        0.0355
+       ],
+       "n": [
+        0,
+        0.66,
+        0.75
+       ],
+       "size": [
+        0.044,
+        0.025
+       ],
+       "text": [
+        "Cordonnerie Delattre",
+        "Malo-les-Bains",
+        "03 53 01 66 71"
+       ],
+       "bg": "#efe5cb",
+       "color": "#3a2a1c"
+      }
+     ]
+    },
     "marks": [
      {
       "id": "fer",
       "p": [
-       0,
-       -0.0032,
-       0.086
+       0.014,
+       -0.0026,
+       0.104
       ],
       "n": [
        0,
        -1,
        0
       ],
-      "zoom": 1.2,
+      "zoom": 1.4,
       "key": true,
       "zone": "Sous la semelle",
       "label": "Un fer",
@@ -9256,16 +9264,16 @@
      {
       "id": "bord",
       "p": [
-       0,
-       0.0025,
-       0.1615
+       0.0098,
+       0.0004,
+       0.1612
       ],
       "n": [
        0,
        -0.35,
        0.94
       ],
-      "zoom": 1.6,
+      "zoom": 2.4,
       "key": true,
       "zone": "Au bout du pied",
       "label": "Le bord du fer",
@@ -9278,7 +9286,7 @@
       "id": "semelle",
       "p": [
        0,
-       0.052,
+       0.0535,
        -0.078
       ],
       "n": [
@@ -9286,7 +9294,7 @@
        1,
        0.12
       ],
-      "zoom": 1.4,
+      "zoom": 1.8,
       "zone": "Dedans",
       "label": "Une semelle de laine",
       "text": "Tricotée à la main, grise, avec trois petits poissons. Personne ne vend cela, à Dunkerque. **Quelqu’un a mesuré son pied, un jour, sans le lui dire.**",
@@ -9297,16 +9305,16 @@
      {
       "id": "etiquette",
       "p": [
-       0,
-       0.1235,
-       0.0235
+       0.0015,
+       0.1225,
+       0.0365
       ],
       "n": [
        0,
-       0.62,
-       0.78
+       0.66,
+       0.75
       ],
-      "zoom": 1.4,
+      "zoom": 2,
       "zone": "Sur la languette",
       "label": "Une étiquette",
       "text": "« Cordonnerie Delattre, Malo-les-Bains, 03 53 01 66 71. » Et dessous, au stylo : « Un seul fer, à droite. **Il sait pourquoi.** »",
@@ -9327,33 +9335,36 @@
     ],
     "model": "objet-plaque17",
     "intro": "Un mètre sur un mètre, vingt-six kilos de rouille et de sel. Elle est tombée avec lui, et elle a passé la nuit au fond. Tournez-la, puis passez dessous : tout ce qu’elle sait est écrit sur ses bords.",
-    "decals": [
-     {
-      "p": [
-       -0.18,
-       -0.0262,
-       0.2
-      ],
-      "n": [
-       0,
-       -1,
-       0
-      ],
-      "u": [
-       0,
-       0,
-       1
-      ],
-      "size": [
-       0.17,
-       0.11
-      ],
-      "text": "17",
-      "color": "#e9e4d6",
-      "font": "Oswald, sans-serif",
-      "weight": 700
-     }
-    ],
+    "props": {
+     "ecrits": [
+      {
+       "p": [
+        -0.18,
+        -0.026,
+        0.2
+       ],
+       "n": [
+        0,
+        -1,
+        0
+       ],
+       "u": [
+        0,
+        0,
+        1
+       ],
+       "size": [
+        0.17,
+        0.11
+       ],
+       "text": "17",
+       "fs": 0.86,
+       "color": "#e9e4d6",
+       "font": "Oswald, sans-serif",
+       "weight": 700
+      }
+     ]
+    },
     "marks": [
      {
       "id": "rond",
@@ -9399,7 +9410,7 @@
       "id": "numero",
       "p": [
        -0.18,
-       -0.0262,
+       -0.0272,
        0.2
       ],
       "n": [
@@ -9407,7 +9418,7 @@
        -1,
        0
       ],
-      "zoom": 1.2,
+      "zoom": 1.4,
       "zone": "Dessous",
       "label": "Un numéro",
       "text": "« 17 », peint au pochoir, à moitié mangé par le sel. **Quand on marche dessus, on ne le voit pas.** C’est bien commode, pour quelqu’un qui voudrait en mettre une autre.",
@@ -9469,48 +9480,53 @@
     ],
     "model": "objet-attache",
     "intro": "Huit centimètres d’acier neuf. Il y en a quatre par plaque, et cent quarante-quatre plaques. Celle-ci était la troisième, côté mer.",
-    "decals": [
-     {
-      "p": [
-       0.0205,
-       0.0132,
-       0.0002
-      ],
-      "n": [
-       0,
-       1,
-       0
-      ],
-      "u": [
-       0,
-       0,
-       -1
-      ],
-      "size": [
-       0.013,
-       0.011
-      ],
-      "text": [
-       "▲",
-       "HAUT"
-      ],
-      "color": "#39444b"
-     }
-    ],
+    "props": {
+     "ecrits": [
+      {
+       "p": [
+        0.0225,
+        0.0132,
+        0.0002
+       ],
+       "n": [
+        0,
+        1,
+        0
+       ],
+       "u": [
+        0,
+        0,
+        -1
+       ],
+       "size": [
+        0.0118,
+        0.0108
+       ],
+       "text": [
+        "▲",
+        "HAUT"
+       ],
+       "color": "#232c31",
+       "haut": 0.004,
+       "e": 0.0002,
+       "ordre": 5
+      }
+     ]
+    },
     "marks": [
      {
       "id": "etoile",
       "p": [
        0,
-       0.0245,
-       0.0092
+       0.0228,
+       0.0088
       ],
       "n": [
        0,
        1,
-       0.5
+       0.42
       ],
-      "zoom": 1.4,
+      "zoom": 1.6,
       "key": true,
       "label": "Des rayures en étoile",
       "text": "Autour de l’écrou, l’acier est griffé dans tous les sens. **La clé a cherché, longtemps, avant de trouver.** Quand on voit ce que l’on fait, on n’a pas besoin de chercher.",
@@ -9521,8 +9537,8 @@
      {
       "id": "sens",
       "p": [
-       0.0205,
-       0.0132,
+       0.0225,
+       0.0134,
        0.0002
       ],
       "n": [
@@ -9530,7 +9546,7 @@
        1,
        0
       ],
-      "zoom": 1.7,
+      "zoom": 2.2,
       "key": true,
       "label": "Une petite flèche",
       "text": "Gravée dans l’acier : « ▲ HAUT ». Sous la coursive, elle montrait la mer. **Un enfant de six ans l’aurait vue. À condition d’avoir de la lumière.**",
@@ -9584,51 +9600,53 @@
       52
      ]
     },
-    "decals": [
-     {
-      "p": [
-       0,
-       0.0506,
-       -0.142
-      ],
-      "n": [
-       0,
-       1,
-       0.05
-      ],
-      "size": [
-       0.13,
-       0.036
-      ],
-      "text": [
-       "VISITEUR",
-       "n° 3"
-      ],
-      "bg": "#f4efe2",
-      "color": "#c2491a"
-     },
-     {
-      "p": [
-       0.1255,
-       0.0432,
-       0.1565
-      ],
-      "n": [
-       0,
-       1,
-       0.1
-      ],
-      "size": [
-       0.03,
-       0.017
-      ],
-      "text": [
-       "SCELLÉ",
-       "3 NOV."
-      ],
-      "color": "#33393d"
-     }
-    ],
+    "props": {
+     "ecrits": [
+      {
+       "p": [
+        0,
+        0.05,
+        -0.146
+       ],
+       "n": [
+        0,
+        1,
+        0.02
+       ],
+       "size": [
+        0.17,
+        0.046
+       ],
+       "text": "VISITEUR N° 3",
+       "fs": 0.6,
+       "bg": "#f4efe2",
+       "color": "#7d2408"
+      },
+      {
+       "p": [
+        0.1255,
+        0.043,
+        0.1565
+       ],
+       "n": [
+        0,
+        1,
+        0.02
+       ],
+       "size": [
+        0.0255,
+        0.0165
+       ],
+       "text": [
+        "SCELLÉ",
+        "3 NOV."
+       ],
+       "fs": 0.46,
+       "color": "#1d2326",
+       "haut": 0.004
+      }
+     ]
+    },
     "marks": [
      {
       "id": "plomb",
@@ -9642,7 +9660,7 @@
        1,
        0.1
       ],
-      "zoom": 1.7,
+      "zoom": 3,
       "key": true,
       "label": "Un petit plomb",
       "text": "« Scellé, 3 nov. » Le fil d’acier est cassé, et **quelqu’un a essayé de le rentortiller**. Tout le reste est impeccable. On a remis de l’ordre partout, sauf là où ce n’est pas possible.",
@@ -9654,7 +9672,7 @@
       "id": "reglage",
       "p": [
        -0.2015,
-       0.0322,
+       0.0352,
        0.112
       ],
       "n": [
@@ -9662,7 +9680,7 @@
        1,
        0.2
       ],
-      "zoom": 1.4,
+      "zoom": 2.4,
       "key": true,
       "label": "Le réglage",
       "text": "Les sangles sont tirées jusqu’au dernier trou. Le gendarme Prigent l’a essayé : il a fait un tour sur lui-même, à l’intérieur. **C’est réglé pour quelqu’un de large.**",
@@ -9682,7 +9700,7 @@
        1,
        0.3
       ],
-      "zoom": 1.5,
+      "zoom": 2.4,
       "key": true,
       "label": "Le mousqueton",
       "text": "De la peinture verte, tout autour, lissée par le frottement. Il a glissé le long de la rambarde, d’un bout à l’autre du travail, **sans jamais s’ouvrir**. Pas même une seconde, pour être plus à l’aise.",
@@ -9720,50 +9738,54 @@
     "item": "perche",
     "name": "La perche isolante",
     "view": [
-     38,
-     26
+     28,
+     34
     ],
     "model": "objet-perche",
     "intro": "Pliée, elle tient sous le bras. Dépliée, elle va toucher ce que l’on ne veut pas toucher soi-même. Regardez le crochet, puis l’autre bout.",
-    "decals": [
-     {
-      "p": [
-       -0.06,
-       0.0168,
-       0
-      ],
-      "n": [
-       0,
-       1,
-       0
-      ],
-      "u": [
-       0,
-       0,
-       -1
-      ],
-      "size": [
-       0.15,
-       0.018
-      ],
-      "text": "DÉPLIÉE : 2,40 m",
-      "color": "#f6f1e2"
-     }
-    ],
+    "props": {
+     "ecrits": [
+      {
+       "p": [
+        0,
+        0.0195,
+        0.066
+       ],
+       "n": [
+        0,
+        1,
+        0.35
+       ],
+       "u": [
+        0,
+        0.35,
+        -1
+       ],
+       "size": [
+        0.21,
+        0.024
+       ],
+       "text": "DÉPLIÉE : 2,40 m",
+       "fs": 0.86,
+       "color": "#fffaf0",
+       "haut": 0.012
+      }
+     ]
+    },
     "marks": [
      {
       "id": "crochet",
       "p": [
-       0.4715,
-       0.0335,
-       0
+       0.3605,
+       0.041,
+       0.066
       ],
       "n": [
-       0.4,
-       1,
-       0.3
+       0.3,
+       0.8,
+       0.55
       ],
-      "zoom": 1.8,
+      "zoom": 2.4,
       "key": true,
       "zone": "Un bout",
       "label": "Le crochet",
@@ -9775,16 +9797,16 @@
      {
       "id": "fil",
       "p": [
-       0.3925,
-       0.0215,
-       0.004
+       -0.272,
+       0.0268,
+       0.055
       ],
       "n": [
-       0,
+       -0.1,
        1,
-       0.4
+       0.45
       ],
-      "zoom": 1.8,
+      "zoom": 2.4,
       "label": "La charnière",
       "text": "Un fil gris, pincé dans la charnière. **Il vient de la sangle du casque.** Il a fallu s’y reprendre à plusieurs fois.",
       "sets": [
@@ -9794,16 +9816,16 @@
      {
       "id": "longueur",
       "p": [
-       -0.06,
-       0.0168,
-       0
+       0,
+       0.0197,
+       0.072
       ],
       "n": [
        0,
        1,
-       0
+       0.45
       ],
-      "zoom": 1.4,
+      "zoom": 1.6,
       "label": "Une inscription",
       "text": "« Dépliée : 2,40 m. » De la porte à la lisse, il y a six mètres (C10). **Il en a fait trois et demi, et il a laissé la perche faire le reste.**",
       "sets": [
@@ -9813,16 +9835,16 @@
      {
       "id": "bout",
       "p": [
-       -0.4655,
-       0.0205,
-       0.002
+       0.278,
+       0.0242,
+       -0.066
       ],
       "n": [
-       -0.3,
+       0.35,
        1,
-       0.2
+       -0.2
       ],
-      "zoom": 1.6,
+      "zoom": 2.4,
       "key": true,
       "zone": "L’autre bout",
       "label": "Le bout du manche",
@@ -9849,69 +9871,304 @@
      "label": "Ouvrir le dos",
      "back": "Refermer le dos",
      "rot": [
+      -93,
       0,
-      118,
       0
      ],
      "look": [
-      162,
-      8
+      188,
+      38
      ]
     },
-    "decals": [
-     {
-      "p": [
-       0,
-       0.052,
-       0.0565
-      ],
-      "n": [
-       0,
-       0,
-       1
-      ],
-      "size": [
-       0.52,
-       0.042
-      ],
-      "text": "JOURS SANS ACCIDENT",
-      "color": "#f3ead2"
-     },
-     {
-      "p": [
-       -0.09,
-       0.2,
-       -0.0325
-      ],
-      "n": [
-       0,
-       0,
-       -1
-      ],
-      "size": [
-       0.4,
-       0.23
-      ],
-      "text": [
-       "14 oct. : 0",
-       "15 oct. : 1",
-       "16 oct. : 2",
-       "…",
-       "7 déc. : 54",
-       "8 déc. : 55"
-      ],
-      "color": "#eef1ee",
-      "font": "Caveat, cursive",
-      "weight": 700
-     }
-    ],
+    "props": {
+     "nombre": "2000",
+     "ecrits": [
+      {
+       "p": [
+        0,
+        0.066,
+        0.049
+       ],
+       "n": [
+        0,
+        0,
+        1
+       ],
+       "size": [
+        0.54,
+        0.05
+       ],
+       "text": "JOURS SANS ACCIDENT",
+       "color": "#f3ead2"
+      },
+      {
+       "g": "dos",
+       "plat": true,
+       "p": [
+        0.312,
+        0.163,
+        0.004
+       ],
+       "n": [
+        0,
+        0,
+        1
+       ],
+       "u": [
+        0,
+        -1,
+        0
+       ],
+       "size": [
+        0.071,
+        0.258
+       ],
+       "fs": 0.072,
+       "color": "#eef1ee",
+       "font": "Caveat, cursive",
+       "weight": 700,
+       "text": [
+        "14 oct. : 0",
+        "15 oct. : 1",
+        "16 oct. : 2",
+        "17 oct. : 3",
+        "18 oct. : 4",
+        "19 oct. : 5",
+        "20 oct. : 6",
+        "21 oct. : 7"
+       ]
+      },
+      {
+       "g": "dos",
+       "plat": true,
+       "p": [
+        0.22920000000000001,
+        0.163,
+        0.004
+       ],
+       "n": [
+        0,
+        0,
+        1
+       ],
+       "u": [
+        0,
+        -1,
+        0
+       ],
+       "size": [
+        0.071,
+        0.258
+       ],
+       "fs": 0.072,
+       "color": "#eef1ee",
+       "font": "Caveat, cursive",
+       "weight": 700,
+       "text": [
+        "22 oct. : 8",
+        "23 oct. : 9",
+        "24 oct. : 10",
+        "25 oct. : 11",
+        "26 oct. : 12",
+        "27 oct. : 13",
+        "28 oct. : 14",
+        "29 oct. : 15"
+       ]
+      },
+      {
+       "g": "dos",
+       "plat": true,
+       "p": [
+        0.1464,
+        0.163,
+        0.004
+       ],
+       "n": [
+        0,
+        0,
+        1
+       ],
+       "u": [
+        0,
+        -1,
+        0
+       ],
+       "size": [
+        0.071,
+        0.258
+       ],
+       "fs": 0.072,
+       "color": "#eef1ee",
+       "font": "Caveat, cursive",
+       "weight": 700,
+       "text": [
+        "30 oct. : 16",
+        "31 oct. : 17",
+        "1 nov. : 18",
+        "2 nov. : 19",
+        "3 nov. : 20",
+        "4 nov. : 21",
+        "5 nov. : 22",
+        "6 nov. : 23"
+       ]
+      },
+      {
+       "g": "dos",
+       "plat": true,
+       "p": [
+        0.06359999999999999,
+        0.163,
+        0.004
+       ],
+       "n": [
+        0,
+        0,
+        1
+       ],
+       "u": [
+        0,
+        -1,
+        0
+       ],
+       "size": [
+        0.071,
+        0.258
+       ],
+       "fs": 0.072,
+       "color": "#eef1ee",
+       "font": "Caveat, cursive",
+       "weight": 700,
+       "text": [
+        "7 nov. : 24",
+        "8 nov. : 25",
+        "9 nov. : 26",
+        "10 nov. : 27",
+        "11 nov. : 28",
+        "12 nov. : 29",
+        "13 nov. : 30",
+        "14 nov. : 31"
+       ]
+      },
+      {
+       "g": "dos",
+       "plat": true,
+       "p": [
+        -0.019199999999999995,
+        0.163,
+        0.004
+       ],
+       "n": [
+        0,
+        0,
+        1
+       ],
+       "u": [
+        0,
+        -1,
+        0
+       ],
+       "size": [
+        0.071,
+        0.258
+       ],
+       "fs": 0.072,
+       "color": "#eef1ee",
+       "font": "Caveat, cursive",
+       "weight": 700,
+       "text": [
+        "15 nov. : 32",
+        "16 nov. : 33",
+        "17 nov. : 34",
+        "18 nov. : 35",
+        "19 nov. : 36",
+        "20 nov. : 37",
+        "21 nov. : 38",
+        "22 nov. : 39"
+       ]
+      },
+      {
+       "g": "dos",
+       "plat": true,
+       "p": [
+        -0.10199999999999998,
+        0.163,
+        0.004
+       ],
+       "n": [
+        0,
+        0,
+        1
+       ],
+       "u": [
+        0,
+        -1,
+        0
+       ],
+       "size": [
+        0.071,
+        0.258
+       ],
+       "fs": 0.072,
+       "color": "#eef1ee",
+       "font": "Caveat, cursive",
+       "weight": 700,
+       "text": [
+        "23 nov. : 40",
+        "24 nov. : 41",
+        "25 nov. : 42",
+        "26 nov. : 43",
+        "27 nov. : 44",
+        "28 nov. : 45",
+        "29 nov. : 46",
+        "30 nov. : 47"
+       ]
+      },
+      {
+       "g": "dos",
+       "plat": true,
+       "p": [
+        -0.18480000000000002,
+        0.163,
+        0.004
+       ],
+       "n": [
+        0,
+        0,
+        1
+       ],
+       "u": [
+        0,
+        -1,
+        0
+       ],
+       "size": [
+        0.071,
+        0.258
+       ],
+       "fs": 0.072,
+       "color": "#eef1ee",
+       "font": "Caveat, cursive",
+       "weight": 700,
+       "text": [
+        "1 déc. : 48",
+        "2 déc. : 49",
+        "3 déc. : 50",
+        "4 déc. : 51",
+        "5 déc. : 52",
+        "6 déc. : 53",
+        "7 déc. : 54",
+        "8 déc. : 55"
+       ]
+      }
+     ]
+    },
     "marks": [
      {
       "id": "chiffres",
       "p": [
-       0.12,
+       0,
        0.205,
-       0.0575
+       0.0585
       ],
       "n": [
        0,
@@ -9929,7 +10186,7 @@
       "id": "serrure",
       "p": [
        0.352,
-       0.1,
+       0.098,
        0.0585
       ],
       "n": [
@@ -9937,7 +10194,7 @@
        0,
        1
       ],
-      "zoom": 1.6,
+      "zoom": 2.4,
       "key": true,
       "label": "La serrure",
       "text": "Pas plus grosse qu’un ongle. « J’espère qu’elle est rouillée », disait la cheffe (A10). Elle ne l’est pas : **quelqu’un vient de l’huiler**. Il voulait que cela tourne du premier coup.",
@@ -9948,17 +10205,17 @@
      {
       "id": "craie",
       "p": [
-       -0.09,
-       0.2,
-       -0.0325
+       0.095,
+       0.016,
+       -0.212
       ],
       "n": [
        0,
-       0,
-       -1
+       1,
+       -0.5
       ],
       "needs": "open",
-      "zoom": 1.2,
+      "zoom": 1.4,
       "key": true,
       "zone": "Au dos",
       "label": "Une colonne à la craie",
@@ -9970,17 +10227,17 @@
      {
       "id": "cachette",
       "p": [
-       0.25,
-       0.12,
-       -0.0325
+       -0.288,
+       0.028,
+       -0.245
       ],
       "n": [
        0,
-       0,
-       -1
+       1,
+       -0.5
       ],
       "needs": "open",
-      "zoom": 1.4,
+      "zoom": 2,
       "key": true,
       "zone": "Au dos, en bas",
       "label": "Un clou",
@@ -12172,23 +12429,26 @@
       "act": {
        "gens": {
         "s7": {
-         "x": 16.2,
-         "z": -1.95,
-         "a": 200,
-         "bas": 0.34
+         "x": 17.9,
+         "z": -2,
+         "a": -62,
+         "pose": "genou"
         },
         "abel": {
-         "x": 14.6,
-         "z": -2.1,
-         "a": 96
+         "x": 15.6,
+         "z": -2.15,
+         "a": 84
         }
        },
-       "pot": true
+       "pot": true,
+       "plaque": "vieille"
       },
       "view": {
-       "x": 16.4,
-       "y": 24,
-       "z": -2,
+       "target": [
+        2.1000000000000014,
+        24,
+        -2
+       ],
        "yaw": 20,
        "pitch": 10,
        "fit": [
@@ -12216,12 +12476,15 @@
         }
        },
        "noir": true,
-       "harnais": true
+       "harnais": true,
+       "plaque": "leve"
       },
       "view": {
-       "x": 16.4,
-       "y": 23.6,
-       "z": -2,
+       "target": [
+        2.1000000000000014,
+        23.6,
+        -2
+       ],
        "yaw": 24,
        "pitch": 15,
        "fit": [
@@ -12281,24 +12544,24 @@
       "act": {
        "gens": {
         "abel": {
-         "x": 1.3,
-         "z": -2.1,
-         "a": 100,
+         "x": 1,
+         "z": -2.05,
+         "a": 268,
          "arm": [
-          -96,
+          -104,
           8,
-          -30,
+          -18,
           0
          ]
         },
         "s7": {
-         "x": -1.2,
-         "z": -2.3,
-         "a": 262,
+         "x": -1,
+         "z": -2.15,
+         "a": 86,
          "arm": [
-          -120,
+          -132,
           6,
-          -20,
+          -16,
           0
          ]
         }
@@ -12306,9 +12569,11 @@
        "badge": true
       },
       "view": {
-       "x": 0.3,
-       "y": 24.1,
-       "z": -2.1,
+       "target": [
+        18.4,
+        24.05,
+        -2.1
+       ],
        "yaw": -14,
        "pitch": 9,
        "fit": [
@@ -12330,24 +12595,27 @@
       "act": {
        "gens": {
         "abel": {
-         "x": 12,
-         "z": -2.2,
-         "a": 20,
+         "x": 11.9,
+         "z": -2.12,
+         "a": 142,
          "arm": [
-          -150,
-          6,
-          -14,
+          -128,
+          4,
+          -10,
           0
          ],
          "nu": true
         }
        },
-       "casque": "crochet"
+       "casque": "crochet",
+       "appel": true
       },
       "view": {
-       "x": 12.2,
-       "y": 24.4,
-       "z": -2,
+       "target": [
+        6.300000000000001,
+        24.4,
+        -2
+       ],
        "yaw": 32,
        "pitch": 6,
        "fit": [
@@ -12379,9 +12647,11 @@
        "casque": "crochet"
       },
       "view": {
-       "x": 15.9,
-       "y": 23.4,
-       "z": -2,
+       "target": [
+        2.5999999999999996,
+        23.4,
+        -2
+       ],
        "yaw": 34,
        "pitch": -13,
        "fit": [
@@ -12406,24 +12676,33 @@
       "props": {
        "gens": {
         "s2": [
-         0.55,
-         -0.72,
-         150
+         1.08,
+         -0.98,
+         24,
+         0,
+         0,
+         {
+          "tete": [
+           16,
+           14
+          ],
+          "lean": 5
+         }
         ]
        },
        "nuit": true
       },
       "view": {
        "target": [
-        0.45,
-        1.05,
-        -0.8
+        0.72,
+        1.02,
+        -1.1
        ],
-       "yaw": 30,
+       "yaw": 27,
        "pitch": 10,
        "fit": [
-        2.2,
-        1.9
+        2.4,
+        2
        ]
       }
      },
@@ -12442,19 +12721,8 @@
        "nord": false,
        "grive": true
       },
-      "view": {
-       "target": [
-        0,
-        0.5,
-        0
-       ],
-       "yaw": 200,
-       "pitch": 24,
-       "fit": [
-        1.2,
-        1
-       ]
-      }
+      "pan": 5,
+      "push": 0.95
      },
      "tags": [
       "hint:photo",
@@ -12477,12 +12745,14 @@
        },
        "noir": true,
        "harnais": true,
-       "plaque": "neuve"
+       "plaque": "descend"
       },
       "view": {
-       "x": 16.3,
-       "y": 23.5,
-       "z": -2,
+       "target": [
+        2.1999999999999993,
+        23.5,
+        -2
+       ],
        "yaw": -26,
        "pitch": 18,
        "fit": [
@@ -12506,23 +12776,31 @@
       "act": {
        "gens": {
         "s7": {
-         "x": 34.3,
-         "z": -2.1,
-         "a": 88,
-         "lean": 8
+         "x": 36.05,
+         "z": -1.98,
+         "a": 118,
+         "lean": 6,
+         "arm": [
+          -98,
+          4,
+          -8,
+          0
+         ]
         }
        },
        "plaque": "neuve"
       },
       "view": {
-       "x": 34.9,
-       "y": 24,
-       "z": -2.1,
-       "yaw": 16,
-       "pitch": 10,
+       "target": [
+        -17.5,
+        23.95,
+        -2.2
+       ],
+       "yaw": 20,
+       "pitch": 12,
        "fit": [
-        3.8,
-        2.7
+        3.6,
+        2.6
        ]
       }
      },
@@ -12541,14 +12819,14 @@
       "act": {
        "gens": {
         "s2": {
-         "x": 19.6,
-         "z": -4.4,
+         "x": 17.3,
+         "z": -3.14,
          "y": 31,
-         "a": 0,
+         "a": -14,
          "arm": [
-          -86,
-          6,
-          -6,
+          -90,
+          2,
+          -2,
           0
          ]
         }
@@ -12557,14 +12835,16 @@
        "plaque": "neuve"
       },
       "view": {
-       "x": 19.8,
-       "y": 32.4,
-       "z": -2.6,
-       "yaw": 58,
-       "pitch": 9,
+       "target": [
+        1.6999999999999993,
+        32.2,
+        -1.7
+       ],
+       "yaw": -48,
+       "pitch": 8,
        "fit": [
-        5.2,
-        3.2
+        4.4,
+        2.9
        ]
       }
      },
