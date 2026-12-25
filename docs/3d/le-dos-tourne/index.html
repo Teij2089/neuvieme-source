@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0a08">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Le dos tourné — enquête policière coopérative et connectée, en 3D. Une banque de 1911 et sa salle des coffres, une porte à minuterie, une scène de crime à observer sous tous les angles, des preuves à prendre en main, des écoutes téléphoniques, un relevé bancaire, un test ADN express et un aveu en direct.">
+<meta name="ns3d" content="6a4550a6ca">
+<title>Le dos tourné — Sous tous les angles</title>
+<link rel="manifest" href="manifest.webmanifest?v=6a4550a6ca">
+<link rel="icon" href="../icons/icon.svg?v=6a4550a6ca" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/icon-192.png?v=6a4550a6ca">
+<link rel="stylesheet" href="app.css?v=6a4550a6ca">
+</head>
+<body class="app3d">
+<a class="skip" href="#main">Aller au contenu</a>
+<canvas id="stage3" aria-hidden="true"></canvas>
+<canvas id="fade3" aria-hidden="true"></canvas>
+<div id="veil3" aria-hidden="true"></div>
+<div id="hot3" role="group" aria-label="Points à toucher"></div>
+<header class="topbar">
+  <a class="brand" href="#/hub" aria-label="Mon bureau">Le dos <span>tourné</span></a>
+  <div class="actbadge" id="actbadge" aria-live="polite"></div>
+  <button class="iconbtn" id="scanBtn" aria-label="Scanner un QR code">⌖</button>
+  <button class="iconbtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="drawer">☰</button>
+</header>
+<div class="netbar" id="netbar" role="status" aria-live="polite" hidden></div>
+<nav class="drawer" id="drawer" hidden aria-label="Menu principal"></nav>
+<main id="main" tabindex="-1"></main>
+<div id="cap3" role="status" aria-live="polite" hidden></div>
+<nav class="tabbar" id="tabbar" aria-label="Navigation"></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+<noscript><p style="padding:1rem">Cette application nécessite JavaScript.</p></noscript>
+<script src="../lib/vendor.js?v=6a4550a6ca"></script>
+<script src="net.js?v=6a4550a6ca"></script>
+<script src="data.js?v=6a4550a6ca"></script>
+<script src="../lib/stage.js?v=6a4550a6ca"></script>
+<script src="decor.js?v=6a4550a6ca"></script>
+<script src="app.js?v=6a4550a6ca"></script>
+</body>
+</html>

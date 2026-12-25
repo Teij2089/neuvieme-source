@@ -149,9 +149,9 @@ export const map = {
       actions: [
         { id: 'etiquettes', label: 'Lire les étiquettes', name: 'Quarante étiquettes', kind: 'meet', when: { act: 1 }, sets: ['etiquettes_dessins'], feed: 'a voulu lire les étiquettes de l’atelier',
           lines: [L('lafourcade', 'Il n’y a rien d’écrit. Nulle part. Sur chaque tiroir, il y a un petit dessin : une vis, un ressort, une roue.'), L('rodrigue', 'C’est plus rapide.'), L('narr', 'Ils sont très beaux, ces dessins. On reconnaît même la marque des vis. **En vingt ans, personne ne lui a demandé pourquoi il dessinait.**')] },
-        { id: 'boite', label: 'Regarder la boîte à vis', name: 'Du plus plié au moins plié', kind: 'meet', when: { act: 2, flag: 'rodrigue_lire' }, sets: ['billets_ranges'], feed: 'a regardé dans une boîte à vis, à l’atelier',
+        { id: 'boitevis', label: 'Regarder la boîte à vis', name: 'Du plus plié au moins plié', kind: 'meet', when: { act: 2, flag: 'rodrigue_lire' }, sets: ['billets_ranges'], feed: 'a regardé dans une boîte à vis, à l’atelier',
           lines: [L('narr', 'Dans la boîte marquée d’un petit cœur de laiton, il n’y a pas de vis. Il y a douze billets, un par semaine depuis septembre. Ils ne sont pas rangés par date.'), L('rodrigue', 'Ceux du dessus, on me les a lus une fois. Ceux du dessous, on me les a relus. [Il en lisse un avec le pouce.] **Celui-là, Edmée le connaissait par cœur.**')] },
-        { id: 'mallette', label: 'Soulever la mallette', name: 'Au poids', kind: 'meet', when: { act: 3 }, sets: ['mallette_poids'], feed: 'a fait soulever une mallette à Rodrigue Chabert',
+        { id: 'soulever', label: 'Soulever la mallette', name: 'Au poids', kind: 'meet', when: { act: 3 }, sets: ['mallette_poids'], feed: 'a fait soulever une mallette à Rodrigue Chabert',
           lines: [L('rodrigue', '[Il ferme les yeux. Il la soulève de deux doigts.] Trois tournevis, la pince, l’huile, trois petites clés. Et trois cent soixante-dix grammes qui ne sont pas là.'), L('lafourcade', 'Vous l’avez su tout de suite ?'), L('rodrigue', 'Dans l’escalier. **Une chose qui manque, cela tire l’épaule de l’autre côté.**')] }
       ] },
     { id: 'sas', name: 'Le sas', short: 'Sas', icon: '⇥', sub: 'Deux portes, un badge, quatre minutes', pieces: ['A11'],
@@ -586,7 +586,7 @@ export const news = [
     ],
     claims: [
       { t: 'Edmée Escoffier est tombée entre deux images, à 20 h 10.', false: true, why: 'Faux. Quand elle apparaît, elle est déjà couchée, et on l’a tirée jusque-là (A14). Son dernier mot et le choc sont de 19 h 06 (A09).' },
-      { t: 'Sept personnes regardaient l’écran quand elle est apparue.', false: false, why: 'Vrai. Toutes les sept, un verre à la main (A03). Elles ne s’étaient plus quittées depuis 19 h 45 (A06).' },
+      { t: 'Quand elle est apparue à l’écran, sept personnes la regardaient.', false: false, why: 'Vrai. Toutes les sept, un verre à la main (A03). Elles ne s’étaient plus quittées depuis 19 h 45 (A06).' },
       { t: 'Elle travaillait au sous-sol avec une collègue, que la gendarmerie recherche.', false: true, why: 'Faux. Au sous-sol, il n’y a qu’un seul poste. Il n’y en a jamais eu deux (B13).' },
       { t: 'La porte forte n’a pas été forcée.', false: false, why: 'Vrai. Elle est fermée, et sa minuterie tourne (A01).' },
       { t: 'Pendant une heure, la caméra du couloir est tombée en panne.', false: true, why: 'Faux. Elle a pris deux images par minute, toute la soirée, sans en manquer une seule (A05). Elle n’était pas en panne. Elle regardait autre chose.' },

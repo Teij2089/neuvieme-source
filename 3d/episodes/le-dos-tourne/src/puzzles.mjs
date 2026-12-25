@@ -64,7 +64,7 @@ export const puzzles = [
     '1081. Dans une glace, le 0, le 1 et le 8 ne changent pas de tête : rien ne prévient que l’on lit à l’envers. La trappe s’ouvre sans un bruit. À l’intérieur, six portes pendent. Et pas une boîte n’a été ouverte. L’enveloppe 3 est ouverte.',
     ['Écran « Carte », « Le couloir des coffres », « Regarder par le conduit » : levez la lampe.', 'On ne voit pas la plaque. On voit son reflet, dans la petite glace de la table.', 'Le mot, au-dessus des chiffres, se lit à l’envers. Les chiffres aussi.'], { gate: 3 }),
 
-  R('pendule', 3, 'Témoignage à retourner', 'Sept heures dix',
+  R('pendule', 3, 'Témoignage à retourner', 'L’heure du verre d’eau',
     'Mme Desormeaux n’a pas menti : elle a lu « sept heures dix », et Augustin Bonnefoy était bien là, avec un verre d’eau. À quelle heure était-ce, en réalité ? (Quatre chiffres, sur vingt-quatre heures.)', 'digits4', '1650', ['C09', 'C10', 'C13', 'A06'],
     'C09 : du fauteuil rouge, on ne voit la pendule que dans le grand miroir, et elle n’a pas de chiffres. C13 : elle a lu l’heure « dans la grande glace, en face ». Dans une glace, 7 h 10 est l’image de 4 h 50. C10 : tout le hall est rouge un peu avant le coucher du soleil, à 16 h 57. Il était donc 16 h 50.',
     [['C09', 'il tourne le dos à la pendule'], ['C09', 'pas un chiffre'], ['C13', 'je lis : sept heures dix'], ['C10', 'Coucher du soleil'], ['A06', 'Toute la salle était rouge']],

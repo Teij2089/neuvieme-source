@@ -2311,7 +2311,7 @@
    "profile": "interrogatoire",
    "duo": "A",
    "type": "table",
-   "title": "Mme veuve Rossignol",
+   "title": "Et je ne vous embrasse pas",
    "support": "Relevé du standard et répondeur du journal",
    "content": {
     "org": "COMPTOIR SAINT-ÉLOI — TÉLÉPHONE DE LA DIRECTION",
@@ -2466,7 +2466,7 @@
    "profile": "interrogatoire",
    "duo": "A",
    "type": "letter",
-   "title": "La collègue",
+   "title": "Elle a changé de lunettes",
    "support": "Boîte à biscuits de Farah Nasri",
    "content": {
     "ref": "Boîte à biscuits de Farah Nasri. Billets d’Edmée Escoffier, année 2034",
@@ -3625,7 +3625,7 @@
    "id": "pendule",
    "act": 3,
    "kind": "Témoignage à retourner",
-   "title": "Sept heures dix",
+   "title": "L’heure du verre d’eau",
    "prompt": "Mme Desormeaux n’a pas menti : elle a lu « sept heures dix », et Augustin Bonnefoy était bien là, avec un verre d’eau. À quelle heure était-ce, en réalité ? (Quatre chiffres, sur vingt-quatre heures.)",
    "input": "digits4",
    "answer": "1650",
@@ -8831,7 +8831,7 @@
        ]
       },
       {
-       "id": "boite",
+       "id": "boitevis",
        "label": "Regarder la boîte à vis",
        "name": "Du plus plié au moins plié",
        "kind": "meet",
@@ -8855,7 +8855,7 @@
        ]
       },
       {
-       "id": "mallette",
+       "id": "soulever",
        "label": "Soulever la mallette",
        "name": "Au poids",
        "kind": "meet",
@@ -9735,7 +9735,7 @@
       "why": "Faux. Quand elle apparaît, elle est déjà couchée, et on l’a tirée jusque-là (A14). Son dernier mot et le choc sont de 19 h 06 (A09)."
      },
      {
-      "t": "Sept personnes regardaient l’écran quand elle est apparue.",
+      "t": "Quand elle est apparue à l’écran, sept personnes la regardaient.",
       "false": false,
       "why": "Vrai. Toutes les sept, un verre à la main (A03). Elles ne s’étaient plus quittées depuis 19 h 45 (A06)."
      },

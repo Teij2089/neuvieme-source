@@ -135,7 +135,7 @@ export default [
     clue: { proves: 'En 2025, un homme a passé une nuit entière dans la salle forte. Il sait remonter une minuterie. Il a menti sur la trappe. Et sa fille a eu vingt ans ce soir-là.', excludes: 'Rien seul.', ...E2 }
   },
   {
-    id: 'B11', act: 2, profile: 'interrogatoire', duo: 'A', type: 'table', title: 'Mme veuve Rossignol', support: 'Relevé du standard et répondeur du journal',
+    id: 'B11', act: 2, profile: 'interrogatoire', duo: 'A', type: 'table', title: 'Et je ne vous embrasse pas', support: 'Relevé du standard et répondeur du journal',
     content: {
       org: 'COMPTOIR SAINT-ÉLOI — TÉLÉPHONE DE LA DIRECTION', title: 'APPELS DU JEUDI 30 NOVEMBRE 2034', intro: 'Le répondeur du « Courrier de Corvanne » garde tous ses messages. Nous les avons écoutés.',
       cols: ['Heure', 'Vers', 'Message'],
@@ -175,7 +175,7 @@ export default [
     clue: { proves: 'Edmée Escoffier travaillait seule au sous-sol. Ses malheurs de l’année ont des dates : un plâtre, des lunettes, des vacances, une dent.', excludes: 'L’existence d’une deuxième préposée.', ...E2 }
   },
   {
-    id: 'B14', act: 2, profile: 'interrogatoire', duo: 'A', type: 'letter', title: 'La collègue', support: 'Boîte à biscuits de Farah Nasri',
+    id: 'B14', act: 2, profile: 'interrogatoire', duo: 'A', type: 'letter', title: 'Elle a changé de lunettes', support: 'Boîte à biscuits de Farah Nasri',
     content: {
       ref: 'Boîte à biscuits de Farah Nasri. Billets d’Edmée Escoffier, année 2034',
       lines: [

@@ -20,8 +20,8 @@ export const MIN = 60000;
 
 // ---------- Codes de test ----------
 // Les vrais codes ne sont pas dans le dépôt : le serveur remplace, dans les pages servies, les empreintes par celles de codes de test.
-export const T = { ep: 'ESSAI-1234', two: 'DEUXIEME-4321', other: 'AUTRE-5678', master: 'PASSE-99887766' };
-const swapOf = () => { const A = JSON.parse(fs.readFileSync(path.join(ROOT, 'access.json'), 'utf8')); const M = {}; M[A.master] = hashCode(T.master); M[A.episodes['5']] = hashCode(T.other); EPISODES3.forEach((e, i) => { M[e.accessHash] = hashCode(i ? T.two : T.ep); }); return M; };
+export const T = { ep: 'ESSAI-1234', two: 'DEUXIEME-4321', three: 'TROISIEME-2143', other: 'AUTRE-5678', master: 'PASSE-99887766' };
+const swapOf = () => { const A = JSON.parse(fs.readFileSync(path.join(ROOT, 'access.json'), 'utf8')); const M = {}; M[A.master] = hashCode(T.master); M[A.episodes['5']] = hashCode(T.other); EPISODES3.forEach((e, i) => { M[e.accessHash] = hashCode([T.ep, T.two, T.three][i]); }); return M; };
 
 // ---------- Serveur ----------
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', webmanifest: 'application/manifest+json', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', woff2: 'font/woff2' };
