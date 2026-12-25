@@ -5,7 +5,7 @@ export const meta = {
   title: 'Un quart de tour',
   subtitle: 'Une enquête en mer du Nord, plateforme Alcyon',
   tagline: 'Deux mille jours sans accident. Et celui-ci n’en était pas un.',
-  version: '1.0.0',
+  version: '1.0.0', year: 2033,
   players: '1 à 4 enquêteurs',
   duration: '3 h 30 à 4 h',
   age: '14 ans et +',
