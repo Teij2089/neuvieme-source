@@ -19,7 +19,7 @@ export async function ouvrir(p) {
     if ((await state(p)).items.includes(id)) continue; const au = X.autopsy.flatMap((a) => a.zones.filter((z) => z.item === id).map((z) => ({ au: a.id, z: z.id })))[0]; const ac = X.map.places.flatMap((q) => (q.actions || []).filter((a) => a.item === id).map((a) => ({ place: q.id, id: a.id })))[0];
     if (au) await emit(p, 'exam', au); else if (ac) await emit(p, 'action', ac); else await emit(p, 'sample', { item: id }); assert.ok((await state(p)).items.includes(id), 'scellé ' + id);
   }
-  for (const x of X.reco[0].cast) for (const sl of X.reco[0].slots) await emit(p, 'rset', { c: x.id, s: sl, p: X.reco[0].cells[x.id][sl].truth }); assert.equal(await flag(p, 'z:photo'), true); await go(p, '#/hub');
+  for (const x of X.reco[0].cast) for (const sl of X.reco[0].slots) await emit(p, 'rset', { c: x.id, s: sl, v: X.reco[0].cells[x.id][sl].truth }); assert.equal(await p.evaluate(() => Object.values(window.NS_APP.G.reco).flatMap((l) => Object.values(l)).filter(Boolean).length), X.reco[0].cast.length * X.reco[0].slots.length, 'figurines posées'); assert.equal(await flag(p, 'z:photo'), true); await go(p, '#/hub');
 }
 // Mesure ce que montre l'écran : image (clarté, contraste), étiquettes (taille, chevauchements, débordements), charge de dessin.
 export const mesure = (p) => p.evaluate(() => {

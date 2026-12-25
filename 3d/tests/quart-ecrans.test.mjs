@@ -8,16 +8,18 @@ before(async () => { S = await serve3(); const b = await launch(); const e = [];
 after(async () => { await S.close(); });
 // Un navigateur par écran : chacun a sa carte graphique (logicielle), ils travaillent côte à côte.
 const ecran = (nom, w, h, f) => async () => { const b = await launch(); try { const errors = []; const p = await phone(b, S.ep, errors, nom, { w, h, clock, init: partie }); await p.waitForFunction(() => window.NS_APP && window.NS_APP.G.act === 3); await f(p); assert.equal((await state(p)).act, 3); assert.deepEqual(errors, []); } finally { await b.close(); } };
-const vues = (nom, filtre, plus) => async (p) => { for (const v of VUES.filter((x) => !filtre || filtre.test(x.nom))) { const m = await verifie(p, v, { shots: shots(nom) }); await clean(p, nom + ' ' + v.nom); if (plus) plus(m, v); } };
+// La plateforme est haute : aucun nom de lieu ne doit passer derrière les boutons posés sous elle.
+const caches = (p) => p.evaluate(() => { const B = [...document.querySelectorAll('.dock3 > *')].map((e) => e.getBoundingClientRect()); return [...document.querySelectorAll('#hot3 .hs')].filter((e) => e.style.visibility === 'visible').flatMap((e) => [...e.querySelectorAll('.chip3, .nm')]).filter((n) => getComputedStyle(n).visibility !== 'hidden').filter((n) => { const r = n.getBoundingClientRect(); return B.some((k) => Math.min(r.right, k.right) - Math.max(r.left, k.left) > 2 && Math.min(r.bottom, k.bottom) - Math.max(r.top, k.top) > 2); }).map((n) => n.textContent); });
+const vues = (nom, filtre, plus) => async (p) => { for (const v of VUES.filter((x) => !filtre || filtre.test(x.nom))) { const m = await verifie(p, v, { shots: shots(nom) }); if (/^(marche|reconstitution)$/.test(v.nom)) assert.deepEqual(await caches(p), [], nom + ' ' + v.nom + ' : des noms passent derrière les boutons'); await clean(p, nom + ' ' + v.nom); if (plus) plus(m, v); } };
 
 test('« Un quart de tour » : chaque écran montre une scène nette et légère', { concurrency: 4 }, async (t) => {
   await Promise.all([
     t.test('Petit téléphone (360 × 640) : toutes les vues', ecran('petit', 360, 640, vues('petit'))),
     t.test('Grand téléphone (390 × 844) : toutes les vues', ecran('grand', 390, 844, vues('grand'))),
     t.test('Tablette (820 × 1180)', ecran('tablette', 820, 1180, vues('tablette', /bureau|carte|coursive|grive|atelier|mannequin|interrogatoire|tableau/))),
-    t.test('Ordinateur (1280 × 800) : le texte passe à côté de la scène', ecran('ordinateur', 1280, 800, vues('ordinateur', /bureau|carte|coursive|atelier|reconstitution|interrogatoire|plan|objet-perche/, (m, v) => { if (!v.call) assert.ok(m.zone[0] >= 1280 * 0.6, v.nom + ' : ' + m.zone); }))),
+    t.test('Ordinateur (1280 × 800) : le texte passe à côté de la scène', ecran('ordinateur', 1280, 800, vues('ordinateur', /bureau|carte|coursive|atelier|marche|reconstitution|interrogatoire|plan|objet-perche/, (m, v) => { if (!v.call) assert.ok(m.zone[0] >= 1280 * 0.6, v.nom + ' : ' + m.zone); }))),
     t.test('Téléphone couché (844 × 390) : la légende se lit à côté de la scène', ecran('couche', 844, 390, async (p) => {
-      await vues('couche', /bureau|coursive|atelier|carte|interrogatoire/)(p); await go(p, '#/scene/coursive'); await look(p, 'crochet', { stay: true });
+      await vues('couche', /bureau|coursive|atelier|carte|marche|reconstitution|interrogatoire/)(p); await go(p, '#/scene/coursive'); await look(p, 'crochet', { stay: true });
       const [bas, haut, scene] = await p.evaluate(() => { const c = document.querySelector('#cap3').getBoundingClientRect(), a = window.NS3D.stage.area(); return [innerHeight - c.bottom, c.top, a.x + a.w - c.left]; });
       assert.ok(scene <= 0, 'la légende mord sur la scène de ' + scene + ' px'); assert.ok(haut > 0 && bas > 0, 'la légende tient à l’écran'); await p.click('#capBack'); await clean(p, 'légende, téléphone couché');
     }))
