@@ -38,7 +38,7 @@ Propre à la 3D :
 ```bash
 npm run build:3d        # construit docs/3d/
 npm run validate:3d     # construit, puis contrôle chaque épisode (cohérence, réponses recalculées, fuites)
-npm run test:3d         # validation, puis tous les tests (environ 18 minutes)
+npm run test:3d         # validation, puis tous les tests (environ 30 minutes)
 npm run photos:3d       # refait les photos du dossier à partir des décors
 npm run serve           # aperçu : http://localhost:8080/3d/
 ```
@@ -84,7 +84,7 @@ Trois pièges, déjà rencontrés :
 - dans une fouille à la lampe (`look: { yaw, pitch, side }`), `pitch` est négatif quand on regarde d'en haut, pour que le regard descende quand le doigt descend. Pour tourner loin la tête, `yaw` peut aller jusqu'à une soixantaine de degrés ;
 - l'identifiant d'une action de lieu doit être unique dans tout l'épisode : le moteur retient « déjà fait » par ce seul nom.
 
-Avant de publier, relire chaque texte d'observation devant sa vue 3D, sur un écran de téléphone : tout ce qui est écrit doit se voir.
+Avant de publier, relire chaque texte d'observation devant sa vue 3D, sur un écran de téléphone : tout ce qui est écrit doit se voir. Puis relire tout le dossier d'une traite, en comparant les écrans entre eux : une position, une date ou une hauteur écrite à deux endroits finit par diverger. Ce qui se répète d'un écran à l'autre se vérifie dans `validate.mjs`.
 
 ### Ce que les tests exigent d'un décor
 
