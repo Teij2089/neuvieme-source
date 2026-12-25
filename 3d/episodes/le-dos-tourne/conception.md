@@ -23,7 +23,7 @@ Les glaces sont montées comme des portes. Si l’on rabat celle du nord-ouest e
 5. *La caméra aveugle.* Pendant soixante-quatorze minutes, elle n’a rien caché : elle se regardait elle-même.
 6. *Le chantage.* Des gens versent de l’argent à Edmée, et elle le retire en espèces dès le lendemain. Lu à l’endroit, on dirait du chantage. À l’envers, c’est le contraire.
 
-**L’ironie.** Augustin Bonnefoy, le conseiller que toute la ville adore, prêtait depuis neuf ans l’argent des casiers « dormants » (des morts sans héritiers) aux gens que l’ordinateur refusait. Six prêts, 9 300 euros. Il croyait que personne n’avait jamais remboursé, et il n’osait pas le demander. L’inventaire de vendredi allait trouver six casiers vides : il a voulu faire croire à un vol. Or **ils étaient pleins.** Les six avaient tout rendu, jusqu’au dernier centime, à celle qui tourne le dos ; et ils lui avaient fait promettre de n’en rien dire, pour ne pas le gêner. Il a forcé six portes, et il n’a pas soulevé un seul couvercle, puisqu’il savait qu’il n’y avait rien dessous. Dans la première cassette, un mot l’attendait : « Vous pouvez respirer. »
+**L’ironie.** Augustin Bonnefoy, le conseiller que toute la ville adore, prêtait depuis neuf ans l’argent des casiers « dormants » (des morts sans héritiers) aux gens que l’ordinateur refusait. Six prêts, 9 300 euros. Il croyait que personne n’avait jamais remboursé, et il n’osait pas le demander. L’inventaire de vendredi allait trouver six casiers vides : il a voulu faire croire à un vol. Or **ils étaient pleins.** Les six avaient tout rendu, jusqu’au dernier centime, à celle qui tourne le dos ; et ils lui avaient fait promettre de n’en rien dire, pour ne pas le gêner. Il a forcé six portes, et il n’a pas soulevé un seul couvercle, puisqu’il savait qu’il n’y avait rien dessous. Dans chaque cassette, un mot l’attendait : « Vous pouvez respirer. » Et dans la poche cousue de son gilet, une lettre pour vendredi (C05), qui finit par : « Vous pouvez vous retourner, maintenant. »
 
 **La blessure.** Pendant neuf ans, elle l’a vu, et elle a tourné le dos. Le seul soir où elle ne l’avait pas vu, il a cru que si.
 
@@ -53,6 +53,12 @@ La porte forte est au milieu du côté sud. En face, dans une niche, le bureau d
 
 La caméra est au-dessus de la porte forte, tournée vers l’ouest. Une image toutes les **30 secondes** ; un voyant rouge clignote à chaque fois. Quatre plaques émaillées pendent au plafond, une par côté. Sur l’image, de glace en glace, on lit : **TSEUO, NORD, TSE, SUD** (à l’envers après un nombre impair de reflets). Glace nord-ouest rabattue : **TSEUO, OUEST, DUS**, et au milieu, un point rouge : le voyant de la caméra.
 
+Les 240 casiers : 1 à 80 à l’ouest, 81 à 160 à l’est, 161 à 200 et 201 à 240 de part et d’autre de la porte forte. 214 clients, et 26 dormants. Le 7 est celui de Marguerite.
+
+Le hall : la pendule est au sud, au-dessus de la porte de la rue ; le grand miroir est en face, au nord ; le fauteuil rouge regarde le miroir. La galerie, la direction, le balcon de l’enseigne et la passerelle de la verrière sont du même côté que la pendule. Au-dessus, le toit de zinc, et une lucarne qui ne s’ouvre que de l’intérieur.
+
+Un carreau du couloir est fendu en étoile, côté ouest : le jour, on le voit une fois ; glace rabattue, deux fois.
+
 Une glace mesure 2,26 m de large. Un contrepoids la ramène d’elle-même à sa place, en quatre secondes, sans bruit. Un crochet la retient fermée ; il se défait des deux côtés. Sa tranche est une baguette de laiton perlée (une perle tous les 11 mm).
 
 Trajets, en minutes : hall–guichets 1, –bureau des conseillers 1, –galerie 1, –sas 1, –atelier du serrurier 2 ; galerie–direction 1, –balcon 1, –archives 2, –verrière 2 ; atelier–sas 1 ; sas–couloir **4** ; couloir–bureau d’Edmée 1 ; couloir–coffre 1 (par la trappe). Du couloir au hall : 5.
@@ -78,12 +84,12 @@ Total : **9 300 €**, trois fois : ce que la banque a refusé, ce qu’Edmée a
 
 | Heure | Fait | Pièces |
 |---|---|---|
-| 16 h 35 | Marguerite, remontée de son casier, s’assied dans le fauteuil rouge, dos à la pendule, face au miroir | C12 |
-| **16 h 50** | Elle se réveille. Augustin lui apporte un verre d’eau. La salle est toute rouge. Dans le miroir, elle lit 19 h 10 | A06, C10, C12 |
-| 16 h 57 | Le soleil se couche, les lustres s’allument seuls | C11 |
+| 16 h 35 | Marguerite, remontée de son casier, s’assied dans le fauteuil rouge, dos à la pendule, face au miroir | C13 |
+| **16 h 50** | Elle se réveille. Augustin lui apporte un verre d’eau. La salle est toute rouge. Dans le miroir, elle lit 19 h 10 | A06, C09, C13 |
+| 16 h 57 | Le soleil se couche, les lustres s’allument seuls | C10 |
 | 17 h 40 | Farah envoie un billet à l’atelier : « Ce soir, 19 h, sous la verrière » | B09 |
-| 18 h 28 – 18 h 32 | Fermeture de la porte forte, à 18 h 30. Rodrigue règle trois mouvements sur 14 heures. Il laisse sa mallette au bureau d’Edmée | A11, A13, B05 |
-| 18 h 37 – 18 h 45 | Badge d’Ismaël. Il court après un homme de dos | A05, A08, A11 |
+| 18 h 28 – 18 h 32 | Fermeture de la porte forte, à 18 h 30. Rodrigue règle trois mouvements sur 14 heures. Il laisse sa mallette au bureau d’Edmée. Le sas passe en mode nuit : quatre minutes pour chacun | A11, A13, B05 |
+| 18 h 37 – 18 h 45 | Badge d’Ismaël. À 18 h 42, il court après un homme de dos (image n° 2 244) | A05, A08, A11 |
 | 18 h 50 | Il prête sa blouse, avec le badge | A12, B08 |
 | 18 h 51 | Badge d’Ismaël : c’est Augustin. À 18 h 55, il est dans le couloir | A11 |
 | 18 h 55 min 30 | L’enregistreur d’Ismaël démarre, au guichet 3 | A09 |
@@ -110,17 +116,19 @@ L’enregistreur compte à partir de zéro : la pendule sonne sept coups à 4 mi
 
 | Acte | Id | Énigme | Pièces | Réponse |
 |---|---|---|---|---|
-| I | homme | L’homme de dos | A08, A04, A05, A10 | 30 mètres : le tour du coffre |
-| I | mot | Un mot de moins | A05 | 74 minutes |
-| I | badge | En haut et en bas | A11, A09, A12 | Quelqu’un d’autre portait son badge |
-| I (verrou) | acte2 | L’heure du bonsoir | A09, A07, A13 | 19 h 06 |
-| II | collegue | Qui est la collègue ? | B13, B14, A07, tableau « Deux femmes » | Plâtre, anniversaire, lunettes, vacances : c’est elle-même |
-| II | miroir | Une glace sur quatre | B04, A05, A04 | Celle du nord-ouest |
-| II | photo | Le plancher de lumière | B06, B04, cadrage | De la passerelle de la verrière, au-dessus des lustres |
-| II (verrou) | acte3 | La plaque dans la glace | B04, scène dans le coffre, à la lampe | 1081 |
-| III | pendule | Sept heures dix | C10, C11, C12, A06 | 16 h 50 |
-| III | casiers | Un voleur pressé | C02, C06, B07 | Il croyait savoir que les cassettes étaient vides |
-| III | compte | Trois additions | C02, C03, C04 | 9 300 |
+| I | homme | L’homme de dos | A04, A08, A01, A05 | 30 mètres : le tour du coffre |
+| I | mot | Un mot de moins | A05, A03 | 74 minutes |
+| I | badge | En haut et en bas | A11, A09, A12, A13 | Quelqu’un d’autre portait son badge |
+| I (verrou) | acte2 | L’heure du bonsoir | A09, A07, A05 | 19 h 06 |
+| II | collegue | Qui est la collègue ? | B13, B14, A07, B04, tableau « Deux femmes » | Plâtre, anniversaire, lunettes, vacances : c’est elle-même |
+| II | miroir | Une glace sur quatre | A05, B04, A04, B03 | Celle du nord-ouest |
+| II | photo | Le plancher de lumière | B06, B04, A04, cadrage | De la passerelle de la verrière, au-dessus des lustres |
+| II (verrou) | acte3 | La plaque dans la glace | B04, B10, scène dans le coffre, à la lampe | 1081 |
+| III | pendule | L’heure du verre d’eau | C09, C10, C13, A06 | 16 h 50 |
+| III | casiers | Un voleur pressé | C02, C06, C03, B07 | Il croyait savoir que les cassettes étaient vides |
+| III | compte | Trois additions | C03, C04, C06 | 9 300 |
+
+Un titre ne doit rien vendre : aucun titre de pièce ou d’énigme ne donne une heure lue à l’envers, ni le mot « alibi ». Le validateur le vérifie.
 
 ## Accusation (100 points)
 
@@ -128,7 +136,7 @@ Qui : Augustin Bonnefoy (30). Complice sans le savoir : Ismaël Diop (15). Comme
 
 ## Mécaniques, et leur forme dans ce décor
 
-Scène orbitale : le couloir de ronde, quatre côtés, quatre glaces, treize points (acte I). Fouille à la lampe : l’intérieur du coffre, par le conduit d’aération, neuf points ; la combinaison se lit dans la glace de courtoisie (acte II). Cadrage : refaire la photo de Farah, au-dessus du plancher de verre (acte II). Réalité augmentée : le couloir vu de la porte forte, comme la caméra ; maintenant, on se voit de dos à trente mètres ; jeudi à 19 h 05, de face (acte II). Perquisition minutée : l’intérieur du coffre, par la trappe, qui se referme seule au bout de cinq minutes (acte III). Huit preuves en main : la navette, le trousseau (acte I), la blouse, la tranche de la glace, le mouvement de minuterie, la lettre O (acte II), la porte du casier 88, la cassette 23 (acte III). Comparaison : la collègue et Edmée, date par date (acte II). Carnet codé : une rangée et une colonne de casiers par lettre ; la clé est au dos de l’étiquette du trousseau. Relevé bancaire : le livret n° 2 d’Edmée, quinze lignes, six retraits à reconnaître (acte III). Test ADN : le col de la blouse (acte III). Marche chronométrée : Augustin a le temps de tout faire entre 18 h 50 et 19 h 17 ; il n’a pas le temps d’apporter un verre d’eau à 19 h 10. Tic du coupable : il remonte ses lunettes (information secrète d’un rôle).
+Scène orbitale : le couloir de ronde, quatre côtés, quatre glaces, treize points (acte I). Fouille à la lampe : l’intérieur du coffre, par le conduit d’aération, neuf points ; la combinaison se lit dans la glace de courtoisie (acte II). Cadrage : refaire la photo de Farah, au-dessus du plancher de verre (acte II). Réalité augmentée : le couloir vu de la porte forte, comme la caméra ; maintenant, on se voit de dos à trente mètres ; jeudi à 19 h 05, de face (acte II). Perquisition minutée : l’intérieur du coffre, par la trappe, qui se referme seule au bout de cinq minutes (acte III). Huit preuves en main : la navette, le trousseau (acte I), la blouse, la petite machine à compter, la lettre de verre (acte II), la porte du casier 88, la cassette 23, la glace au dixième, que l’on rabat soi-même (acte III). Comparaison : la collègue et Edmée, date par date (acte II). Carnet codé : une rangée et une colonne de casiers par lettre ; la clé est au dos de l’étiquette du trousseau. Relevé bancaire : le livret n° 2 d’Edmée, quinze lignes, six retraits à reconnaître (acte III). Test ADN : le col de la blouse (acte III). Frise : trois personnes, quatre heures (18 h 55, 19 h 06, 19 h 10, 20 h 10). Reconstitution avec les figurines : cinq heures, la même soirée plus 19 h 04. Marche chronométrée : Augustin a le temps de tout faire entre 18 h 50 et 19 h 17 ; il n’a pas le temps d’apporter un verre d’eau à 19 h 10. Farah attend vingt-cinq minutes sous la verrière, avec deux choux à la crème. Tic du coupable : il remonte ses lunettes (information secrète d’un rôle) ; il les nettoie avec une chamoisette bleue de Haddou, opticien, et l’a perdue dans le coffre.
 
 Accès : le balcon de l’enseigne ne s’ouvre qu’au Chef d’équipe ; la passerelle de la verrière, une fois la photo comprise ; le coffre, avec la combinaison ; le bureau des conseillers, à l’acte III, quand l’alibi est tombé.
 
@@ -138,7 +146,7 @@ Accès : le balcon de l’enseigne ne s’ouvre qu’au Chef d’équipe ; la pa
 - **Les glaces reflètent vraiment** dans la scène orbitale : chacune est dessinée depuis l’autre côté du miroir, à chaque mouvement de la caméra.
 - **Le couloir vu de la porte forte est déplié.** Un regard qui rebondit sur quatre glaces à quarante-cinq degrés file en ligne droite : on construit donc un couloir droit de trente mètres, où chaque tronçon est retourné, ou non, selon le nombre de reflets. Les mots à l’envers, les carreaux, la silhouette de dos sont à leur vraie distance.
 - Les chiffres 0, 1 et 8 sont les mêmes dans une glace. Rien n’avertit que l’on lit à l’envers, sauf les mots autour.
-- La banque entière est une maquette ouverte comme un meuble à tiroirs : le sous-sol est tiré vers l’avant, le hall au milieu, l’étage au fond. Elle sert à la carte, à la reconstitution, à la marche et au film.
+- La banque entière est une maquette rangée dans un meuble à quatre tiroirs, chacun tiré un peu plus que celui du dessus : la verrière, la galerie, le hall, le sous-sol. Elle sert à la carte, à la reconstitution, à la marche et au film.
 
 ## La fin
 
