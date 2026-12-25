@@ -6,7 +6,7 @@ import { contact } from './desk.js';
 
 const h1 = (i) => { const s = Math.sin(i * 91.7 + 2.3) * 43758.5453; return s - Math.floor(s); };
 // Ce que contient la boule. Une nouvelle enquête ajoute ici sa miniature (episode.json : « cover »).
-const COVER = {
+export const COVER = {
   bourg(b) {
     b.lathe('snow', [[0.158, 0], [0.13, 0.03], [0.07, 0.052], [0.001, 0.06]], { color: '#f3f7fc', seg: 40 }); const H = [[-0.082, 0.028, 0.036, 12, '#e2c7b4'], [-0.032, 0.072, 0.034, -18, '#d9b98c'], [0.05, 0.062, 0.036, 26, '#dcd2ba'], [0.092, 0.004, 0.032, 80, '#cbb893'], [0.045, -0.052, 0.034, 10, '#c98f76'], [-0.052, -0.048, 0.034, -30, '#d8cdb6'], [-0.1, -0.03, 0.026, 40, '#e0b98a']];
     H.forEach(([x, z, s, a, c], i) => { const y = 0.05 - Math.hypot(x, z) * 0.26; b.at([x, y, z], a, () => { b.box('plaster', [s, s * 0.95, s * 0.82], { at: [0, s * 0.45, 0], color: c, bevel: 0.0006 }); b.extrude('tiles', [[-s * 0.6, 0], [s * 0.6, 0], [0, s * 0.62]], s * 0.98, { at: [0, s * 0.9, -s * 0.49], color: '#8a4a34', uv: 3 }); b.extrude('snow', [[-s * 0.62, 0.0], [-s * 0.6, 0.004], [0, s * 0.62 + 0.005], [s * 0.6, 0.004], [s * 0.62, 0], [0, s * 0.62]], s * 1.02, { at: [0, s * 0.905, -s * 0.51], color: '#f7faff' }); for (const [wx, wy] of [[-0.24, 0.62], [0.22, 0.62], [0.22, 0.24]]) b.box('glow', [s * 0.17, s * 0.2, 0.0006], { at: [wx * s, wy * s, s * 0.412], color: i % 3 === 1 && wx > 0 ? '#5a4a3a' : '#ffcf7a', bevel: 0 }); b.box('varnish', [s * 0.17, s * 0.34, 0.001], { at: [-s * 0.24, s * 0.18, s * 0.412], color: '#5a3820', bevel: 0 }); b.box('ministone', [s * 0.13, s * 0.42, s * 0.13], { at: [s * 0.24, s * 1.36, 0], color: '#a99' }); }); });

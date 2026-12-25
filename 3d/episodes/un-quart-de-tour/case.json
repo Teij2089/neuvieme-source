@@ -4902,9 +4902,10 @@
  "ui": {
   "storage": "ns3d-qt",
   "brand": [
-   "Un quart",
-   "de tour"
+   "Un quart",
+   "de tour"
   ],
+  "globe": "plateforme",
   "deviceCode": "TEL",
   "codeWhere": "Le code vous a été donné avec l’épisode.",
   "goal": "Identifier qui a fait tomber Abel Kermarec, qui l’a aidé sans le savoir, la manière, le lieu, l’heure, le mobile et la mise en scène, avant 8 h, quand l’hélicoptère emportera tous les témoins.",
@@ -10334,6 +10335,7 @@
     "act": 2,
     "puzzle": "fausse",
     "title": "Deux plaques",
+    "heading": "La fausse et la vraie, ligne par ligne",
     "a": "Celle que l’on trouve sur la coursive",
     "b": "Celle que Bulot a remontée du fond",
     "intro": "Deux plaques de métal, d’un mètre sur un mètre. L’une est à la place de la 17. L’autre est la 17. Pour quelqu’un qui marche, c’est exactement la même chose.",
@@ -12970,7 +12972,7 @@
       "zone": "Autour du casque",
       "label": "Une croûte de sel",
       "text": "Elle garde tout ce qui la touche, comme du sucre. Pas un doigt, pas une paume. Juste, à côté de la sangle, **une griffure, fine comme un trait de crayon**. Ce n’est pas une main qui a fait cela. C’est du métal.",
-      "near": 2.2,
+      "near": 14,
       "sets": [
        "sel_griffe"
       ]
@@ -13177,6 +13179,7 @@
      "img": "photo-grive",
      "alt": "La photo envoyée par Mirko Lazarevic à sa fille : une grive sur un bonnet vert et, derrière elle, la plateforme vue d’en haut.",
      "title": "« Elle a mangé trois miettes. Dors, ma puce. Papa. » — 22 h 55",
+     "away": "Pas d’ici. Tournez encore autour de la plateforme.",
      "done": "Regardez encore, derrière la grive : toute l’Alcyon est allumée, sauf une rangée de lampes, côté nord. À cette minute, quelqu’un travaillait là."
     },
     "hot": [
@@ -13307,11 +13310,11 @@
     "id": "nuit",
     "act": 3,
     "title": "La nuit, au vrai rythme : 22 h 28 – 23 h 18",
-    "scale": 2,
+    "scale": 2.5,
     "start": "22:28",
     "end": "23:18",
     "set": "plateforme",
-    "intro": "Chacun prend un personnage, et le déplace en touchant la plateforme. Une minute de cette nuit-là dure deux secondes. Les trajets prennent le temps qu’ils prennent à bord, par gros temps : personne ne va plus vite que ses bottes.",
+    "intro": "Chacun prend un personnage, et le déplace en touchant la plateforme. Une minute de cette nuit-là dure deux secondes et demie. Les trajets prennent le temps qu’ils prennent à bord, par gros temps : personne ne va plus vite que ses bottes.",
     "cast": [
      {
       "id": "blaise",
@@ -13398,14 +13401,14 @@
       "sets": [
        "walk_blaise"
       ],
-      "title": "Blaise Deswarte peut-il éteindre depuis l’atelier à 22 h 52, être sur la coursive à 22 h 56, rallumer depuis l’atelier à 23 h 03, et sortir sur le pont nord à 23 h 12 ?",
+      "title": "Blaise Deswarte peut-il éteindre depuis l’atelier à 22 h 52, être sur la coursive à 22 h 57, rallumer depuis l’atelier à 23 h 03, et sortir sur le pont nord à 23 h 12 ?",
       "need": [
        {
         "at": "22:52",
         "place": "atelier"
        },
        {
-        "at": "22:56",
+        "at": "22:57",
         "place": "coursive"
        },
        {

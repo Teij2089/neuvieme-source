@@ -191,7 +191,7 @@
       return;
     }
     const p = piece(d.p) || (String(d.p).startsWith('@') && g.items[d.p.slice(1)] && item(d.p.slice(1))); if (!p) return;
-    it.log.push({ me: p.id ? `Je vous présente la pièce ${d.p} : ${strip(p.title)}.` : `Je vous montre ceci : ${strip(p.name)}.`, by: who });
+    it.log.push({ me: piece(d.p) ? `Je vous présente la pièce ${d.p} : ${strip(p.title)}.` : `Je vous montre ceci : ${strip(p.name)}.`, by: who });
     const cands = data.presents.filter((x) => x.piece === d.p && x.act <= g.act);
     if (!cands.length) { it.log.push({ them: data.def }); mood(3); return; }
     const ok = cands.find((x) => (x.requiresFlags || []).every((f) => hasFlag(g, f, e.t)) && (!x.requiresAsked || it.asked.includes(x.requiresAsked)));
@@ -1488,7 +1488,7 @@
     const S = secondData(); if (!S || (S.act || 1) > G.act) return go('#/hub');
     const z = S.puzzle && puzzle(S.puzzle); const sv = z && G.solved[z.id];
     setView(`<h1>⚠ ${esc(S.title)}</h1><div class="card"><p>${S.intro}</p></div>
-      <h2>Comparer les deux morts</h2><div class="scrollx"><table class="grid second"><thead><tr><th scope="col"></th><th scope="col">${esc(S.a)}</th><th scope="col">${esc(S.b)}</th></tr></thead><tbody>
+      <h2>${esc(S.heading || 'Comparer les deux morts')}</h2><div class="scrollx"><table class="grid second"><thead><tr><th scope="col"></th><th scope="col">${esc(S.a)}</th><th scope="col">${esc(S.b)}</th></tr></thead><tbody>
       ${S.rows.map((r) => { const ok = (!r.flag || [].concat(r.flag).some((f) => hasFlag(G, f))) && (!r.act || G.act >= r.act); return `<tr><th scope="row">${esc(r.label)}</th><td>${r.a}</td><td>${ok ? r.b : `<span class="mut small">${esc(r.hint || 'À établir')}</span>`}</td></tr>`; }).join('')}
       </tbody></table></div>
       <p class="small mut">${S.question}</p>
@@ -3337,7 +3337,7 @@
   }
   function deskWorld3(o = {}) {
     if (!UI3.ok) return null; const pl = me(); const prof = pl ? pl.profile : 'solo'; const key = 'desk:' + prof + ':' + (GAME.gid || '');
-    const w = world3(key, () => N3.desk({ profile: prof, figs: D.suspects.map(fig3), portraits: Object.fromEntries(D.suspects.map((s) => [s.id, img3(s.portrait)]).filter((x) => x[1])), snow: UI.snow !== false }), o);
+    const w = world3(key, () => N3.desk({ profile: prof, figs: D.suspects.map(fig3), portraits: Object.fromEntries(D.suspects.map((s) => [s.id, img3(s.portrait)]).filter((x) => x[1])), snow: UI.snow !== false, globe: UI.globe }), o);
     if (w && G.act) { try { w.set(deskState3()); S3.invalidate(true); } catch (e) { fail3(e); return null; } } return w;
   }
   const chip3 = (t, n, hot) => `<span class="chip3${hot ? ' hot' : ''}">${t}${n != null && n !== '' ? `<b>${n}</b>` : ''}</span>`;
@@ -3387,7 +3387,7 @@
   };
 
   // ---------- Accueil, réglages, règles ----------
-  const heroWorld3 = () => { if (!UI3.ok) return; const w = world3('desk:hero', () => N3.desk({ profile: 'solo', figs: D.suspects.map(fig3), portraits: {}, snow: UI.snow !== false })); if (w) { S3.lim.lock = true; S3.setHot([], null); UI3.sig = ''; try { w.set({ dusk: 0.85, clock: [22, 0], act: 0, read: {}, phoneClock: '', unread: 0, solved: 0, puzzles: 0, items: 0, name: DEV.name || 'Enquêteur', badge: '' }); } catch { /* décor d'accueil facultatif */ } } };
+  const heroWorld3 = () => { if (!UI3.ok) return; const w = world3('desk:hero', () => N3.desk({ profile: 'solo', figs: D.suspects.map(fig3), portraits: {}, snow: UI.snow !== false, globe: UI.globe })); if (w) { S3.lim.lock = true; S3.setHot([], null); UI3.sig = ''; try { w.set({ dusk: 0.85, clock: [22, 0], act: 0, read: {}, phoneClock: '', unread: 0, solved: 0, puzzles: 0, items: 0, name: DEV.name || 'Enquêteur', badge: '' }); } catch { /* décor d'accueil facultatif */ } } };
   const hero3 = (name, tune) => { const f = V0[name]; if (!f) return; views[name] = (...a) => { UI3.next = { mode: 'vhero', wrap: tune }; const r = f(...a); UI3.next = null; if (UI3.mode === 'vhero') heroWorld3(); return r; }; };
   const LINKS3 = '<p class="links3"><a href="../">← Toutes les enquêtes en 3D</a></p>';
   hero3('home', (h) => h.replace('<p class="small mut" style="margin-top:2rem">', LINKS3 + '<p class="small mut" style="margin-top:2rem">'));
@@ -3528,7 +3528,7 @@
     const mix = () => { $('#cadi').style.opacity = v.mix; }; mix(); lay(); show(); $('#cadm').oninput = (e) => { v.mix = e.target.value / 100; mix(); };
     const snap = (done) => S3.glide({ yaw: P.yaw, pitch: P.pitch, dist: P.dist, t: new N3.THREE.Vector3(...P.target) }, 700, done);
     $('#cadgo').onclick = () => {
-      if (ok) { snap(); return; } if (!near()) { const e = err(); toast(e.y > 40 ? 'Pas d’ici. Tournez encore autour de la ville.' : e.d >= 0.17 ? (S3.rig.dist > P.dist ? 'Presque : approchez-vous.' : 'Presque : reculez.') : e.p >= 5 ? (S3.rig.pitch > P.pitch ? 'Presque : baissez-vous.' : 'Presque : prenez de la hauteur.') : 'Presque. Tournez encore un peu.'); return; }
+      if (ok) { snap(); return; } if (!near()) { const e = err(); toast(e.y > 40 ? f.away || 'Pas d’ici. Tournez encore autour de la ville.' : e.d >= 0.17 ? (S3.rig.dist > P.dist ? 'Presque : approchez-vous.' : 'Presque : reculez.') : e.p >= 5 ? (S3.rig.pitch > P.pitch ? 'Presque : baissez-vous.' : 'Presque : prenez de la hauteur.') : 'Presque. Tournez encore un peu.'); return; }
       snap(() => { buzz([30, 40, 80]); const fl = document.createElement('div'); fl.className = 'flash3'; document.body.appendChild(fl); setTimeout(() => fl.remove(), 600); emit('find', { sc: s.id, h: h.id }); v.mix = 0; cap3(`<h2>${esc(h.label)}</h2><p>${h.text}</p><p>${f.done}</p>`, { id: 'cadrage', back: 'Comparer les deux images', onBack: () => { S3.unfocus(); } }); });
     };
     UI3.relay = lay;

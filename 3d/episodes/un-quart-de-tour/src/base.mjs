@@ -216,7 +216,7 @@ export const timeline = [
 ];
 
 export const ui = {
-  storage: 'ns3d-qt', brand: ['Un quart', 'de tour'], deviceCode: 'TEL', codeWhere: 'Le code vous a été donné avec l’épisode.',
+  storage: 'ns3d-qt', brand: ['Un\u00a0quart', 'de\u00a0tour'], globe: 'plateforme', deviceCode: 'TEL', codeWhere: 'Le code vous a été donné avec l’épisode.',
   goal: 'Identifier qui a fait tomber Abel Kermarec, qui l’a aidé sans le savoir, la manière, le lieu, l’heure, le mobile et la mise en scène, avant 8 h, quand l’hélicoptère emportera tous les témoins.',
   audio: 'Enregistrements', video: null, snow: false,
   emblem: '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="#0f2130" stroke="#e8b23a" stroke-width="4"/><path d="M8,84 q13,-7 26,0 t26,0 t26,0 t26,0 l-7,14 q-18,16 -45,16 q-27,0 -45,-16 Z" fill="#2f6f86"/><path d="M8,84 q13,-7 26,0 t26,0 t26,0 t26,0" fill="none" stroke="#cfe6ea" stroke-width="2.4"/><path d="M34,54 V86 M86,54 V86 M34,70 L86,56 M34,56 L86,70" fill="none" stroke="#c9d2d6" stroke-width="3.4"/><rect x="26" y="46" width="68" height="8" rx="2" fill="#d8dfe2"/><rect x="30" y="34" width="26" height="12" fill="#f2efe6"/><path d="M34,38 h4 v4 h-4 Z M42,38 h4 v4 h-4 Z M50,38 h4 v4 h-4 Z" fill="#ffc765"/><path d="M66,46 L72,16 L78,46 M68,36 h8 M70,27 h4" fill="none" stroke="#e8b23a" stroke-width="3"/><path d="M84,46 V28 L102,20" fill="none" stroke="#d0573a" stroke-width="3.4" stroke-linecap="round"/><g transform="rotate(14 60 94)"><rect x="50" y="85" width="20" height="17" rx="1.5" fill="#0f2130" stroke="#e8b23a" stroke-width="2.4"/><path d="M55,85 V102 M60,85 V102 M65,85 V102" stroke="#e8b23a" stroke-width="2"/></g></svg>',

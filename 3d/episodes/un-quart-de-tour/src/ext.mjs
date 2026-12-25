@@ -710,7 +710,7 @@ export const cipher = [
 
 // ---------- Deux plaques : la vraie, et celle qui a pris sa place ----------
 export const second = [
-  { id: 'plaques', act: 2, puzzle: 'fausse', title: 'Deux plaques', a: 'Celle que l’on trouve sur la coursive', b: 'Celle que Bulot a remontée du fond',
+  { id: 'plaques', act: 2, puzzle: 'fausse', title: 'Deux plaques', heading: 'La fausse et la vraie, ligne par ligne', a: 'Celle que l’on trouve sur la coursive', b: 'Celle que Bulot a remontée du fond',
     intro: 'Deux plaques de métal, d’un mètre sur un mètre. L’une est à la place de la 17. L’autre est la 17. Pour quelqu’un qui marche, c’est exactement la même chose.',
     question: 'Comparez les deux plaques, ligne par ligne. Les cases vides se remplissent avec vos découvertes (sous la coursive, preuves en 3D). Puis répondez à l’énigme « La 17 n’est pas la 17 ».',
     rows: [

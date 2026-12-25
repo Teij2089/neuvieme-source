@@ -9,7 +9,7 @@
   }
   function deskWorld3(o = {}) {
     if (!UI3.ok) return null; const pl = me(); const prof = pl ? pl.profile : 'solo'; const key = 'desk:' + prof + ':' + (GAME.gid || '');
-    const w = world3(key, () => N3.desk({ profile: prof, figs: D.suspects.map(fig3), portraits: Object.fromEntries(D.suspects.map((s) => [s.id, img3(s.portrait)]).filter((x) => x[1])), snow: UI.snow !== false }), o);
+    const w = world3(key, () => N3.desk({ profile: prof, figs: D.suspects.map(fig3), portraits: Object.fromEntries(D.suspects.map((s) => [s.id, img3(s.portrait)]).filter((x) => x[1])), snow: UI.snow !== false, globe: UI.globe }), o);
     if (w && G.act) { try { w.set(deskState3()); S3.invalidate(true); } catch (e) { fail3(e); return null; } } return w;
   }
   const chip3 = (t, n, hot) => `<span class="chip3${hot ? ' hot' : ''}">${t}${n != null && n !== '' ? `<b>${n}</b>` : ''}</span>`;
@@ -59,7 +59,7 @@
   };
 
   // ---------- Accueil, réglages, règles ----------
-  const heroWorld3 = () => { if (!UI3.ok) return; const w = world3('desk:hero', () => N3.desk({ profile: 'solo', figs: D.suspects.map(fig3), portraits: {}, snow: UI.snow !== false })); if (w) { S3.lim.lock = true; S3.setHot([], null); UI3.sig = ''; try { w.set({ dusk: 0.85, clock: [22, 0], act: 0, read: {}, phoneClock: '', unread: 0, solved: 0, puzzles: 0, items: 0, name: DEV.name || 'Enquêteur', badge: '' }); } catch { /* décor d'accueil facultatif */ } } };
+  const heroWorld3 = () => { if (!UI3.ok) return; const w = world3('desk:hero', () => N3.desk({ profile: 'solo', figs: D.suspects.map(fig3), portraits: {}, snow: UI.snow !== false, globe: UI.globe })); if (w) { S3.lim.lock = true; S3.setHot([], null); UI3.sig = ''; try { w.set({ dusk: 0.85, clock: [22, 0], act: 0, read: {}, phoneClock: '', unread: 0, solved: 0, puzzles: 0, items: 0, name: DEV.name || 'Enquêteur', badge: '' }); } catch { /* décor d'accueil facultatif */ } } };
   const hero3 = (name, tune) => { const f = V0[name]; if (!f) return; views[name] = (...a) => { UI3.next = { mode: 'vhero', wrap: tune }; const r = f(...a); UI3.next = null; if (UI3.mode === 'vhero') heroWorld3(); return r; }; };
   const LINKS3 = '<p class="links3"><a href="../">← Toutes les enquêtes en 3D</a></p>';
   hero3('home', (h) => h.replace('<p class="small mut" style="margin-top:2rem">', LINKS3 + '<p class="small mut" style="margin-top:2rem">'));

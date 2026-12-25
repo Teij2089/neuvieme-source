@@ -45,7 +45,7 @@ export function serializer(C, ep, illus = {}) {
 
   const EXT_OUT = {
     scenes: (s) => ({ id: s.id, act: s.act || 1, place: s.place, title: ty(s.title), set: s.set, mode: s.mode || 'orbit', dark: !!s.dark, timed: s.timed || 0, retimed: s.retimed || 0, intro: ty(s.intro), closed: ty(s.closed), when: s.when, item: s.item || null,
-      cam: s.cam || null, props: s.props || null, frame: s.frame ? { ...s.frame, img: image(s.frame.img, s.frame.alt), title: ty(s.frame.title), done: rich(s.frame.done) } : null,
+      cam: s.cam || null, props: s.props || null, frame: s.frame ? { ...s.frame, img: image(s.frame.img, s.frame.alt), title: ty(s.frame.title), done: rich(s.frame.done), ...(s.frame.away ? { away: ty(s.frame.away) } : {}) } : null,
       hot: s.hot.map((h) => ({ id: h.id, at: h.at || h.id, near: h.near || 0, in: h.in || null, zone: ty(h.zone), label: ty(h.label), text: rich(h.text), item: h.item || null, sets: h.sets || [] })) }),
     items: (i) => ({ id: i.id, act: i.act || 1, name: ty(i.name), desc: rich(i.desc), svg: draw(i), parts: i.parts || null, model: i.model || null, props: i.props || null, decals: i.decals || [], view: i.view || null, sample: i.sample || null, where: ty(i.where) }),
     lab: (l) => ({ item: l.item, act: l.act || 1, delay: l.delay, title: ty(l.title), result: rich(l.result), sets: l.sets || [] }),
@@ -60,7 +60,7 @@ export function serializer(C, ep, illus = {}) {
       zones: a.zones.map((z) => ({ id: z.id, at: z.at || z.id, x: 0, y: 0, label: ty(z.label), lines: lines(z.lines), sets: z.sets || [], item: z.item || null, key: !!z.key })) }),
     cipher: (c) => ({ id: c.id, act: c.act || 1, title: ty(c.title), intro: rich(c.intro), item: c.item || null, key: c.key || null, keyHint: rich(c.keyHint || ''), missing: ty(c.missing), delay: c.delay ?? 2, cost: c.cost || 0,
       pages: c.pages.map((p) => ({ id: p.id, title: ty(p.title), cipher: p.cipher, plain: rich(p.plain), sets: p.sets || [], delay: p.delay, cost: p.cost })) }),
-    second: (x) => ({ id: x.id || 'second', act: x.act || 1, title: ty(x.title), intro: rich(x.intro), a: ty(x.a), b: ty(x.b), question: rich(x.question), puzzle: x.puzzle || null, rows: x.rows.map((r) => ({ label: ty(r.label), a: rich(r.a), b: rich(r.b), hint: ty(r.hint), flag: r.flag || null, act: r.act || 0 })) }),
+    second: (x) => ({ id: x.id || 'second', act: x.act || 1, title: ty(x.title), ...(x.heading ? { heading: ty(x.heading) } : {}), intro: rich(x.intro), a: ty(x.a), b: ty(x.b), question: rich(x.question), puzzle: x.puzzle || null, rows: x.rows.map((r) => ({ label: ty(r.label), a: rich(r.a), b: rich(r.b), hint: ty(r.hint), flag: r.flag || null, act: r.act || 0 })) }),
     reco: (r) => ({ id: r.id || 'reco', act: r.act || 1, title: ty(r.title), intro: rich(r.intro), cast: r.cast, slots: r.slots, goal: r.goal || null, places: r.places.map((p) => ({ ...p, at: p.at || p.id, name: ty(p.name) })), set: r.set || null, cam: r.cam || null, travel: r.travel, w: r.w || 1000, h: r.h || 640, svg: '',
       cells: Object.fromEntries(Object.entries(r.cells).map(([k, row]) => [k, Object.fromEntries(Object.entries(row).map(([sl, c]) => [sl, { truth: c.truth, proof: [].concat(c.proof || []).map((x) => ({ ...x, text: rich(x.text) })) }]))])) }),
     dna: (x) => ({ id: x.id || 'dna', act: x.act || 1, title: ty(x.title), intro: rich(x.intro), item: x.item || null, missing: ty(x.missing), delay: x.delay, cost: x.cost || 0, power: x.power || null,
