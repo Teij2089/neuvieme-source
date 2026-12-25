@@ -44,7 +44,7 @@
   }
   // Le cadenas s'ouvre et la neige se soulève.
   function swing(i) { if (!world) return; aim(500); world.shake(i); if (S.still) return world.open(i, 1); S.tween(900, (k) => { world.open(i, k); S.invalidate(true); }); }
-  function aim(ms) { if (!world) return; const gap = 0.62; const x = (cur - (E.length - 1) / 2) * gap; S.view({ ...world.view, target: [x + 0.02, 0.165, 0.08] }, ms); }
+  function aim(ms) { if (!world) return; const x = (cur - (E.length - 1) / 2) * world.gap; S.view({ ...world.view, target: [x + 0.02, 0.165, 0.08] }, ms); }
   function pick(i) { cur = Math.min(E.length - 1, Math.max(0, i)); render(); aim(500); }
   function layout() { if (!ok) return; const r = $('#scene3').getBoundingClientRect(); const top = document.querySelector('.topbar').offsetHeight; S.setInset({ top, bottom: Math.max(0, innerHeight - Math.max(top + 120, r.bottom + scrollY)), right: innerWidth >= 900 ? Math.max(0, innerWidth - r.right) : 0, left: 0 }); }
 

@@ -96,17 +96,17 @@ Dimanche 4 décembre, une attache rouillée casse sous Célian, à la plaque 22.
 
 | Acte | Id | Énigme | Pièces | Réponse |
 |---|---|---|---|---|
-| I | ronde | Le badge qui tourne à l’envers | A05, A04, A06 | Deux personnes font la ronde |
-| I | sol | La note qui manque | A06, A08, A13 | Plaque 17 |
+| I | ronde | Le badge à l’envers | A05, A04, A12 | Deux personnes font la ronde |
+| I | sol | Il a manqué le sol | A06, A08, A13 | Plaque 17 |
 | I | hauteur | Une seconde et demie | A09, A01 | 11 m |
-| I (verrou) | acte2 | L’heure de la chute | A09, A11 | 22 h 47 |
-| II | fausse | La 17 n’est pas la 17 | A10, B03, B08, scène, réalité augmentée | Pas de goutte verte, pas de rouille, pas usée, mauvaise note |
-| II | quart | Deux paires de marques | B08, B04 | Tournée d’un quart de tour |
-| II | photo | La grive et la nuit | B06, B12, cadrage | Cabine de la grue |
-| II (verrou) | acte3 | Le numéro du dessous | B04, scène sous la coursive | 151 |
-| III | service | Mort trop tôt | C06, A05 | 18 minutes |
-| III | noir | Pourquoi éteindre ? | C08, C02, B14 | Pour ne pas voir le vide |
-| III | compteur | Le vrai compte | C03, C09 | 56 |
+| I (verrou) | acte2 | L’heure de la chute | A09, A11, A08 | 22 h 47 |
+| II | fausse | La 17 n’est pas la 17 | B03, B04, B05, B08, A06, scène sous la coursive, tableau « Deux plaques » | Pas de goutte verte, pas de rouille, attaches neuves, mauvaise note |
+| II | quart | Deux paires de marques | B08, B04, plaque 17 en main | Tournée d’un quart de tour |
+| II | photo | La grive et la nuit | B06, B12, B09, cadrage | Cabine de la grue |
+| II (verrou) | acte3 | Le numéro du dessous | B04, A04, scène sous la coursive | 151 |
+| III | service | Mort trop tôt | C06, A05, A09, A11 | 18 minutes |
+| III | noir | Pourquoi éteindre ? | C08, C02, B07, B09, B14 | Pour ne pas voir le vide |
+| III | compteur | Le vrai compte | C09, C03 | 56 |
 
 ## Accusation (100 points)
 
@@ -114,7 +114,18 @@ Qui : Blaise (30). Complice sans le savoir : Célian (15). Comment : une plaque 
 
 ## Mécaniques, et leur forme dans ce décor
 
-Scène orbitale : la face nord, de la mer au pont principal (acte I). Fouille à la lampe : sous la coursive, où se lisent les numéros (acte II). Cadrage : refaire la photo de la grive en tournant autour de la plateforme (acte II). Perquisition minutée : l’atelier de bord, cinq minutes, pendant que Blaise répare le groupe électrogène (acte III). Réalité augmentée : la coursive à 21 h 40 et maintenant (acte II). Preuves en main : le casque, la chaussure à claquettes, le compteur, la plaque 17 remontée par Bulot, le harnais visiteur, le carnet de pas, la perche. Second examen vidéo : la plaque 17, « autopsiée » comme un corps. Carnet codé : une plaque par lettre, 1 = A. Tic du coupable : la main à la visière de sa casquette (information secrète d’un rôle).
+Scène orbitale : la face nord, de la mer au pont principal, treize points (acte I). Fouille à la lampe : sous la coursive, où se lisent les numéros, neuf points (acte II). Cadrage : refaire la photo de la grive en tournant autour de la plateforme (acte II). Perquisition minutée : l’atelier de bord, cinq minutes, pendant que Blaise répare le groupe électrogène ; un retour de trois minutes se négocie (acte III). Réalité augmentée : la coursive à 21 h 40 et maintenant (acte II). Sept preuves en main : le casque, la chaussure à claquettes (acte I), la plaque 17 remontée par Bulot, l’attache montée à l’envers (acte II), le harnais n° 3, la perche, le compteur (acte III). Comparaison : la fausse plaque et la vraie, ligne par ligne (acte II). Carnet codé : une plaque par lettre, 1 = A. Marche chronométrée, une minute en deux secondes et demie : Blaise a le temps d’éteindre depuis l’atelier à 22 h 52, d’être sur la coursive à 22 h 57, de rallumer à 23 h 03 et de sortir sur le pont nord à 23 h 12 ; ni Célian, ni Mirko n’ont pu couper la lumière (acte III). Tic du coupable : la main à la visière de sa casquette (information secrète d’un rôle).
+
+Accès à bord : la salle des machines et le module de forage ne s’ouvrent qu’au Chef d’équipe ; la cabine de la grue, une fois la photo comprise ; l’hélisurface, à l’acte III, quand on sait ce que l’on dira au pilote.
+
+## Choix de décor
+
+- Une seule source de nombres, `decor/alcyon.js` : hauteurs, bords, place des plaques, des bornes et de la grue. La plateforme, la coursive, le plan du dossier et les contrôles la lisent.
+- **Qui tombe de la lisse jaune finit dans la mer.** Le pont principal avance plus loin que tous les autres étages : 60 cm devant le pont inférieur, 1,60 m devant la coursive. Un corps sur le pont inférieur ne peut venir que de la coursive. On le voit en levant les yeux, au point « contour à la craie ».
+- **Une plaque ne porte que dans un sens.** Ses barres vont d’une poutre à l’autre, côté mur, côté mer. Tournée d’un quart, elle ne repose plus sur rien. Les marques d’usure se lisent sous la plaque 17, et sous la 15, qui a déjà été mal reposée en octobre.
+- Sous la coursive, le plancher est dressé face à l’écran, comme pour quelqu’un qui est couché sur le dos : la mer en bas, le mur en haut, les numéros de gauche à droite.
+- La perche isolante se plie en quatre, comme un mètre de menuisier : elle tient en main, et ses deux bouts se regardent de près. Dépliée, 2,40 m, sur les six mètres qui vont de la porte à la lisse.
+- La plateforme entière est une maquette au cinquantième, ouverte comme une maison de poupée. Elle sert à la carte, à la reconstitution, à la marche, au cadrage et au film.
 
 ## La fin
 

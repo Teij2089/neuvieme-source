@@ -57,10 +57,11 @@ Une deuxième application, « Sous tous les angles », publiée sur le même sit
 | N° | Titre | Slug | Décor | Version |
 |----|-------|------|-------|---------|
 | 3D-1 | Grandeur nature | 3d/grandeur-nature | Atelier d'une vieille dame et sa ville miniature, bourg du haut Jura sous la neige | 3D 1.0.0 |
+| 3D-2 | Un quart de tour | 3d/un-quart-de-tour | Plateforme pétrolière en mer du Nord, la nuit, dans la tempête | 3D 1.1.0 |
 
 - Tout est dans `3d/` (sources) et `docs/3d/` (site). Un épisode 3D ne change rien au jeu d'origine : ni `episodes.json`, ni `access.json`, ni la version de `package.json`.
 - Pas de dossier imprimé pour les épisodes 3D.
-- Mode d'emploi complet : `3d/README.md`. Modèle à suivre : `3d/episodes/grandeur-nature/`.
+- Mode d'emploi complet : `3d/README.md`. Modèles à suivre : `3d/episodes/grandeur-nature/` et `3d/episodes/un-quart-de-tour/`.
 - Consigne type : « Lis EPISODES.md et 3d/README.md. Crée l'épisode 3D N. Décor choisi par Anthony : [DÉCOR]. »
 
 ## Corrections déjà intégrées (ne pas régresser)
