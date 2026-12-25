@@ -11769,17 +11769,6 @@
       ]
      },
      {
-      "id": "rouge",
-      "zone": "Juste au-dessus d’elle",
-      "label": "Un point rouge",
-      "text": "Maintenant, il n’y est pas. Jeudi, il est là, au-dessus de sa tête, gros comme une tête d’épingle. Le logiciel a noté « poussière ? ». **C’est le voyant de la caméra. Toutes les trente secondes, elle se prend elle-même en photo, et elle ne se reconnaît pas.**",
-      "near": 9,
-      "key": true,
-      "sets": [
-       "ar_rouge"
-      ]
-     },
-     {
       "id": "carreau",
       "zone": "Au sol",
       "label": "Un carreau fendu",
@@ -11787,17 +11776,6 @@
       "key": true,
       "sets": [
        "ar_carreau"
-      ]
-     },
-     {
-      "id": "montre",
-      "zone": "À son poignet",
-      "label": "La montre",
-      "text": "Edmée Escoffier portait sa montre à gauche, à cause du trousseau. Celle qui la regarde la porte aussi du côté gauche… de l’image. Quand l’une lève une main, l’autre lève la même, juste en face. **Personne ne salue comme cela. Sauf une glace.**",
-      "near": 9,
-      "key": true,
-      "sets": [
-       "ar_montre"
       ]
      },
      {
@@ -11816,6 +11794,28 @@
       "text": "Le même marbre, les mêmes lampes, le même silence. C’est ce qu’il y a de plus terrible, dans un couloir vide : rien ne ressemble autant à un autre couloir vide. **Un seul des sept a dit qu’il manquait un mot.** Il a vingt et un ans, et on lui a servi du mousseux.",
       "sets": [
        "ar_lumiere"
+      ]
+     },
+     {
+      "id": "montre",
+      "zone": "À son poignet",
+      "label": "La montre",
+      "text": "Edmée Escoffier portait sa montre à gauche, à cause du trousseau. Celle qui la regarde la porte aussi du côté gauche… de l’image. Quand l’une lève une main, l’autre lève la même, juste en face. **Personne ne salue comme cela. Sauf une glace.**",
+      "near": 9,
+      "key": true,
+      "sets": [
+       "ar_montre"
+      ]
+     },
+     {
+      "id": "rouge",
+      "zone": "Juste au-dessus d’elle",
+      "label": "Un point rouge",
+      "text": "Maintenant, il n’y est pas. Jeudi, il est là, au-dessus de sa tête, gros comme une tête d’épingle. Le logiciel a noté « poussière ? ». **C’est le voyant de la caméra. Toutes les trente secondes, elle se prend elle-même en photo, et elle ne se reconnaît pas.**",
+      "near": 9,
+      "key": true,
+      "sets": [
+       "ar_rouge"
       ]
      }
     ]
