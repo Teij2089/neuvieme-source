@@ -22,7 +22,7 @@ Dix-sept enquêtes indépendantes, avec la même application. On choisit l'enqu�
 | 16 | **La Dame du pont huit** — Une enquête à bord du paquebot L’Amarante | https://teij2089.github.io/neuvieme-source/la-dame-du-pont-huit/ | `print/la-dame-du-pont-huit/` |
 | 17 | **Noyer le poisson** — Une enquête au grand aquarium Le Nérée | https://teij2089.github.io/neuvieme-source/noyer-le-poisson/ | `print/noyer-le-poisson/` |
 
-**Les enquêtes en 3D** forment une application séparée, sur le même site : https://teij2089.github.io/neuvieme-source/3d/. Deux enquêtes : **Grandeur nature**, dans une ville miniature sous la neige, et **Un quart de tour**, sur une plateforme pétrolière dans la tempête. Sources, commandes et mode d'emploi pour en ajouter : [`3d/README.md`](3d/README.md).
+**Les enquêtes en 3D** forment une application séparée, sur le même site : https://teij2089.github.io/neuvieme-source/3d/. Trois enquêtes : **Grandeur nature**, dans une ville miniature sous la neige, **Un quart de tour**, sur une plateforme pétrolière dans la tempête, et **Le dos tourné**, dans une vieille banque, autour de sa salle des coffres. Sources, commandes et mode d'emploi pour en ajouter : [`3d/README.md`](3d/README.md).
 
 Chaque dossier `print/…` contient un fichier `A_LIRE_IMPRESSION.md` : réglages de l'imprimante et préparation de la boîte.
 

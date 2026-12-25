@@ -8,6 +8,7 @@ Même jeu (coopératif, 1 à 4 téléphones reliés par QR code, 3 actes, codes 
 |---|---|---|
 | 1 | **Grandeur nature** — Une enquête à Merlevent, haut Jura | https://teij2089.github.io/neuvieme-source/3d/grandeur-nature/ |
 | 2 | **Un quart de tour** — Une enquête en mer du Nord, plateforme Alcyon | https://teij2089.github.io/neuvieme-source/3d/un-quart-de-tour/ |
+| 3 | **Le dos tourné** — Une enquête à Corvanne, au Comptoir Saint-Éloi | https://teij2089.github.io/neuvieme-source/3d/le-dos-tourne/ |
 
 ## Ce qui est partagé avec le jeu d'origine, et ce qui ne l'est pas
 
@@ -37,7 +38,7 @@ Propre à la 3D :
 ```bash
 npm run build:3d        # construit docs/3d/
 npm run validate:3d     # construit, puis contrôle chaque épisode (cohérence, réponses recalculées, fuites)
-npm run test:3d         # validation, puis tous les tests (environ 18 minutes)
+npm run test:3d         # validation, puis tous les tests (environ 30 minutes)
 npm run photos:3d       # refait les photos du dossier à partir des décors
 npm run serve           # aperçu : http://localhost:8080/3d/
 ```
@@ -46,7 +47,7 @@ npm run serve           # aperçu : http://localhost:8080/3d/
 
 ## Ajouter un épisode
 
-Même format que les épisodes à dossier imprimé (lire `EPISODES.md`) : 3 actes, environ 41 pièces, 11 énigmes, 7 suspects, toutes les mécaniques. Le moteur n'est pas à modifier : l'écran de choix, les cadenas et les adresses suivent les dossiers présents. Seule la miniature de la boule à neige se dessine dans `stage/shelf.js`. Partir du pilote, `3d/episodes/grandeur-nature/`, ou de `3d/episodes/un-quart-de-tour/`.
+Même format que les épisodes à dossier imprimé (lire `EPISODES.md`) : 3 actes, environ 41 pièces, 11 énigmes, 7 suspects, toutes les mécaniques. Le moteur n'est pas à modifier : l'écran de choix, les cadenas et les adresses suivent les dossiers présents. Seule la miniature de la boule à neige se dessine dans `stage/shelf.js`. Partir du pilote, `3d/episodes/grandeur-nature/`, de `3d/episodes/un-quart-de-tour/` ou de `3d/episodes/le-dos-tourne/`.
 
 1. **`episode.json`** : `num`, `slug`, `title`, `subtitle`, `storage` (`ns3d-…`, unique), `cover` (une fonction de `COVER`, dans `stage/shelf.js`), `players`, `duration`, `age`, `pitch`.
 2. **`conception.md`** : l'histoire, la nuit minute par minute, la solution. À écrire d'abord. Une bonne enquête en 3D a un retournement qu'on ne peut voir qu'en tournant autour de quelque chose.
@@ -55,7 +56,7 @@ Même format que les épisodes à dossier imprimé (lire `EPISODES.md`) : 3 acte
 5. **`illus.mjs`**, **`photos.js`**, **`images/`** : dessins et photos des pièces.
 6. **`validate.mjs`** : recalcule chaque réponse à partir du texte des pièces.
 7. **Le code** : `node 3d/src/build/code.mjs <épisode>`. Seule l'empreinte va dans `episode.json`. Le code en clair reste dans `3d/access-codes.local.json`, jamais versionné, et n'est donné que dans le résumé final.
-8. **Les tests** : les gestes communs à tous les épisodes sont dans `3d/tests/pilote.mjs` et `vues.mjs`. Un fichier de test choisit son épisode par `process.env.NS3D_EP`, avant de charger `helpers.mjs`. Exemple à copier : `quart.mjs` et les fichiers `quart-*.test.mjs`.
+8. **Les tests** : les gestes communs à tous les épisodes sont dans `3d/tests/pilote.mjs` et `vues.mjs`. Un fichier de test choisit son épisode par `process.env.NS3D_EP`, avant de charger `helpers.mjs`. Exemples à copier : `quart.mjs` et les fichiers `quart-*.test.mjs`, ou `dos.mjs` et `dos-*.test.mjs`. Donner aussi au nouvel épisode un code d'essai, dans `T` et `swapOf` de `helpers.mjs` : les tests n'ont jamais besoin du vrai.
 
 ### Un décor
 
@@ -77,7 +78,13 @@ NS3D.define('cave', cave);
 
 Chaque point d'une scène (`ext.scenes[].hot[].id`) porte le nom d'un ancrage du décor. L'exemple complet le plus court est `decor/dessous.js` (fouille à la lampe torche). Une unité vaut un mètre.
 
-Avant de publier, relire chaque texte d'observation devant sa vue 3D, sur un écran de téléphone : tout ce qui est écrit doit se voir.
+Trois pièges, déjà rencontrés :
+
+- `yawR` se compte à partir de `yaw` (des écarts, pas des angles), `pitchR` est absolu ;
+- dans une fouille à la lampe (`look: { yaw, pitch, side }`), `pitch` est négatif quand on regarde d'en haut, pour que le regard descende quand le doigt descend. Pour tourner loin la tête, `yaw` peut aller jusqu'à une soixantaine de degrés ;
+- l'identifiant d'une action de lieu doit être unique dans tout l'épisode : le moteur retient « déjà fait » par ce seul nom.
+
+Avant de publier, relire chaque texte d'observation devant sa vue 3D, sur un écran de téléphone : tout ce qui est écrit doit se voir. Puis relire tout le dossier d'une traite, en comparant les écrans entre eux : une position, une date ou une hauteur écrite à deux endroits finit par diverger. Ce qui se répète d'un écran à l'autre se vérifie dans `validate.mjs`.
 
 ### Ce que les tests exigent d'un décor
 
