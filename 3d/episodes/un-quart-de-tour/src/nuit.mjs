@@ -2,7 +2,7 @@
 // frise, reconstitution avec les figurines, reconstitution avec les téléphones, film de la nuit.
 // Les points d'observation portent le nom des points d'ancrage des décors (dossier decor/). Chiffré acte par acte.
 import { travel as TRAJETS } from './base.mjs';
-import { AXE } from '../decor/alcyon.js';
+import { AXE, PHOTO } from '../decor/alcyon.js';
 
 const h = (id, zone, label, text, extra = {}) => ({ id, zone, label, text, ...extra });
 
@@ -59,7 +59,7 @@ export const scenes = [
 // ---------- La coursive telle qu'elle était à 21 h 40 ----------
 export const ar = [
   { id: 'soir', act: 2, title: 'La coursive, à 21 h 40', set: 'coursive', at: 'Jeudi, 21 h 40', atShort: 'Jeudi, 21 h 40',
-    cam: { target: [0.15, 0.32, -0.2], yaw: 16, pitch: 24, fit: [0.72, 0.62], fov: 32, pitchR: [-24, 78], zoomR: [0.2, 2.2], pan: [0.9, 0.3, 0.4] },
+    cam: { target: [2.3, 23.5, -2.1], yaw: 14, pitch: 25, fit: [4.7, 4.2], fov: 32, pitchR: [-24, 78], zoomR: [0.2, 2.2], pan: [9, 3, 4] },
     intro: 'Le laboratoire est parti d’une photo envoyée par Célian Ferracci à son frère, tellement il était fier de sa rambarde. D’un côté du rideau, la coursive de maintenant. De l’autre, la même, jeudi, **douze minutes avant qu’on l’éteigne**. Cherchez ce qui a changé.',
     hot: [
       h('plaque', 'Sous le pot', 'La plaque du milieu', 'Jeudi, à 21 h 40, elle est brune de rouille, comme ses voisines, avec un rond poli au milieu. Maintenant, elle est grise et propre. **Ce n’est pas la même.**', { key: true, sets: ['ar_plaque'] }),
@@ -228,6 +228,7 @@ const gensDe = (gens = {}) => Object.fromEntries(Object.entries(gens).map(([k, v
 const film = ({ gens, ...act }, { x, y, z, ...view }, extra = {}) => ({ set: 'film', act: { gens: gensDe(gens), ...act }, view: { target: [AXE(x), y, z], ...view }, ...extra });
 const dedans = (set, { gens, ...props }, view, extra = {}) => ({ set, props: { gens: gensDe(gens), ...props }, view, ...extra });
 const P = (t, shot, tags, narr) => ({ t, shot, tags, narr });
+const DE_LA_GRUE = Object.fromEntries(['target', 'yaw', 'pitch', 'dist', 'fov'].map((k) => [k, Array.isArray(PHOTO[k]) ? PHOTO[k].map((v) => +v.toFixed(4)) : +PHOTO[k].toFixed(4)])); // l'œil de Mirko, le même que pour la photo de la grive
 export const replay = {
   title: 'La nuit rejouée', credits: 'D’après l’enquête menée sur l’Alcyon. Les trois notes sont d’Abel Kermarec. Le gâteau est de Dagny Haugen. La photo de 22 h 55 est de Mirko Lazarevic. Bulot a fait ses cascades lui-même.',
   witnesses: [
@@ -242,7 +243,7 @@ export const replay = {
     P('22 h 46', film({ gens: { abel: { x: 11.9, z: -2.12, a: 142, arm: [-128, 4, -10, 0], nu: true } }, casque: 'crochet', appel: true }, { x: 12.2, y: 24.4, z: -2, yaw: 32, pitch: 6, fit: [3.2, 2.4] }), ['hint:sol', 'hint:hauteur'], 'Il accroche son casque au crochet vert. La petite lampe se lève, et se baisse. Au large, un projecteur répond. En cinq ans, ils ne se sont jamais vus. Il ferme les yeux.'),
     P('22 h 47', film({ gens: { abel: { x: 15.35, z: -2.1, a: 92, nu: true, pose: 'pas' } }, casque: 'crochet' }, { x: 15.9, y: 23.4, z: -2, yaw: 34, pitch: -13, fit: [3.4, 2.5] }), ['acc:quand', 'acc:ou', 'hint:acte2', 'hint:hauteur', 'frise:abel:22:47'], 'Do. Mi. À la passerelle, une femme regarde le plancher, puis elle finit sa phrase. À l’infirmerie, une autre dit : « C’est une vague. » Dans la cuisine, une troisième attend, avec ses gants.'),
     P('22 h 48', dedans('atelier-bord', { gens: { blaise: [1.08, -0.98, 24, 0, 0, { tete: [16, 14], lean: 5 }] }, nuit: true }, { target: [0.72, 1.02, -1.1], yaw: 27, pitch: 10, fit: [2.4, 2.0] }), ['acc:qui', 'frise:blaise:22:47'], 'Dans l’atelier, un homme écoute. Il attend la troisième. Il attend encore. Alors il tape du pied, sur le plancher, une fois, tout doucement.'),
-    P('22 h 55', { set: 'plateforme', props: { vue: 'grue', nord: false, grive: true }, pan: 5, push: 0.95 }, ['hint:photo', 'frise:mirko:22:52'], 'Tout en haut de la grue, une grive mange sa troisième miette. En dessous, la coursive est noire. Mirko Lazarevic sourit. Abel a éteint pour les oiseaux. Demain, il lui dira merci.'),
+    P('22 h 55', { set: 'plateforme', props: { vue: 'grue', nord: false, grive: true }, view: DE_LA_GRUE, pan: 5, push: 0.95 }, ['hint:photo', 'frise:mirko:22:52'], 'Tout en haut de la grue, une grive mange sa troisième miette. En dessous, la coursive est noire. Mirko Lazarevic sourit. Abel a éteint pour les oiseaux. Demain, il lui dira merci.'),
     P('22 h 58', film({ gens: { blaise: { x: 15.6, z: -2.1, a: 92, pose: 'quatre' } }, noir: true, harnais: true, plaque: 'descend' }, { x: 16.3, y: 23.5, z: -2, yaw: -26, pitch: 18, fit: [3.6, 2.5] }), ['acc:mise', 'hint:fausse', 'hint:acte3', 'frise:blaise:22:52'], 'Dans le noir, une plaque descend dans un trou. Elle entre du premier coup. Quatre attaches. La clé cherche, et cherche encore. La troisième est à l’envers. Ses mains ne le lui disent pas.'),
     P('23 h 05', film({ gens: { celian: { x: 36.05, z: -1.98, a: 118, lean: 6, arm: [-98, 4, -8, 0] } }, plaque: 'neuve' }, { x: 36.0, y: 23.95, z: -2.2, yaw: 20, pitch: 12, fit: [3.6, 2.6] }), ['acc:complice', 'hint:service', 'hint:ronde', 'frise:celian:23:12'], 'Célian Ferracci arrive à la borne 2, tout essoufflé. « Ronde complète. Bonne nuit, Abel », écrit la machine. « Bonne nuit », répond-il à sa place. Sur le tabouret, il y a une couverture pliée en quatre, et personne dessous.'),
     P('23 h 12', film({ gens: { blaise: { x: 17.3, z: -3.14, y: 31, a: -14, arm: [-90, 2, -2, 0] } }, casque: 'perche', plaque: 'neuve' }, { x: 16.8, y: 32.2, z: -1.7, yaw: -48, pitch: 8, fit: [4.4, 2.9] }), ['acc:mise', 'hint:noir', 'frise:blaise:23:12'], 'Il est dos au mur, à trois mètres du bord. Il tend la perche. Le casque se balance au bout. Le sel lui tombe sur l’épaule. Il ne regarde pas où il l’accroche. Il écoute.'),

@@ -364,7 +364,7 @@
     "baseColor": "#6d7b86",
     "coat": "#c8562a",
     "hair": "bob",
-    "hairC": "#b9b4ab",
+    "hairC": "#8b8d92",
     "skin": "rose",
     "legs": "#27313f",
     "scarf": "#22344f",
@@ -521,7 +521,7 @@
     "baseColor": "#6d7b86",
     "coat": "#7fa6bd",
     "hair": "braid",
-    "hairC": "#e9dfc2",
+    "hairC": "#dcab4a",
     "skin": "rose",
     "skirt": true,
     "apron": "#f6f3ea",
@@ -9101,15 +9101,15 @@
       "id": "sangle",
       "p": [
        0,
-       0.0115,
+       0.0145,
        0.2325
       ],
       "n": [
-       0,
+       0.3,
        1,
-       0.5
+       0.62
       ],
-      "zoom": 2.4,
+      "zoom": 3.3,
       "key": true,
       "label": "Le pli de la sangle",
       "text": "Un seul pli, très usé : tous les soirs, on accrochait ce casque au même crochet. Dans le pli, il y a de la peinture **verte**. Sur le pont principal, où on l’a trouvé, tout est jaune.",
@@ -10692,15 +10692,15 @@
     "atShort": "Jeudi, 21 h 40",
     "cam": {
      "target": [
-      0.15,
-      0.32,
-      -0.2
+      2.3,
+      23.5,
+      -2.1
      ],
-     "yaw": 16,
-     "pitch": 24,
+     "yaw": 14,
+     "pitch": 25,
      "fit": [
-      0.72,
-      0.62
+      4.7,
+      4.2
      ],
      "fov": 32,
      "pitchR": [
@@ -10712,9 +10712,9 @@
       2.2
      ],
      "pan": [
-      0.9,
-      0.3,
-      0.4
+      9,
+      3,
+      4
      ]
     },
     "intro": "Le laboratoire est parti d’une photo envoyée par Célian Ferracci à son frère, tellement il était fier de sa rambarde. D’un côté du rideau, la coursive de maintenant. De l’autre, la même, jeudi, **douze minutes avant qu’on l’éteigne**. Cherchez ce qui a changé.",
@@ -12731,6 +12731,17 @@
        "vue": "grue",
        "nord": false,
        "grive": true
+      },
+      "view": {
+       "target": [
+        0.03,
+        0.57,
+        0
+       ],
+       "yaw": -142.0253,
+       "pitch": 35.0066,
+       "dist": 0.8611,
+       "fov": 46
       },
       "pan": 5,
       "push": 0.95

@@ -3,11 +3,13 @@
 // Appelé par 3d/src/build/validate.mjs, après les contrôles communs à tous les épisodes.
 import fs from 'node:fs';
 import path from 'node:path';
+import { OUT3 } from '../../src/build/lib3d.mjs';
 import { NIVEAUX, PLAQUES, AXE, BORDS, GRUE } from './decor/alcyon.js';
 
 export default function ({ C, X, P, ok, text, flat, min, digits, list, trip, ep, flags }) {
   const A = Object.fromEntries(C.puzzles.map((z) => [z.id, z.answer]));
   const c = (id) => P[id].content; const table = (id, i = 0) => { const t = c(id).rows ? c(id) : c(id).table || c(id).sections.filter((s) => s.table)[i].table; return t.rows.map((r) => r.map(flat)); };
+  const ecrit = (id, re) => (list('objects3d').find((o) => o.id === id).props.ecrits || []).some((d) => re.test([].concat(d.text || d.lines || '').join(' ')));
   const row = (id, re, i = 0) => table(id, i).find((r) => r.some((x) => re.test(x))) || []; const field = (id, name) => flat((c(id).fields.find((f) => f[0].startsWith(name)) || [])[1]);
   const num = (s) => parseFloat(flat(s).replace(/[^\d,]/g, '').replace(',', '.')); const near = (a, b, e = 0.001) => Math.abs(a - b) < e;
   const hours = (s) => [...flat(s).matchAll(/(\d{1,2})(?::| h ?)(\d{2})/gi)].map((m) => +m[1] * 60 + +m[2]); const hour = (s) => hours(s)[0];
@@ -49,7 +51,7 @@ export default function ({ C, X, P, ok, text, flat, min, digits, list, trip, ep,
   ok(range(notes.sol) === 'Coursive nord' && range(+A.acte3) === 'Plancher de l’atelier de bord' && reg.at(-1)[1] === 160 && /Cent soixante plaques/.test(text('B04')) && /144 plaques/.test(text('A04')) && /trente-six par côté/.test(text('A04')) && PLAQUES === 36, `Énigme « acte3 » : la plaque ${A.acte3} vient de l’atelier`);
   const vus = list('scenes').find((s) => s.id === 'dessous').props.numeros; const k = vus.indexOf(A.acte3); ok(vus[k - 1] === '16' && vus[k + 1] === '18' && !vus.includes('17') && vus.every((n, i) => n === A.acte3 || +n === +vus[0] + i), 'Sous la coursive : 16, puis le numéro de trop, puis 18');
   const trou = list('scenes').find((s) => s.id === 'atelier').props.numeros.map(Number); ok(!trou.includes(+A.acte3) && trou.includes(+A.acte3 - 1) && trou.includes(+A.acte3 + 1) && trou.every((n) => range(n) === range(+A.acte3)), 'Atelier : il manque la bonne plaque au plancher');
-  ok(AXE(1) > AXE(36) && near(AXE(1) - AXE(2), 1) && near(AXE(notes.sol), 1.5), 'Maquette : trente-six plaques d’un mètre, la 17 au milieu'); ok(/\b17\b/.test(text('B08')) && list('objects3d').find((o) => o.id === 'plaque17').decals.some((d) => /^17$/.test([].concat(d.text).join(''))), 'La plaque remontée du fond porte le numéro 17');
+  ok(AXE(1) > AXE(36) && near(AXE(1) - AXE(2), 1) && near(AXE(notes.sol), 1.5), 'Maquette : trente-six plaques d’un mètre, la 17 au milieu'); ok(/\b17\b/.test(text('B08')) && ecrit('plaque17', /^17$/), 'La plaque remontée du fond porte le numéro 17');
   { // Ce qui trahit la fausse plaque
     const l = []; if (hz[17][0] !== hz[17][1]) l.push('note'); if (/Pas de rouille/.test(row('B04', /145 à 160/)[2]) && /Rouille/.test(row('B04', /1 à 36/)[2])) l.push('rouille'); if (/au-dessus des plaques 16, 17 et 18/.test(text('A06')) && /une goutte de peinture verte, de la veille/.test(text('B08'))) l.push('goutte');
     const boite = c('B05').check.rows.map((r) => num(r[1])); if (boite[0] - boite[1] === 4 && /quatre attaches/.test(text('B04')) && /Aucune/.test(text('B08'))) l.push('attaches'); ok(l.sort().join() === A.fausse, `Énigme « fausse » : ${l.join()}`);
@@ -107,7 +109,10 @@ export default function ({ C, X, P, ok, text, flat, min, digits, list, trip, ep,
   const conf = C.interrogations[C.culprit].nodes.find((n) => (n.sets || []).includes('blaise_aveu')); ok(conf && conf.requires.flags.length >= 3 && X.crack[0].sets.includes('blaise_aveu'), 'Aveu du coupable : au moins trois preuves, ou l’interrogatoire filmé'); ok(C.interrogations[C.accomplice].nodes.some((n) => (n.sets || []).includes('celian_aveu')), 'Aveu du complice présent');
   ok(C.interrogations.blaise.nodes.concat(C.interrogations.blaise.presents).filter((n) => /visière/.test(n.a)).every((n) => n.tell) && C.interrogations.blaise.nodes.concat(C.interrogations.blaise.presents).filter((n) => n.tell).length >= 6, 'La visière : le geste du menteur est montré chaque fois qu’il est écrit');
   { const L = (s) => s.split('-').map((n) => String.fromCharCode(64 + +n)).join(''); const nu = (s) => flat(s).normalize('NFD').replace(/[^a-z ]/gi, '').toUpperCase(); for (const p of X.cipher[0].pages) { const mots = p.cipher.split('/').map((x) => x.trim()).filter((x) => /^\d/.test(x)).map(L).join(' '); ok(mots.length > 5 && nu(p.plain).includes(mots), `Carnet, ${p.id} : « ${mots} » se lit dans la page déchiffrée`); } }
-  const decal = (id, re) => list('objects3d').find((o) => o.id === id).decals.some((d) => re.test([].concat(d.text).join(' '))); ok(decal('plaque17', /^17$/) && decal('compteur', /8 déc\. : 55/) && decal('harnais', /VISITEUR n° 3/) && decal('perche', /2,40 m/) && decal('attache', /HAUT/), 'Objets 3D : les inscriptions disent la même chose que les pièces');
+  ok(ecrit('plaque17', /^17$/) && ecrit('compteur', /8 déc\. : 55/) && ecrit('compteur', /JOURS SANS ACCIDENT/) && ecrit('harnais', /VISITEUR N° 3/) && ecrit('perche', /2,40 m/) && ecrit('attache', /HAUT/), 'Objets 3D : les inscriptions disent la même chose que les pièces');
+  { // Ces inscriptions arrivent par les données chiffrées : aucune ne doit rester dans decor.js, qui est public
+    const f = path.join(process.env.OUT3D ? path.resolve(process.env.OUT3D) : OUT3, ep.slug, 'decor.js'), mots = new Set(); const prends = (v) => { if (typeof v === 'string') { if (v.length >= 8 && !/^#|sans-serif|cursive/.test(v)) mots.add(v); } else if (v && typeof v === 'object') Object.values(v).forEach(prends); }; [...list('objects3d'), ...list('items'), ...list('scenes'), ...X.replay.frames.map((x) => x.shot)].forEach((o) => prends(o.props)); ok(mots.size > 30, 'Objets 3D : leurs inscriptions sont bien dans les données');
+    if (fs.existsSync(f)) { const dec = fs.readFileSync(f, 'utf8'), fuites = [...mots].filter((m) => dec.includes(m)); ok(!fuites.length, `Décor : inscription lisible en clair « ${fuites.join(' » « ')} »`); } }
   ok(['deux_gobelets', 'goutte_absente', 'attaches_neuves', 'casque_cle'].every((f) => flags.has(f)), 'Confrontation, plaques et carnet : leurs découvertes existent');
   ok(X.plan3d[0].doors.filter((d) => d.cam).length === 1 && /note ses ouvertures/.test(text('C10')) && X.plan3d[0].rooms.find((r) => r.id === 'nord').blind, 'Plan : une seule porte laisse une trace, et personne ne voit la coursive nord');
   { // La chronologie du dossier suit les pièces
