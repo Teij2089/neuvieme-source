@@ -1,0 +1,18 @@
+{
+  "name": "Mot Bidon !",
+  "short_name": "Mot Bidon !",
+  "description": "Le jeu des définitions inventées, de 3 à 10 joueurs, chacun sur son téléphone.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbf4e2",
+  "theme_color": "#fbf4e2",
+  "icons": [
+    { "src": "icone.svg?v=__VERSION__", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "icone-192.png?v=__VERSION__", "type": "image/png", "sizes": "192x192" },
+    { "src": "icone-512.png?v=__VERSION__", "type": "image/png", "sizes": "512x512" },
+    { "src": "icone-pleine-512.png?v=__VERSION__", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ]
+}
