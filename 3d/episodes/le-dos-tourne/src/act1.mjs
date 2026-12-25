@@ -234,7 +234,7 @@ export default [
     content: {
       ref: 'Sous-sol du Comptoir — vendredi 1er décembre, 0 h 45',
       plates: [
-        { img: 'loge-tube', alt: 'Dans une niche de marbre, un petit bureau : une lampe verte, un bloc de papier, et la bouche de laiton d’un tube, au clapet ouvert.', caption: 'Le bureau de Mme Escoffier. Le clapet du tube est **ouvert**. « Elle ne le fermait jamais, dit M. Diop. Elle aimait entendre la banque. » Au pied du bureau, la mallette de l’horloger.' },
+        { img: 'loge-tube', alt: 'Dans une niche de bois sombre, un petit bureau : une lampe verte, un bloc de papier, et la bouche de laiton d’un tube, au clapet ouvert.', caption: 'Le bureau de Mme Escoffier. Le clapet du tube est **ouvert**. « Elle ne le fermait jamais, dit M. Diop. Elle aimait entendre la banque. » Au pied du bureau, la mallette de l’horloger.' },
         { img: 'couloir-nord', alt: 'Un couloir de marbre éclairé par le plafond, un contour à la craie sur le carrelage, et deux longs traits gris qui y mènent.', caption: 'Le couloir, côté nord. Sur le carrelage, **deux traits gris** : le cuir de ses talons. Elle n’est pas tombée là. **On l’y a tirée**, sur un mètre à peine.' }
       ]
     },

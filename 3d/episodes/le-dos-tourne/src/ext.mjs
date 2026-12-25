@@ -198,18 +198,19 @@ export const map = {
 // Décalques et inscriptions : { p, n, u, size, text | path, color, bg, font, weight } ; mesures en mètres, angles en degrés.
 const MAIN = { font: 'Caveat, cursive', weight: 700 }; const GRAVE = { font: 'Oswald, sans-serif', weight: 600 };
 const S = (s, mat, color, o) => ({ s, mat, color, ...o });
-const BILLET = { g: 'bouchon', p: [-0.051, 0.0012, 0], n: [0, 1, 0], size: [0.09, 0.042], text: ['19 h 04.', 'La collègue', 's’est retournée.'], color: '#1f3a63', ...MAIN };
+const GRAVURE = { p: [-0.0125, 0.0655, 0.0095], n: [0, 1, 0.32], u: [0, 0.32, -1], size: [0.08, 0.0165], text: ['COMPTOIR SAINT-ÉLOI, 1911', 'À RENVOYER, S. V. P.'], color: '#4a3312', ...GRAVE };
+const BILLET = { g: 'bouchon', p: [-0.0675, 0.0012, 0], n: [0, 1, 0], size: [0.076, 0.041], text: ['19 h 04.', 'La collègue', 's’est retournée.'], color: '#1f3a63', ...MAIN };
 const ETIQUETTE = [{ p: [0.046, 0.075, 0.0016], n: [0, 0, 1], size: [0.031, 0.044], text: ['En cas', 'de perte :', '02 61 91', '06 62'], color: '#2a3550', ...MAIN }, { p: [0.046, 0.075, -0.0016], n: [0, 0, -1], size: [0.031, 0.046], text: ['La rangée,', 'puis le casier.', 'Cinq par rangée.', 'Pas de W : je', 'n’en connais pas.'], color: '#2a3550', ...MAIN }];
 const BADGE = [{ p: [0.06, 0.0592, 0.1], n: [0, 1, 0.06], u: [0, 0, -1], size: [0.05, 0.03], text: ['I. DIOP', 'Comptoir Saint-Éloi'], color: '#23313d', bg: '#eef1ee', ...GRAVE }];
 const CADRAN = Array.from({ length: 10 }, (_, i) => { const a = (i * 36 * Math.PI) / 180; return { p: [Math.sin(a) * 0.0262, 0.068 + Math.cos(a) * 0.0262, 0.0192], n: [0, 0, 1], size: [0.0082, 0.0058], text: String(i * 12), color: '#1d1a16', ...GRAVE }; });
 const VANIER = { p: [0, 0.066, -0.0184], n: [0, 0, -1], size: [0.058, 0.03], text: ['VANIER, BESANÇON', 'N° 4'], color: '#3a2a14', ...GRAVE };
-const BAGAGE = { p: [0.0715, 0.0245, 0.0335], n: [0, 0.5, 0.87], size: [0.05, 0.024], text: ['Corvanne,', '2034'], color: '#27406b', ...MAIN };
+const BAGAGE = { p: [0.0705, 0.0571, 0.0595], n: [0, 0.5, 0.87], size: [0.05, 0.024], text: ['Corvanne,', '2034'], color: '#27406b', ...MAIN };
 const N88 = [{ p: [0.03, 0.105, 0.0046], n: [0, 0, 1], size: [0.036, 0.022], text: '88', color: '#1d1a16', bg: '#d9c48c', ...GRAVE }, { p: [-0.004, 0.078, -0.0046], n: [0, 0, -1], size: [0.062, 0.02], text: '05/01/2027', color: '#4a4f55', ...MAIN }, { p: [0.042, 0.079, -0.0046], n: [0, 0, -1], size: [0.015, 0.015], path: 'M12,14 L88,86 M86,12 L14,90', color: '#4a4f55', fill: false, stroke: true, w: 9 }];
 const N23 = [{ p: [0, 0.041, 0.0858], n: [0, 0, 1], size: [0.036, 0.022], text: '23', color: '#1d1a16', bg: '#d9c48c', ...GRAVE }, { p: [-0.078, 0.0216, 0.012], n: [0, 1, 0], u: [0.12, 0, -1], size: [0.072, 0.02], text: '1 850 €', color: '#27406b', ...MAIN }, { p: [0.062, 0.0142, -0.026], n: [0, 1, 0], u: [-0.1, 0, -1], size: [0.086, 0.036], text: ['Vous pouvez', 'respirer.'], color: '#1f3a63', ...MAIN }];
-const QUINTARD = [{ p: [0, 0.0004, 0.12], n: [0, 1, 0], u: [0, 0, -1], size: [0.15, 0.012], text: 'MAISON QUINTARD, MIROITIERS, 1911', color: '#6a4a1c', ...GRAVE }];
+const QUINTARD = [{ p: [0.065, 0.0004, 0.213], n: [0, 1, 0], u: [0, 0, -1], size: [0.15, 0.012], text: 'MAISON QUINTARD, MIROITIERS, 1911', color: '#6a4a1c', ...GRAVE }];
 
 export const items = [
-  { id: 'navette', act: 1, name: 'La dernière navette', sample: 'guichets', where: 'Dans le panier du guichet 3, bien refermée', desc: 'Un étui de laiton, gros comme une bouteille, avec deux bagues de feutre. Il est arrivé du sous-sol jeudi soir, à 19 h 04. Il est encore plein. Prenez-le en main, et dévissez.', model: 'objet-navette', props: { ecrits: [BILLET] }, view: [24, 26] },
+  { id: 'navette', act: 1, name: 'La dernière navette', sample: 'guichets', where: 'Dans le panier du guichet 3, bien refermée', desc: 'Un étui de laiton, gros comme une bouteille, avec deux bagues de feutre. Il est arrivé du sous-sol jeudi soir, à 19 h 04. Il est encore plein. Prenez-le en main, et dévissez.', model: 'objet-navette', props: { ecrits: [GRAVURE, BILLET] }, view: [24, 26] },
   { id: 'trousseau', act: 1, name: 'Le trousseau d’Edmée Escoffier', desc: 'Quatre clés, une étiquette, et un petit carton avec du fil et une aiguille. Elle le tenait dans la main droite, et il a fallu lui demander la permission. Tournez-le : l’étiquette est écrite des deux côtés.', model: 'objet-trousseau', props: { ecrits: ETIQUETTE }, view: [16, 10] },
   { id: 'graisse', act: 1, name: 'Un peu de graisse noire', desc: 'Prise derrière une des quatre grandes glaces du couloir, là où personne ne passe jamais. La brigadière ne sait plus laquelle : elle avait déjà fait trois fois le tour. Elle en a aussi sur la casquette.', view: [18, 34],
     parts: [S('cyl', 'glass', '#e4eef0', { r: 0.034, h: 0.004, at: [0, 0.002, 0], seg: 48 }), S('ring', 'glass', '#e4eef0', { r: 0.0335, t: 0.0016, at: [0, 0.0055, 0], rot: [90, 0, 0] }), S('ball', 'gloss', '#15130f', { r: 0.011, at: [-0.004, 0.0048, 0.002], scale: [1.5, 0.34, 1.05] }), S('ball', 'gloss', '#1c1914', { r: 0.006, at: [0.011, 0.0052, -0.006], scale: [1.3, 0.5, 0.9] }), S('ball', 'gloss', '#15130f', { r: 0.0035, at: [-0.016, 0.0052, -0.009], scale: [1.2, 0.5, 1] }),
@@ -259,13 +260,13 @@ export const dna = [
 export const objects3d = [
   { id: 'navette', act: 1, item: 'navette', name: 'La dernière navette', view: [24, 26], model: 'objet-navette',
     intro: 'Un étui de laiton de 1911. Pendant cent vingt-trois ans, tout ce qui comptait dans cette banque est passé là-dedans. Tournez-le, puis dévissez le bouchon.',
-    opens: { g: 'bouchon', label: 'Dévisser le bouchon', back: 'Revisser le bouchon', move: [0.115, 0.012, 0.02], rot: [360, 0, 0], look: [8, 46] },
-    props: { ecrits: [BILLET] },
+    opens: { g: 'bouchon', label: 'Dévisser le bouchon', back: 'Revisser le bouchon', move: [0.108, -0.0046, 0.012], rot: [360, 0, 0], look: [8, 46] },
+    props: { ecrits: [GRAVURE, BILLET] },
     marks: [
       { id: 'gravure', p: [-0.012, 0.0655, 0.009], n: [0, 1, 0.45], zoom: 1.4, label: 'Une gravure', text: '« Comptoir Saint-Éloi, 1911. À renvoyer, s. v. p. » Le « s. v. p. » est presque effacé, à l’endroit où l’on pose le pouce. **En cent vingt-trois ans, on l’a toujours renvoyée.**', sets: ['navette_gravure'] },
       { id: 'feutre', p: [-0.074, 0.071, 0.012], n: [0, 1, 0.5], zoom: 1.6, key: true, label: 'La bague de feutre', text: 'Elle a été recousue, à tout petits points, avec du **fil rouge**. C’est propre, c’est serré, et cela ne se voit que si on le cherche. Quelqu’un, au sous-sol, réparait les choses sans le dire.', sets: ['navette_fil'] },
-      { id: 'billet', p: [0.126, 0.0496, 0.02], n: [0, 1, 0.3], needs: 'open', zoom: 1.2, key: true, zone: 'Sorti avec le bouchon', label: 'Le dernier billet', text: '« **19 h 04. La collègue s’est retournée.** » L’heure est juste, l’écriture est ronde, et la main ne tremble pas. Après celui-là, il n’y en a plus.', sets: ['navette_billet'] },
-      { id: 'point', p: [0.158, 0.0496, 0.034], n: [0, 1, 0.3], needs: 'open', zoom: 2.6, zone: 'Au bout de la phrase', label: 'Le point', text: 'Un point. Pas un point d’exclamation, pas trois petits points. Un point tout rond, bien appuyé. **Elle n’appelait pas au secours. Elle annonçait une nouvelle.**', sets: ['navette_point'] }
+      { id: 'billet', p: [0.1025, 0.0345, 0.012], n: [0, 1, 0.3], needs: 'open', zoom: 1.2, key: true, zone: 'Sorti avec le bouchon', label: 'Le dernier billet', text: '« **19 h 04. La collègue s’est retournée.** » L’heure est juste, l’écriture est ronde, et la main ne tremble pas. Après celui-là, il n’y en a plus.', sets: ['navette_billet'] },
+      { id: 'point', p: [0.129, 0.0345, 0.0265], n: [0, 1, 0.3], needs: 'open', zoom: 2.6, zone: 'Au bout de la phrase', label: 'Le point', text: 'Un point. Pas un point d’exclamation, pas trois petits points. Un point tout rond, bien appuyé. **Elle n’appelait pas au secours. Elle annonçait une nouvelle.**', sets: ['navette_point'] }
     ] },
   { id: 'trousseau', act: 1, item: 'trousseau', name: 'Le trousseau d’Edmée Escoffier', view: [16, 10], model: 'objet-trousseau',
     intro: 'Le docteur Malzac l’a suspendu à un petit portant, « pour que vous puissiez en faire le tour ». Il a eu raison : la moitié de ce qu’il raconte est derrière.',
@@ -302,9 +303,9 @@ export const objects3d = [
     props: { ecrits: [BAGAGE] },
     marks: [
       { id: 'verre', p: [-0.0985, 0.19, 0.008], n: [-0.4, 0.2, 1], zoom: 1.4, key: true, label: 'Pas une fêlure', text: 'Du verre soufflé en 1911, fin comme une coquille d’œuf. Dehors, il gelait, et il y avait du vent. **Pour le descendre entier, il faut deux mains, de la patience, et ne penser à rien d’autre.** Celui qui a fait cela à 19 h 08 n’était pas ailleurs.', sets: ['lettre_deux_mains'] },
-      { id: 'fils', p: [0.02, 0.006, -0.012], n: [0.1, 0.3, 1], zoom: 1.7, label: 'Les fils', text: 'Un bleu, un brun. On ne les a pas arrachés : on les a dévissés, repliés, et protégés, chacun dans son petit bout de ruban adhésif. **C’est le travail de quelqu’un qui a l’intention de la rallumer.**', sets: ['lettre_fils'] },
-      { id: 'bagage', p: [0.0715, 0.026, 0.036], n: [0, 0.5, 1], zoom: 1.5, key: true, label: 'Une étiquette de bagage', text: '« Corvanne, 2034. » L’encre est sèche depuis longtemps, et la ficelle est déjà nouée. **Il l’avait écrite avant de venir.** On ne vole pas une lettre avec six mois d’avance. On la choisit.', sets: ['lettre_etiquette'] },
-      { id: 'dos', p: [0.1, 0.19, -0.02], n: [0.35, 0.2, -1], zoom: 1.4, zone: 'Au dos', label: 'Une trace de pouce', text: 'Dans la suie de l’enseigne, un pouce, bien net, et au-dessus, un carré tout propre. Il a essuyé un coin avec sa manche, pour voir la couleur du verre. **Il a dû la regarder longtemps, avant de se décider.**', sets: ['lettre_pouce'] }
+      { id: 'fils', p: [0.0005, 0.052, 0.04], n: [0.1, 0.3, 1], zoom: 1.7, label: 'Les fils', text: 'Un bleu, un brun. On ne les a pas arrachés : on les a dévissés, repliés, et protégés, chacun dans son petit bout de ruban adhésif. **C’est le travail de quelqu’un qui a l’intention de la rallumer.**', sets: ['lettre_fils'] },
+      { id: 'bagage', p: [0.0705, 0.0585, 0.0605], n: [0, 0.5, 1], zoom: 1.5, key: true, label: 'Une étiquette de bagage', text: '« Corvanne, 2034. » L’encre est sèche depuis longtemps, et la ficelle est déjà nouée. **Il l’avait écrite avant de venir.** On ne vole pas une lettre avec six mois d’avance. On la choisit.', sets: ['lettre_etiquette'] },
+      { id: 'dos', p: [0.1, 0.19, -0.0125], n: [0.35, 0.2, -1], zoom: 1.4, zone: 'Au dos', label: 'Une trace de pouce', text: 'Dans la suie de l’enseigne, un pouce, bien net, et au-dessus, un carré tout propre. Il a essuyé un coin avec sa manche, pour voir la couleur du verre. **Il a dû la regarder longtemps, avant de se décider.**', sets: ['lettre_pouce'] }
     ] },
   { id: 'porte88', act: 3, item: 'porte88', name: 'La porte du casier 88', view: [-24, 12], model: 'objet-porte',
     intro: 'Seize centimètres sur douze, et quatre kilos d’acier. Devant, un numéro. Derrière, personne ne regarde jamais : quand un casier est ouvert, on regarde dedans.',
@@ -327,14 +328,14 @@ export const objects3d = [
     ] },
   { id: 'glace', act: 3, piece: 'B04', name: 'La glace, au dixième', view: [146, 26], model: 'objet-glace',
     intro: 'En 1911, la maison Quintard livrait ses glaces avec une maquette, pour expliquer. La brigadière l’a retrouvée aux archives, et Perrine Dargent y a reporté, au crayon gras, tout ce qu’elle a relevé sur la vraie, celle du coin nord-ouest. Faites le tour, et poussez-la.',
-    opens: { g: 'glace', label: 'Rabattre la glace', back: 'La laisser revenir', move: [0, 0, 0], rot: [0, -41, 0], look: [128, 34] },
+    opens: { g: 'glace', label: 'Rabattre la glace', back: 'La laisser revenir', move: [0, 0, 0], rot: [0, -37.5, 0], look: [128, 34] },
     props: { ecrits: QUINTARD },
     marks: [
       { id: 'contrepoids', p: [-0.0605, 0.15, -0.0605], n: [-0.7, 0.35, -0.7], zoom: 1.3, label: 'Le contrepoids', text: 'Une chaîne, une poulie, un poids de fonte. On lâche la glace, et elle revient toute seule, en quatre secondes. **Sur la vraie, la graisse est marquée en long : quelqu’un s’est tenu là, le dos contre la chaîne.**', sets: ['glace_contrepoids'] },
       { id: 'crochet', p: [0.176, 0.12, 0.0745], n: [0.3, 0.2, -1], zoom: 1.6, key: true, label: 'Le crochet', text: 'Il tient la glace rabattue, et il se défait des deux côtés. L’anneau est rayé, tout neuf. **À la place du crochet, on y a mis autre chose, pendant une heure.**', sets: ['glace_crochet'] },
-      { id: 'mains', p: [0.062, 0.138, 0.0625], n: [-0.1, 0.1, -1], needs: 'open', zoom: 1.2, key: true, zone: 'Au dos de la glace', label: 'Deux mains', text: 'Deux mains à plat, les doigts écartés, à un mètre quarante du sol. La gauche a glissé un peu. **On ne pousse pas une porte avec les dix doigts. On fait cela pour se retenir, ou pour que quelqu’un n’entre pas.**', sets: ['glace_mains'] },
-      { id: 'perles', p: [0.147, 0.15, 0.064], n: [1, 0.15, -0.2], needs: 'open', zoom: 1.8, key: true, zone: 'Sur la tranche', label: 'Neuf perles', text: 'La baguette a plus de deux cents perles de laiton. **Neuf d’entre elles sont plus propres que les autres**, à un mètre cinquante du sol, toutes voisines. Quelqu’un les a essuyées une par une, avec un chiffon très doux.', sets: ['glace_perles'] },
-      { id: 'passage', p: [0.147, 0.166, 0.072], n: [0.9, 0.35, -0.45], needs: 'open', zoom: 1.5, key: true, zone: 'Entre la glace et le marbre', label: 'Le passage', text: 'Quand la glace n’est pas tout à fait rabattue, il reste seize centimètres entre son bord et le montant de marbre. **C’est la largeur d’un visage.** Elle n’a pas voulu passer. Elle a juste voulu voir.', sets: ['glace_passage'] }
+      { id: 'mains', p: [0.0605, 0.1385, 0.0565], n: [-0.1, 0.1, -1], needs: 'open', zoom: 1.2, key: true, zone: 'Au dos de la glace', label: 'Deux mains', text: 'Deux mains à plat, les doigts écartés, à un mètre quarante du sol. La gauche a glissé un peu. **On ne pousse pas une porte avec les dix doigts. On fait cela pour se retenir, ou pour que quelqu’un n’entre pas.**', sets: ['glace_mains'] },
+      { id: 'perles', p: [0.1455, 0.1465, 0.0503], n: [1, 0.15, -0.2], needs: 'open', zoom: 1.8, key: true, zone: 'Sur la tranche', label: 'Neuf perles', text: 'La baguette a plus de deux cents perles de laiton. **Neuf d’entre elles sont plus propres que les autres**, à un mètre cinquante du sol, toutes voisines. Quelqu’un les a essuyées une par une, avec un chiffon très doux.', sets: ['glace_perles'] },
+      { id: 'passage', p: [0.1455, 0.17, 0.0612], n: [0.9, 0.35, -0.45], needs: 'open', zoom: 1.5, key: true, zone: 'Entre la glace et le marbre', label: 'Le passage', text: 'Quand la glace n’est pas tout à fait rabattue, il reste seize centimètres entre son bord et le montant de marbre. **C’est la largeur d’un visage.** Elle n’a pas voulu passer. Elle a juste voulu voir.', sets: ['glace_passage'] }
     ] }
 ];
 
@@ -576,7 +577,7 @@ export const msgs = [
 // ---------- Journal télévisé (entre les enveloppes) ----------
 const TV = { channel: 'TÉLÉ GRANDE COURONNE', anchor: 'Corinne Maubert' };
 export const news = [
-  { act: 2, ...TV, title: 'Morte entre deux images', img: 'tv-1', alt: 'Un plateau de télévision. Derrière la journaliste, la façade d’une petite banque de pierre, dans la nuit, avec une lettre éteinte.',
+  { act: 2, ...TV, title: 'Morte entre deux images', img: 'tv-1', alt: 'Une journaliste, un micro à la main. Derrière elle, dans la nuit, la façade d’une petite banque de pierre, et ses grandes lettres. L’une est éteinte.',
     ticker: ['Corvanne : la porte forte ne s’ouvrira qu’à 8 h 30', 'Le Comptoir Saint-Éloi ferme ses portes, 123 ans après les avoir ouvertes', 'Météo : moins quatre degrés, et du soleil, mais plus tard'],
     lines: [
       L('maubert', 'Bonjour. Ici Corinne Maubert, en direct de la place de l’Horloge, où il fait moins quatre. Dans cette banque, derrière moi, une employée est morte hier soir, sous les yeux de sept témoins. Ils ne l’ont pas vue. Ils la regardaient.'),
@@ -591,7 +592,7 @@ export const news = [
       { t: 'Pendant une heure, la caméra du couloir est tombée en panne.', false: true, why: 'Faux. Elle a pris deux images par minute, toute la soirée, sans en manquer une seule (A05). Elle n’était pas en panne. Elle regardait autre chose.' },
       { t: 'Ce matin, 214 clients viendront vider leur casier.', false: false, why: 'Vrai. À partir de 8 h 30. C’est écrit dans la lettre du 16 novembre (B07).' }
     ] },
-  { act: 3, ...TV, title: 'Le casse du siècle, ou presque', img: 'tv-2', alt: 'La même journaliste. Derrière elle, la place à l’aube, et une longue file de gens emmitouflés devant la banque.',
+  { act: 3, ...TV, title: 'Le casse du siècle, ou presque', img: 'tv-2', alt: 'La même journaliste, à l’aube. Derrière elle, une longue file de gens emmitouflés, devant la banque.',
     ticker: ['Corvanne : six casiers forcés au Comptoir Saint-Éloi', 'Devant la banque, on distribue des couvertures et des croissants', 'Un cafetier ouvre sa terrasse par moins quatre'],
     lines: [
       L('maubert', 'Corinne Maubert, toujours en direct, et toujours par moins quatre. Coup de théâtre : dans la salle des coffres, six casiers ont été forcés. Nous parlons d’un vol, d’un très grand vol. Enfin, d’un vol.'),

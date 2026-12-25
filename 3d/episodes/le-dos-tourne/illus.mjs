@@ -1,0 +1,47 @@
+// Le dessin propre au « Dos tourné » : l'affiche de sécurité du sous-sol, vue de dessus, le nord en haut.
+// Tracée d'après les mêmes nombres que les maquettes (decor/banque.js) : rien n'est posé à la main.
+import { LARGE, CARREAU, AXE, BLOC, MURS, TOUR, COINS, PORTE, LOGE, SAS, TRAPPE, CONDUIT, PLAQUES, DEDANS, casier } from './decor/banque.js';
+
+const n1 = (x) => Math.round(x * 10) / 10; const hash = (x, y = 0) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+const VERT = '#1f4a3c', OR = '#b98f3a', ENCRE = '#26302e', PAPIER = '#f4eedd', MARBRE = '#e9dfc9', ROUGE = '#b8402f', STYLO = '#2b4a94', ACIER = '#56646b';
+
+function plan() {
+  const W = 720, H = 780, M = 45, CX = 331, CY = 338, X = (x) => n1(CX + x * M), Z = (z) => n1(CY + z * M); // M : un mètre
+  const T = (x, y, t, o = {}) => `<text x="${n1(x)}" y="${n1(y)}" font-family="${o.f || 'Oswald, sans-serif'}" font-size="${o.s || 24}" font-weight="${o.w || 600}" fill="${o.c || ENCRE}" text-anchor="${o.a || 'middle'}"${o.r ? ` transform="rotate(${o.r} ${n1(x)} ${n1(y)})"` : ''}${o.l ? ` letter-spacing="${o.l}"` : ''}${o.h ? ` stroke="${o.h}" stroke-width="5" stroke-linejoin="round" paint-order="stroke"` : ''}>${t}</text>`;
+  const R = (x, z, w, d, fill, o = '') => `<rect x="${X(x - w / 2)}" y="${Z(z - d / 2)}" width="${n1(w * M)}" height="${n1(d * M)}" fill="${fill}" ${o}/>`;
+  // Le marbre du sol, veiné ; la ligne de carreaux, un noir, un blanc
+  const veines = Array.from({ length: 26 }, (_, i) => { const x = -MURS.x + hash(i, 1) * (2 * MURS.x - 1.7), z = -MURS.z + 0.7 + hash(i, 2) * (2 * MURS.z - 1.4); return `M${X(x)},${Z(z)}q${n1(14 + hash(i, 3) * 26)},${n1((hash(i, 4) - 0.5) * 40)} ${n1(30 + hash(i, 5) * 40)},${n1((hash(i, 6) - 0.5) * 60)}`; }).join('');
+  const nx = Math.round((2 * AXE.x) / CARREAU), nz = Math.round((2 * AXE.z) / CARREAU); const ligne = []; for (let i = 0; i < nx; i++) ligne.push([-AXE.x + i * CARREAU, -AXE.z], [AXE.x - i * CARREAU, AXE.z]); for (let i = 0; i < nz; i++) ligne.push([AXE.x, -AXE.z + i * CARREAU], [-AXE.x, AXE.z - i * CARREAU]);
+  if (ligne.length * CARREAU !== TOUR) throw new Error('Le tour du couloir ne tombe pas juste');
+  const carreaux = ligne.map(([x, z]) => R(x, z, CARREAU, CARREAU, Math.round((x + z + 20) / CARREAU) % 2 ? '#3a3a42' : '#fffdf6', 'stroke="#8d846f" stroke-width="1"')).join('');
+  // Les casiers, le long des murs de la salle forte
+  let murs = ''; for (let n = 1; n <= 240; n += 8) { const k = casier(n), l = 0.36, p = 0.3; const [x, z, w, d] = k.mur === 'o' ? [-DEDANS.x + p / 2, -k.x, p, l] : k.mur === 'e' ? [DEDANS.x - p / 2, k.x, p, l] : [-k.x, DEDANS.z - p / 2, l, p]; murs += R(x, z, w, d, '#c9a552', 'stroke="#6d5220" stroke-width="1.4"'); }
+  const glace = (c) => `<path d="M${X(c.gond[0])},${Z(c.gond[1])}L${X(c.libre[0])},${Z(c.libre[1])}" stroke="${OR}" stroke-width="11" stroke-linecap="round"/><path d="M${X(c.gond[0])},${Z(c.gond[1])}L${X(c.libre[0])},${Z(c.libre[1])}" stroke="#cfe6ea" stroke-width="5.5" stroke-linecap="round"/>`;
+  const coin = (c) => `<path d="M${X(c.gond[0])},${Z(c.gond[1])}L${X(c.sx * MURS.x)},${Z(c.sz * MURS.z)}L${X(c.libre[0])},${Z(c.libre[1])}Z" fill="#8d9693"/>`; // derrière la glace : rien pour le visiteur
+  const plaque = (mot, [x, z]) => { const debout = Math.abs(x) > BLOC.x, l = mot.length * 14.5 + 20; return `<g transform="translate(${X(x)} ${Z(z)})${debout ? ' rotate(-90)' : ''}"><rect x="${-l / 2}" y="-17" width="${l}" height="34" rx="3" fill="#fbf8ee" stroke="${VERT}" stroke-width="3"/>${T(0, 9, mot, { s: 25, w: 700, c: VERT, l: 1 })}</g>`; };
+  const cote = (x0, z0, x1, z1, t, dx, dz) => { const v = x0 === x1; const f = (x, z, a) => `<path d="M${x},${z}l-9,-4.5v9Z" fill="${ENCRE}" transform="rotate(${a} ${x} ${z})"/>`; const A = [X(x0) + dx, Z(z0) + dz], B = [X(x1) + dx, Z(z1) + dz]; return `<path d="M${n1(A[0])},${n1(A[1])}L${n1(B[0])},${n1(B[1])}" stroke="${ENCRE}" stroke-width="2"/><rect x="${n1((A[0] + B[0]) / 2 - (v ? 14 : 26))}" y="${n1((A[1] + B[1]) / 2 - (v ? 26 : 14))}" width="${v ? 28 : 52}" height="${v ? 52 : 28}" fill="${PAPIER}"/>${f(n1(B[0]), n1(B[1]), v ? 90 : 0)}${f(n1(A[0]), n1(A[1]), v ? 270 : 180)}${v ? T((A[0] + B[0]) / 2 + 9, (A[1] + B[1]) / 2, t, { s: 26, r: -90, w: 700, h: PAPIER }) : T((A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + 9, t, { s: 26, w: 700, h: PAPIER })}`; };
+  const yb = Z(MURS.z + LOGE.d) + 38; // le bas de la légende
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plan du sous-sol, le nord en haut. Un couloir de marbre fait le tour de la salle forte : neuf mètres au nord et au sud, six mètres à l’est et à l’ouest, et une ligne de soixante carreaux. À chaque coin, une grande glace en biais. Porte forte et caméra au milieu du sud, le bureau en face, dans une niche. Le sas au milieu de l’est. Trappe et conduit au nord.">
+    <rect width="${W}" height="${H}" fill="${PAPIER}"/><rect width="${W}" height="88" fill="${VERT}"/>${T(24, 58, 'LE SOUS-SOL', { s: 46, w: 700, a: 'start', c: PAPIER, l: 1 })}${T(W - 24, 37, 'Comptoir Saint-Éloi', { s: 25, a: 'end', c: '#e9cf8e', w: 500 })}${T(W - 24, 69, `${ligne.length} carreaux de ${CARREAU * 100} cm`, { s: 25, a: 'end', c: PAPIER, w: 500 })}
+    <rect x="${X(-MURS.x) - 11}" y="${Z(-MURS.z) - 11}" width="${n1(2 * MURS.x * M) + 22}" height="${n1(2 * MURS.z * M) + 22}" fill="#a39a86"/>${R(0, MURS.z + LOGE.d / 2 + 0.1, LOGE.w + 0.4, LOGE.d + 0.4, '#a39a86')}${R(MURS.x + SAS.d / 2 + 0.1, SAS.z, SAS.d + 0.4, SAS.w + 0.4, '#a39a86')}
+    ${R(0, 0, 2 * MURS.x, 2 * MURS.z, MARBRE)}${R(0, MURS.z + LOGE.d / 2, LOGE.w, LOGE.d + 0.1, '#c99a6a')}${R(MURS.x + SAS.d / 2 + 0.05, SAS.z, SAS.d + 0.1, SAS.w, '#cfe0dc')}<path d="${veines}" fill="none" stroke="#c9b98f" stroke-width="2" opacity=".7"/>${carreaux}
+    ${R(0, 0, 2 * BLOC.x, 2 * BLOC.z, ACIER, `stroke="${ENCRE}" stroke-width="3"`)}${R(0, 0, 2 * DEDANS.x, 2 * DEDANS.z, '#dfe4e2', `stroke="${ENCRE}" stroke-width="2"`)}${murs}
+    ${COINS.map(coin).join('')}${COINS.map(glace).join('')}
+    <path d="M${X(-PORTE.r)},${Z(BLOC.z)}H${X(PORTE.r)}" stroke="#eef3f4" stroke-width="13"/><path d="M${X(-PORTE.r)},${Z(BLOC.z)}H${X(PORTE.r)}" stroke="${ENCRE}" stroke-width="13" stroke-dasharray="4 9"/>
+    ${T(CX, CY - 12, 'SALLE FORTE', { s: 32, w: 700, l: 1 })}${T(CX, CY + 24, '240 casiers', { s: 25, w: 500 })}${T(CX, CY + 60, 'Porte forte', { s: 24, w: 600, c: ACIER })}
+    ${R(TRAPPE.x, -BLOC.z, TRAPPE.w, 0.24, ROUGE)}${R(CONDUIT.x, -BLOC.z, CONDUIT.w, 0.24, '#e9f1f2', `stroke="${ENCRE}" stroke-width="2"`)}${T(X(TRAPPE.x) + 6, Z(-DEDANS.z) + 30, 'Trappe', { s: 24, c: ROUGE })}${T(X(CONDUIT.x) - 6, Z(-DEDANS.z) + 30, 'Conduit', { s: 24, w: 500 })}
+    ${R(0, MURS.z + LOGE.d - 0.34, 1.62, 0.6, '#7a4a2c', 'rx="3"')}${T(CX, Z(MURS.z + LOGE.d - 0.34) + 8.5, 'Bureau', { s: 24, c: '#fbf3e2' })}${T(X(MURS.x + SAS.d / 2) + 1, Z(0) + 9, 'SAS', { s: 26, w: 700, c: VERT })}
+    <g transform="translate(${X(0.42)} ${Z(BLOC.z + 0.42)})"><path d="M-6,0L-74,-17V17Z" fill="${ROUGE}" opacity=".28"/><rect x="-8" y="-9" width="25" height="18" rx="4" fill="${ENCRE}"/><circle cx="-9" cy="0" r="6" fill="${ROUGE}"/></g>
+    ${Object.entries(PLAQUES).map(([m, p]) => plaque(m, p)).join('')}
+    ${cote(-AXE.x, -MURS.z, AXE.x, -MURS.z, `${2 * AXE.x} m`, 0, -33)}${cote(-MURS.x, AXE.z, -MURS.x, -AXE.z, `${2 * AXE.z} m`, -34, 0)}
+    <circle cx="${X(AXE.x + 0.05)}" cy="${Z(0.95)}" r="12" fill="${ROUGE}" stroke="${PAPIER}" stroke-width="3.5"/><path d="M${X(MURS.x) + 48},${Z(MURS.z) - 62}C${X(MURS.x) + 38},${Z(1.9)} ${X(MURS.x) + 4},${Z(1.2)} ${X(AXE.x + 0.4)},${Z(1.02)}" fill="none" stroke="${ROUGE}" stroke-width="3.5" stroke-linecap="round"/>${T(W - 14, Z(MURS.z) - 34, 'VOUS ÊTES', { s: 25, a: 'end', c: ROUGE, w: 700, h: PAPIER })}${T(W - 14, Z(MURS.z) - 5, 'ICI', { s: 25, a: 'end', c: ROUGE, w: 700, h: PAPIER })}
+    ${T(X(MURS.x) - 4, Z(MURS.z) + 48, 'Deux fois le tour.', { f: 'Caveat, cursive', s: 33, w: 700, a: 'middle', c: STYLO, r: -3 })}${T(X(MURS.x) + 4, Z(MURS.z) + 81, '(Pas exprès.)', { f: 'Caveat, cursive', s: 33, w: 700, a: 'middle', c: STYLO, r: -3 })}
+    <path d="M24,${yb}H${W - 24}" stroke="${OR}" stroke-width="3"/>
+    <g transform="translate(36 ${yb + 40})"><path d="M2,8L38,-20" stroke="${OR}" stroke-width="11" stroke-linecap="round"/><path d="M2,8L38,-20" stroke="#cfe6ea" stroke-width="5.5" stroke-linecap="round"/>${T(58, 3, 'Grande glace, en biais', { s: 25, a: 'start', w: 500 })}<g transform="translate(368 -8)"><path d="M-4,0L-24,-10V10Z" fill="${ROUGE}" opacity=".35"/><rect x="-6" y="-9" width="25" height="18" rx="4" fill="${ENCRE}"/><circle cx="-7" cy="0" r="6" fill="${ROUGE}"/></g>${T(402, 3, 'Caméra : elle regarde', { s: 25, a: 'start', w: 500 })}${T(402, 34, 'vers l’ouest', { s: 25, a: 'start', w: 500 })}</g>
+    <g transform="translate(36 ${yb + 84})"><rect x="0" y="-22" width="21" height="21" fill="#3a3a42"/><rect x="21" y="-22" width="21" height="21" fill="#fffdf6" stroke="#8d846f"/>${T(58, -3, 'Ligne de carreaux', { s: 25, a: 'start', w: 500 })}</g>
+    ${T(CX + 29, yb + 128, 'Ne courez pas. Gardez le nord.', { s: 29, w: 700, c: VERT })}
+    <rect x="3" y="3" width="${W - 6}" height="${H - 6}" fill="none" stroke="${VERT}" stroke-width="6"/>${[[16, 104], [W - 16, 104], [16, H - 16], [W - 16, H - 16]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#c9b27a" stroke="${ENCRE}" stroke-width="1.4"/>`).join('')}
+  </svg>`;
+}
+
+export default { plan };

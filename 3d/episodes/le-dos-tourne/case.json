@@ -1808,7 +1808,7 @@
     "plates": [
      {
       "img": "loge-tube",
-      "alt": "Dans une niche de marbre, un petit bureau : une lampe verte, un bloc de papier, et la bouche de laiton d’un tube, au clapet ouvert.",
+      "alt": "Dans une niche de bois sombre, un petit bureau : une lampe verte, un bloc de papier, et la bouche de laiton d’un tube, au clapet ouvert.",
       "caption": "Le bureau de Mme Escoffier. Le clapet du tube est **ouvert**. « Elle ne le fermait jamais, dit M. Diop. Elle aimait entendre la banque. » Au pied du bureau, la mallette de l’horloger."
      },
      {
@@ -6836,9 +6836,37 @@
     "props": {
      "ecrits": [
       {
+       "p": [
+        -0.0125,
+        0.0655,
+        0.0095
+       ],
+       "n": [
+        0,
+        1,
+        0.32
+       ],
+       "u": [
+        0,
+        0.32,
+        -1
+       ],
+       "size": [
+        0.08,
+        0.0165
+       ],
+       "text": [
+        "COMPTOIR SAINT-ÉLOI, 1911",
+        "À RENVOYER, S. V. P."
+       ],
+       "color": "#4a3312",
+       "font": "Oswald, sans-serif",
+       "weight": 600
+      },
+      {
        "g": "bouchon",
        "p": [
-        -0.051,
+        -0.0675,
         0.0012,
         0
        ],
@@ -6848,8 +6876,8 @@
         0
        ],
        "size": [
-        0.09,
-        0.042
+        0.076,
+        0.041
        ],
        "text": [
         "19 h 04.",
@@ -7406,9 +7434,9 @@
      "ecrits": [
       {
        "p": [
-        0.0715,
-        0.0245,
-        0.0335
+        0.0705,
+        0.0571,
+        0.0595
        ],
        "n": [
         0,
@@ -9680,7 +9708,7 @@
     "anchor": "Corinne Maubert",
     "title": "Morte entre deux images",
     "img": "tv-1",
-    "alt": "Un plateau de télévision. Derrière la journaliste, la façade d’une petite banque de pierre, dans la nuit, avec une lettre éteinte.",
+    "alt": "Une journaliste, un micro à la main. Derrière elle, dans la nuit, la façade d’une petite banque de pierre, et ses grandes lettres. L’une est éteinte.",
     "ticker": [
      "Corvanne : la porte forte ne s’ouvrira qu’à 8 h 30",
      "Le Comptoir Saint-Éloi ferme ses portes, 123 ans après les avoir ouvertes",
@@ -9739,7 +9767,7 @@
     "anchor": "Corinne Maubert",
     "title": "Le casse du siècle, ou presque",
     "img": "tv-2",
-    "alt": "La même journaliste. Derrière elle, la place à l’aube, et une longue file de gens emmitouflés devant la banque.",
+    "alt": "La même journaliste, à l’aube. Derrière elle, une longue file de gens emmitouflés, devant la banque.",
     "ticker": [
      "Corvanne : six casiers forcés au Comptoir Saint-Éloi",
      "Devant la banque, on distribue des couvertures et des croissants",
@@ -9810,9 +9838,9 @@
      "label": "Dévisser le bouchon",
      "back": "Revisser le bouchon",
      "move": [
-      0.115,
-      0.012,
-      0.02
+      0.108,
+      -0.0046,
+      0.012
      ],
      "rot": [
       360,
@@ -9827,9 +9855,37 @@
     "props": {
      "ecrits": [
       {
+       "p": [
+        -0.0125,
+        0.0655,
+        0.0095
+       ],
+       "n": [
+        0,
+        1,
+        0.32
+       ],
+       "u": [
+        0,
+        0.32,
+        -1
+       ],
+       "size": [
+        0.08,
+        0.0165
+       ],
+       "text": [
+        "COMPTOIR SAINT-ÉLOI, 1911",
+        "À RENVOYER, S. V. P."
+       ],
+       "color": "#4a3312",
+       "font": "Oswald, sans-serif",
+       "weight": 600
+      },
+      {
        "g": "bouchon",
        "p": [
-        -0.051,
+        -0.0675,
         0.0012,
         0
        ],
@@ -9839,8 +9895,8 @@
         0
        ],
        "size": [
-        0.09,
-        0.042
+        0.076,
+        0.041
        ],
        "text": [
         "19 h 04.",
@@ -9896,9 +9952,9 @@
      {
       "id": "billet",
       "p": [
-       0.126,
-       0.0496,
-       0.02
+       0.1025,
+       0.0345,
+       0.012
       ],
       "n": [
        0,
@@ -9918,9 +9974,9 @@
      {
       "id": "point",
       "p": [
-       0.158,
-       0.0496,
-       0.034
+       0.129,
+       0.0345,
+       0.0265
       ],
       "n": [
        0,
@@ -10616,9 +10672,9 @@
      "ecrits": [
       {
        "p": [
-        0.0715,
-        0.0245,
-        0.0335
+        0.0705,
+        0.0571,
+        0.0595
        ],
        "n": [
         0,
@@ -10663,9 +10719,9 @@
      {
       "id": "fils",
       "p": [
-       0.02,
-       0.006,
-       -0.012
+       0.0005,
+       0.052,
+       0.04
       ],
       "n": [
        0.1,
@@ -10682,9 +10738,9 @@
      {
       "id": "bagage",
       "p": [
-       0.0715,
-       0.026,
-       0.036
+       0.0705,
+       0.0585,
+       0.0605
       ],
       "n": [
        0,
@@ -10704,7 +10760,7 @@
       "p": [
        0.1,
        0.19,
-       -0.02
+       -0.0125
       ],
       "n": [
        0.35,
@@ -11099,7 +11155,7 @@
      ],
      "rot": [
       0,
-      -41,
+      -37.5,
       0
      ],
      "look": [
@@ -11111,9 +11167,9 @@
      "ecrits": [
       {
        "p": [
-        0,
+        0.065,
         0.0004,
-        0.12
+        0.213
        ],
        "n": [
         0,
@@ -11179,9 +11235,9 @@
      {
       "id": "mains",
       "p": [
-       0.062,
-       0.138,
-       0.0625
+       0.0605,
+       0.1385,
+       0.0565
       ],
       "n": [
        -0.1,
@@ -11201,9 +11257,9 @@
      {
       "id": "perles",
       "p": [
-       0.147,
-       0.15,
-       0.064
+       0.1455,
+       0.1465,
+       0.0503
       ],
       "n": [
        1,
@@ -11223,9 +11279,9 @@
      {
       "id": "passage",
       "p": [
-       0.147,
-       0.166,
-       0.072
+       0.1455,
+       0.17,
+       0.0612
       ],
       "n": [
        0.9,
