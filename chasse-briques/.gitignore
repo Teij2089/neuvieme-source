@@ -1,0 +1,6 @@
+# Propre à chaque installation : jamais dans le dépôt ni dans l'archive
+configuration.ini
+donnees/
+demo/
+__pycache__/
+*.pyc
