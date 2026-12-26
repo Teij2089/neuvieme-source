@@ -9,4 +9,8 @@
 .ep3 h1 { font-size: 1.9rem; margin: .1rem 0 .1rem; } .ep3 > p { margin: .35rem 0 .7rem; } .ep3 label { font-weight: 500; font-size: .9rem; } .ep3 input { text-align: center; }
 .cad3 { font-size: 1.5rem; } .infos3 { display: flex; gap: .4rem; justify-content: center; flex-wrap: wrap; } .ep3 .btn + .btn, #accmsg + .btn { margin-top: .5rem; } #accmsg { min-height: 1.3em; margin: .5rem 0; }
 .puces3 { display: flex; gap: .5rem; justify-content: center; margin-bottom: .6rem; } .puces3 button { min-width: 46px; min-height: 46px; border-radius: 50%; border: 1px solid #4a4132; background: #211c16; cursor: pointer; } .puces3 [aria-pressed="true"] { border-color: var(--acc); background: #33270f; }
+/* Code tout juste entré : « Comment jouer » et « Commencer » d'abord. La boule à neige prend la place qui reste. */
+@media (max-width: 899px) { .neuf3 .scene3 { height: calc(100vh - 690px); min-height: .5rem; } } @media (max-width: 460px) { .neuf3 main { padding-left: .4rem; padding-right: .4rem; } } .neuf3 .carte3 { padding: .5rem .6rem 1rem; } .neuf3 #accmsg { min-height: 0; margin: 0; }
+.ep3.first h1 { font-size: 1.6rem; margin: 0; } .ep3.first > .mut { margin: 0 0 .5rem; } .ep3.first > .solo { margin: .5rem 0 .8rem; } .ep3.first .howto { background: #1b1814; margin-bottom: .7rem; }
+@media (max-height: 600px) { .ep3.first h1, .ep3.first .cad3 { font-size: 1.2rem; } }
 @media (min-width: 900px) { .choix main { max-width: none; display: grid; grid-template-columns: 1fr 460px; gap: 2rem; padding: 0 2.5rem 0 0; min-height: calc(100vh - 62px); align-items: center; } .scene3 { height: calc(100vh - 62px); } .choix #veil3 { background: linear-gradient(90deg, rgba(10, 8, 6, 0) 40%, rgba(10, 8, 6, .7) 80%); } }

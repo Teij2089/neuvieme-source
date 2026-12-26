@@ -18,6 +18,7 @@ body.app3d { background-image: none; overflow-x: hidden; }
 .app3d .brand { font-size: 1.05rem; flex: 1 1 0; min-width: min-content; } .app3d .actbadge { min-width: 0; overflow: hidden; text-overflow: ellipsis; } @media (max-width: 374px) { .ac3.eq3 { display: none; } }
 .vtext main, .vhero main { min-height: 60vh; }
 .vhero .card, .vhero .choice-grid button, .vhero .opt { background: rgba(21, 19, 17, .86); }
+.vhero .howto { background: rgba(21, 19, 17, .95); }
 .links3 { margin: 1.1rem 0 .2rem; }
 .i3 { display: block; width: 100%; height: auto; }
 .suspect-head .ph .i3 { aspect-ratio: 4/5; object-fit: cover; }

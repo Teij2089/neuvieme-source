@@ -3,5 +3,14 @@
   "subtitle": "Enquêtes en 3D",
   "brand": ["Sous tous", "les angles"],
   "description": "Des enquêtes policières coopératives en 3D, de 1 à 4 joueurs, chacun sur son téléphone.",
-  "release": "1.2.0"
+  "release": "1.3.0",
+  "howto": {
+    "steps": [
+      ["Observe la scène", "Tourne autour avec un doigt. Touche les points."],
+      ["Consulte les documents", "Dans «&nbsp;Dossier&nbsp;», en bas. Compare-les à la scène. Les énigmes ouvrent la suite."],
+      ["Accuse", "Quand tu sais qui a fait quoi, va à l’accusation finale."]
+    ],
+    "flat": "Choisis une zone et lis ce qu’on y voit.",
+    "example": "si un témoin dit être parti à 14&nbsp;h, mais qu’un ticket prouve 15&nbsp;h, c’est un indice."
+  }
 }

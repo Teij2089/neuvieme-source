@@ -70,6 +70,7 @@ Une deuxième application, « Sous tous les angles », publiée sur le même sit
 - Épisode 1 : une ancienne partie ne doit plus débloquer l'épisode sans code.
 - Cases à cocher : un message entrant ne doit pas décocher les cases des joueurs (corrigé, PR #11, v5.4.1).
 - Boutons d'examen « + » des pièces : doivent fonctionner sur tous les épisodes (corrigé, PR #14, v5.6.1).
+- Nouveau joueur : juste après le code, l'encadré « Comment jouer » (3 étapes, un exemple) et le bouton « Commencer l'enquête », qui ouvre le premier document (A01), ou la scène de l'acte I dans les épisodes 3D. Le même encadré est derrière le bouton « ? », sur tous les écrans. Un joueur qui revient ne revoit pas l'encadré (v5.14.0, 3D 1.3.0). Pour un nouvel épisode : vérifier que l'exemple de l'encadré (parti à 14 h, ticket à 15 h) n'est ni un alibi ni une preuve de l'enquête.
 - Générateur de PDF : garde anti-« undefined » en place (PR #10) ; notes sous certains tickets lisibles sur fond sombre (épisodes 3, 11, 12).
 
 ## Après la création d'un épisode (côté Aurum, pas Claude)

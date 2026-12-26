@@ -21,10 +21,16 @@ Propre à la 3D :
 - **mode hors ligne** : un service worker par épisode, un pour l'écran de choix ;
 - **invitations** : préfixe `NS3.`, avec le numéro de l'enquête. Un jeu n'ouvre jamais l'invitation de l'autre.
 
+## Premiers pas d'un nouveau joueur
+
+Même principe que dans le jeu d'origine (voir le `README.md` à la racine). Juste après le code, l'écran de choix montre l'encadré « Comment jouer » : observer la scène, consulter les documents, accuser. « Commencer l'enquête » lance une partie en solo et ouvre la scène de l'acte I ; les documents attendent dans « Dossier ». Le même encadré est derrière le bouton « ? », sur l'écran de choix et dans les épisodes. Un joueur qui revient n'a que ce bouton. Si le code est tapé sur la page d'un épisode, c'est l'accueil de l'épisode qui montre l'encadré.
+
+Les textes sont dans `app.json` (`howto`). Sans la 3D, la première étape devient `flat` : choisir une zone dans la liste.
+
 ## Dossiers
 
 ```
-3d/app.json                  nom et version de l'application
+3d/app.json                  nom et version de l'application, textes de « Comment jouer »
 3d/episodes/<épisode>/       un épisode (voir plus bas)
 3d/src/stage/                moteur 3D : scène, commandes au doigt, matières, figurines, bureau, appels, plan, mannequin
 3d/src/app/                  écrans : bureau, scènes, objets, carte, téléphone, tableau ; écran de choix dans choice/
@@ -51,7 +57,7 @@ Même format que les épisodes à dossier imprimé (lire `EPISODES.md`) : 3 acte
 
 1. **`episode.json`** : `num`, `slug`, `title`, `subtitle`, `storage` (`ns3d-…`, unique), `cover` (une fonction de `COVER`, dans `stage/shelf.js`), `players`, `duration`, `age`, `pitch`.
 2. **`conception.md`** : l'histoire, la nuit minute par minute, la solution. À écrire d'abord. Une bonne enquête en 3D a un retournement qu'on ne peut voir qu'en tournant autour de quelque chose.
-3. **`src/*.mjs`**, assemblés par `make-case.mjs` en `case.json` : pièces, énigmes, interrogatoires, `ext` (scènes, objets, écoutes, relevé, ADN…). Quatre réglages facultatifs, pour ce qui est propre à un décor ; sans eux, l'épisode garde ceux du pilote : `ui.globe` (la boule à neige posée sur le bureau, une clé de `COVER`), `ui.cale` (pour un décor haut : la maquette de la marche et de la reconstitution se cadre au-dessus des boutons au lieu de passer derrière eux ; le décor peut alors donner une vue `viewLow`, de plus près, pour la reconstitution sur un téléphone couché), `ext.second[].heading` (titre du tableau à deux colonnes), `frame.away` d'une scène à cadrer (phrase affichée quand on vise trop loin).
+3. **`src/*.mjs`**, assemblés par `make-case.mjs` en `case.json` : pièces, énigmes, interrogatoires, `ext` (scènes, objets, écoutes, relevé, ADN…). Quatre réglages facultatifs, pour ce qui est propre à un décor ; sans eux, l'épisode garde ceux du pilote : `ui.globe` (la boule à neige posée sur le bureau, une clé de `COVER`), `ui.cale` (pour un décor haut : la maquette de la marche et de la reconstitution se cadre au-dessus des boutons au lieu de passer derrière eux ; le décor peut alors donner une vue `viewLow`, de plus près, pour la reconstitution sur un téléphone couché), `ext.second[].heading` (titre du tableau à deux colonnes), `frame.away` d'une scène à cadrer (phrase affichée quand on vise trop loin). L'acte I a besoin d'une scène ni sombre ni minutée : c'est elle que « Commencer l'enquête » ouvre en premier.
 4. **`decor/index.js`** : les décors, déclarés par `NS3D.define('nom', (props) => monde)`. Fichier public : aucun texte d'enquête, aucun nom de coupable, aucune heure clé. Ce qui trahit passe par les données chiffrées (`props`, `decals`).
 5. **`illus.mjs`**, **`photos.js`**, **`images/`** : dessins et photos des pièces.
 6. **`validate.mjs`** : recalcule chaque réponse à partir du texte des pièces.

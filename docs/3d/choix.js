@@ -18,18 +18,25 @@
   const E = D.episodes; let cur = Math.max(0, E.findIndex((e) => saved(e))); if (cur < 0) cur = 0; let world = null; const S = window.NS3D && window.NS3D.stage; let ok = false;
   const toast = (t) => { const b = $('#toast'); b.textContent = t; b.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => b.classList.remove('on'), 3200); };
 
+  // « Comment jouer » : l'encadré montré juste après le code, et derrière le bouton « ? ». Ses textes sont dans 3d/app.json, communs aux épisodes.
+  const H = D.howto; const howto = () => `<section class="howto" aria-label="Comment jouer"><h2>Comment jouer</h2><ol>${H.steps.map(([t, d], i) => `<li><b>${t}</b> ${i || ok ? d : H.flat}</li>`).join('')}</ol><p class="ht-ex"><b>Exemple :</b> ${H.example}</p></section>`;
+  let neuf = false; // vrai entre la saisie d'un code et le prochain chargement de la page : un joueur qui revient n'a que le bouton « ? »
+  $('#helpBtn').onclick = () => { const d = $('#dlg'); d.innerHTML = `<div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close aria-label="Fermer">✕ Fermer</button></div>${howto()}<button class="btn primary block" id="helpOk" data-close>J’ai compris</button>`; d.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => d.close(); }); d.showModal(); d.querySelector('[data-close]').focus(); };
+
   function render(focus) {
-    const e = E[cur]; const o = unlocked(e.num); const many = E.length > 1;
+    const e = E[cur]; const o = unlocked(e.num); const many = E.length > 1; const first = neuf && o && !saved(e); document.body.classList.toggle('neuf3', first); // code tout juste entré : l'encadré et « Commencer » d'abord
+    const puces = many ? `<nav class="puces3" aria-label="Enquêtes">${E.map((x, i) => `<button type="button" data-i="${i}" aria-pressed="${i === cur}" aria-label="${esc(x.title)}, ${unlocked(x.num) ? 'débloquée' : 'verrouillée'}">${unlocked(x.num) ? '🔓' : '🔒'}</button>`).join('')}</nav>` : '';
     $('#liste').innerHTML = `
-      ${many ? `<nav class="puces3" aria-label="Enquêtes">${E.map((x, i) => `<button type="button" data-i="${i}" aria-pressed="${i === cur}" aria-label="${esc(x.title)}, ${unlocked(x.num) ? 'débloquée' : 'verrouillée'}">${unlocked(x.num) ? '🔓' : '🔒'}</button>`).join('')}</nav>` : ''}
-      <article class="ep3" data-ep="${esc(e.num)}" data-lock="${o ? 'open' : 'closed'}">
+      ${first ? '' : puces}
+      <article class="ep3${first ? ' first' : ''}" data-ep="${esc(e.num)}" data-lock="${o ? 'open' : 'closed'}">
         <h1><span class="cad3" role="img" aria-label="${o ? 'débloquée' : 'verrouillée'}">${o ? '🔓' : '🔒'}</span> ${esc(e.title)}</h1><p class="mut">${esc(e.subtitle)}</p>
-        <p class="infos3">${[e.players, e.duration, e.age].filter(Boolean).map((x) => `<span class="pill">${esc(x)}</span>`).join(' ')}</p>
-        ${e.pitch ? `<p>${esc(e.pitch)}</p>` : ''}
-        ${o ? `<a class="btn primary block" id="ouvrir" href="${esc(e.href)}">${saved(e) ? 'Reprendre l’enquête' : 'Ouvrir l’enquête'}</a>` : `<form id="accf" class="stack" autocomplete="off"><label for="acc">Code d’accès de cette enquête (par exemple MOT-1234)</label><input id="acc" name="acc" type="text" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="accmsg"><button class="btn primary block" type="submit">Débloquer</button></form>`}
+        ${first ? `${howto()}<a class="btn primary block start" id="commencer" href="${esc(e.href)}#/debut">Commencer l’enquête</a><p class="small mut solo">En solo, sur ce téléphone. Chrono en temps réel, avec pause possible.</p>` : `<p class="infos3">${[e.players, e.duration, e.age].filter(Boolean).map((x) => `<span class="pill">${esc(x)}</span>`).join(' ')}</p>
+        ${e.pitch ? `<p>${esc(e.pitch)}</p>` : ''}`}
+        ${o ? `<a class="btn ${first ? '' : 'primary '}block" id="ouvrir" href="${esc(e.href)}">${saved(e) ? 'Reprendre l’enquête' : first ? 'Jouer à plusieurs, règles du jeu' : 'Ouvrir l’enquête'}</a>` : `<form id="accf" class="stack" autocomplete="off"><label for="acc">Code d’accès de cette enquête (par exemple MOT-1234)</label><input id="acc" name="acc" type="text" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="accmsg"><button class="btn primary block" type="submit">Débloquer</button></form>`}
         <p id="accmsg" role="status" aria-live="polite"></p>
         <a class="btn block" id="rejoindre" href="${esc(e.href)}#/joinscan">Rejoindre la partie d’un coéquipier</a>
       </article>
+      ${first && many ? `<h2>Les autres enquêtes</h2>${puces}` : ''}
       <p class="small mut">Le code maître ouvre toutes les enquêtes. Chaque enquête garde sa propre partie sur ce téléphone.</p>
       <p class="small"><a href="../">La Neuvième Source : les enquêtes à dossier imprimé →</a></p>
       <p class="small mut">Version ${esc(D.release)} (${esc(D.version.slice(0, 7))})</p>`;
@@ -38,9 +45,10 @@
       ev.preventDefault(); const v = $('#acc').value; const msg = $('#accmsg'); if (!norm(v)) { msg.textContent = 'Tape le code d’accès.'; return; }
       const b = f.querySelector('button'); b.disabled = true; msg.textContent = 'Vérification…'; let r = null; try { r = await check(v); } catch { r = null; } b.disabled = false;
       if (!r) { msg.textContent = 'Ce code ne marche pas. Vérifie les lettres et les chiffres, puis réessaie.'; $('#acc').select(); return; }
-      const m = get(KEY); if (r === 'all') m.all = 1; else m[r] = 1; write(m); const i = r === 'all' ? cur : E.findIndex((x) => x.num === r); toast(r === 'all' ? 'Code maître : toutes les enquêtes sont débloquées.' : 'Enquête débloquée sur ce téléphone.'); if (i !== cur) cur = i; render(true); swing(cur);
+      const m = get(KEY); if (r === 'all') m.all = 1; else m[r] = 1; write(m); const i = r === 'all' ? cur : E.findIndex((x) => x.num === r); toast(r === 'all' ? 'Code maître : toutes les enquêtes sont débloquées.' : 'Enquête débloquée sur ce téléphone.'); if (i !== cur) cur = i; neuf = true; render(true); scrollTo(0, 0); swing(cur);
     };
-    if (focus) { const a = $('#ouvrir'); if (a) a.focus({ preventScroll: true }); }
+    if (focus) { const a = $('#commencer') || $('#ouvrir'); if (a) a.focus({ preventScroll: true }); }
+    layout(); // la place laissée à la boule à neige change avec l'encadré
   }
   // Le cadenas s'ouvre et la neige se soulève.
   function swing(i) { if (!world) return; aim(500); world.shake(i); if (S.still) return world.open(i, 1); S.tween(900, (k) => { world.open(i, k); S.invalidate(true); }); }
@@ -53,7 +61,7 @@
   document.body.classList.toggle('no3d', !ok);
   if (ok) {
     S.still = matchMedia('(prefers-reduced-motion: reduce)').matches; layout(); world = S.open('choix', () => window.NS3D.shelf(E)); E.forEach((e, i) => world.open(i, unlocked(e.num) ? 1 : 0)); aim(0);
-    S.onPick = (id) => { if (!id) return true; const i = +String(id).slice(2); if (i !== cur) pick(i); else { world.shake(i); S.touched = performance.now(); const t = $('#acc') || $('#ouvrir'); if (t) t.focus({ preventScroll: false }); } return true; };
+    S.onPick = (id) => { if (!id) return true; const i = +String(id).slice(2); if (i !== cur) pick(i); else { world.shake(i); S.touched = performance.now(); const t = $('#acc') || $('#commencer') || $('#ouvrir'); if (t) t.focus({ preventScroll: false }); } return true; };
     addEventListener('resize', layout); if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
   }
   window.NS3D_CHOIX = { unlocked, check, get cur() { return cur; }, pick };
