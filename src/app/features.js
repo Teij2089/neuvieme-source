@@ -733,13 +733,15 @@
     }
     return h;
   }
-  function setupExtRead() {
+  function setupExtRead(root = document) {
     const out = {};
-    const ch = $('#chronoOpt'); if (ch) out.chrono = ch.checked;
+    const ch = $('#chronoOpt', root); if (ch) out.chrono = ch.checked;
     const M = XD.memory; if (M && M.eps) {
       const mem = {};
-      for (const e of M.eps) { const v = ($(`#mem${e.ep}`) || {}).value || 'none'; if (v === 'none') continue; const wrong = $$(`[data-mw="${e.ep}"] input:checked`).map((x) => x.value); mem['ep' + e.ep] = { played: true, solved: v === 'clean' || v === 'wrong', wrong: v === 'wrong' ? (wrong.length ? wrong : ['?']) : wrong }; }
+      for (const e of M.eps) { const v = ($(`#mem${e.ep}`, root) || {}).value || 'none'; if (v === 'none') continue; const wrong = $$(`[data-mw="${e.ep}"] input:checked`, root).map((x) => x.value); mem['ep' + e.ep] = { played: true, solved: v === 'clean' || v === 'wrong', wrong: v === 'wrong' ? (wrong.length ? wrong : ['?']) : wrong }; }
       out.mem = mem;
     }
     return out;
   }
+  // Les réglages que le formulaire propose d'office : ceux d'une partie lancée par « Commencer l'enquête ».
+  function setupDefaults() { const f = document.createElement('div'); f.innerHTML = setupExtHtml(); return setupExtRead(f); }

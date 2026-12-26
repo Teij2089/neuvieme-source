@@ -62,6 +62,11 @@
   const heroWorld3 = () => { if (!UI3.ok) return; const w = world3('desk:hero', () => N3.desk({ profile: 'solo', figs: D.suspects.map(fig3), portraits: {}, snow: UI.snow !== false, globe: UI.globe })); if (w) { S3.lim.lock = true; S3.setHot([], null); UI3.sig = ''; try { w.set({ dusk: 0.85, clock: [22, 0], act: 0, read: {}, phoneClock: '', unread: 0, solved: 0, puzzles: 0, items: 0, name: DEV.name || 'Enquêteur', badge: '' }); } catch { /* décor d'accueil facultatif */ } } };
   const hero3 = (name, tune) => { const f = V0[name]; if (!f) return; views[name] = (...a) => { UI3.next = { mode: 'vhero', wrap: tune }; const r = f(...a); UI3.next = null; if (UI3.mode === 'vhero') heroWorld3(); return r; }; };
   const LINKS3 = '<p class="links3"><a href="../">← Toutes les enquêtes en 3D</a></p>';
+  // « Comment jouer » : ici on observe avant de lire. « Commencer l'enquête » ouvre donc la scène de l'acte I ; les documents attendent dans « Dossier ».
+  // Sans la 3D, les zones de la scène se choisissent dans une liste.
+  const HOW3 = /*@HOWTO@*/;
+  Object.defineProperty(HOWTO, 'steps', { get: () => HOW3.steps.map(([t, d], i) => [t, i || UI3.ok ? d : HOW3.flat]) }); HOWTO.example = HOW3.example;
+  HOWTO.start = () => { const s = X('scenes').find((x) => (x.act || 1) === 1 && !x.dark && !x.timed); return s ? '#/scene/' + s.id : '#/p/' + D.index[0].id; };
   hero3('home', (h) => h.replace('<p class="small mut" style="margin-top:2rem">', LINKS3 + '<p class="small mut" style="margin-top:2rem">'));
   hero3('lock', (h) => h.replace('Entre le code d’accès de ton kit pour débloquer cet épisode.', 'Entre le code d’accès de cette enquête pour la débloquer.').replace(/Le code est fourni avec ton kit[^<]*/, 'Chaque joueur entre le code une seule fois sur son téléphone. Le code maître ouvre toutes les enquêtes.').replace('<p class="small mut vers">', LINKS3 + '<p class="small mut vers">'));
   ['profile', 'signal', 'joinscan'].forEach((n) => hero3(n));

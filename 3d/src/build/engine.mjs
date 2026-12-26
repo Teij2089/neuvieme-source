@@ -3,7 +3,7 @@
 // Chaque réglage vérifie qu'il s'applique exactement une fois : si le moteur d'origine change, la construction s'arrête et le dit.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, DIR3 } from './lib3d.mjs';
+import { ROOT, DIR3, APP } from './lib3d.mjs';
 
 const base = (f) => path.join(ROOT, 'src/app', f);
 export const ENGINE_FILES = ['app.js', 'features.js', 'features-plus.js', 'features-five.js', 'features-six.js', 'net.js', 'app.css', 'fonts.css'].map(base).concat(path.join(ROOT, 'src/render/docs.css'));
@@ -43,6 +43,7 @@ export function engineJs() {
   once('/*@FEATURES@*/', ['features.js', 'features-plus.js', 'features-five.js', 'features-six.js'].map((f) => fs.readFileSync(base(f), 'utf8')).join('\n'));
   for (const [a, b] of RULES) once(a, b);
   once('  window.NS_APP = {', `${LAYER_FILES.map((f) => fs.readFileSync(f, 'utf8')).join('\n')}\n  window.NS_APP = { get ui3() { return UI3; },`);
+  once('/*@HOWTO@*/', JSON.stringify(APP.howto)); // « Comment jouer » : textes communs à l'écran de choix et aux épisodes
   if (/['"]ns-(access|memory|upd)/.test(js.replace(/\/\/.*$/gm, '').replace(/CLASSIC_[A-Z]+ = 'ns-[a-z0-9-]+'/g, ''))) throw new Error('Moteur 3D : une clé de stockage du jeu d’origine est encore utilisée.');
   return js;
 }

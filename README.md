@@ -158,6 +158,15 @@ Chaque enquête est protégée par un code d'accès (un par kit, format `MOT-123
 - Le code est imprimé dans le livret de règles (`ONLY=regles EPISODE=n BASE_URL=… node src/build/print.mjs`). Ces livrets de règles ne sont pas versionnés non plus, pour que le code ne soit pas lisible sur GitHub. Exception : les enquêtes 6 et 7 (`"codeInRules": false` dans `episodes.json`) impriment un livret **sans code**, qui renvoie au guide de l’hôte du kit ; ces livrets sont versionnés.
 - C'est une barrière contre les curieux, pas un coffre-fort : l'application est statique, et quelqu'un de très motivé peut la contourner.
 
+## Premiers pas d'un nouveau joueur
+
+Dès que le code est accepté, l'accueil montre l'encadré **« Comment jouer »** : trois étapes et un exemple d'une phrase. Le gros bouton **« Commencer l'enquête »** est juste dessous. Il lance une partie en solo, avec les réglages que le formulaire propose d'office, et ouvre le premier document (A01). Jouer à plusieurs reste possible : « Créer une partie à plusieurs ».
+
+- Le même encadré est derrière le bouton **« ? »** de la barre du haut, sur tous les écrans. Pendant une partie, il contient aussi l'introduction de l'affaire.
+- Un joueur qui revient (code déjà entré sur ce téléphone) ne revoit pas l'encadré : il a l'accueil habituel et le bouton « ? ».
+- « Commencer l'enquête » ne remplace jamais une partie en cours.
+- Textes : `HOWTO`, dans `src/app/app.js` (et `3d/app.json` pour les enquêtes en 3D). L'exemple ne doit rien révéler : ses heures (14 h et 15 h) ne sont l'alibi ni la preuve de personne. À revérifier pour chaque nouvelle enquête.
+
 ## Mises à jour sur les téléphones
 
 Chaque construction écrit un numéro de version (`version.json`), visible sur l'écran d'accueil, dans le menu et dans **Réglages** (bouton « Vérifier les mises à jour »). L'application vérifie toutes les 3 minutes, au retour sur l'écran et au retour du réseau, si une version plus récente est en ligne. Si oui, un bandeau l'annonce et la page se recharge seule quelques secondes plus tard, sans perdre la partie (elle est gardée dans le téléphone). Le service worker charge toujours la page depuis le réseau en priorité : personne n'a besoin de vider le cache à la main.
@@ -253,6 +262,8 @@ Les événements passent de proche en proche : il n'est pas nécessaire que chaq
 3. Un joueur scanne le QR code de la note de saisine et crée la partie.
 4. Il relie les autres téléphones depuis **Équipe → Relier un téléphone**.
 
+Seul et sans rien imprimer : ouvrir l'adresse de l'enquête, entrer le code, toucher **Commencer l'enquête**.
+
 ## Développement
 
 ```bash
@@ -272,6 +283,7 @@ BASE_URL=https://exemple/ npm run print:ep3        # PDF de l'enquête 3 dans pr
 BASE_URL=https://exemple/ npm run print:ep4        # PDF de l'enquête 4 dans print/la-nuit-des-automates/
 BASE_URL=https://exemple/ node src/build/check-print.mjs   # décode et vérifie chaque QR code des PDF (EPISODE=2, 3 ou 4)
 npm run test:3d                    # application 3D : validation, partie complète, équipes, 3D sur téléphones simulés
+npm run test:accueil               # premiers pas d'un nouveau joueur : « Comment jouer », « Commencer l'enquête », « ? », retour (jeu d'origine et 3D)
 npm run serve                      # aperçu sur http://localhost:8080/
 ```
 

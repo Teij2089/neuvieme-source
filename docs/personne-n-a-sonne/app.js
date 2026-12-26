@@ -546,6 +546,29 @@
   document.addEventListener('click', (e) => { if (!e.target.closest('#drawer') && !e.target.closest('#menuBtn')) { $('#drawer').hidden = true; $('#menuBtn').setAttribute('aria-expanded', 'false'); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('#drawer').hidden = true; $('#menuBtn').setAttribute('aria-expanded', 'false'); } });
 
+  // ---------- « Comment jouer » : le même encadré à l'accueil et derrière le bouton « ? » ----------
+  // L'exemple ne doit rien révéler : 14 h et 15 h ne sont l'alibi ni la preuve de personne dans les épisodes (21 h et 22 h, si).
+  const HOWTO = {
+    steps: [
+      ['Lis le dossier', 'Ouvre chaque document.'],
+      ['Croise les indices', 'Compare dates, noms, lieux, montants. Les énigmes ouvrent la suite.'],
+      ['Accuse', 'Quand tu sais qui a fait quoi, va à l’accusation finale.']
+    ],
+    example: 'si un témoin dit être parti à 14&nbsp;h, mais qu’un ticket prouve 15&nbsp;h, c’est un indice.',
+    start: () => '#/p/' + D.index[0].id // où mène « Commencer l'enquête » : le premier document
+  };
+  const howto = () => `<section class="howto" aria-label="Comment jouer"><h2>Comment jouer</h2><ol>${HOWTO.steps.map(([t, d]) => `<li><b>${t}</b> ${d}</li>`).join('')}</ol><p class="ht-ex"><b>Exemple :</b> ${HOWTO.example}</p></section>`;
+  // Vrai entre la saisie du code et le prochain chargement de la page. Un joueur qui revient n'a donc que le bouton « ? ».
+  let welcome = !D.access;
+  function openHelp() {
+    // « Commencer l'enquête » va droit au premier document : l'introduction, montrée d'ordinaire à l'ouverture de l'enveloppe 1, se lit ici.
+    const intro = G.act && unlocked() ? `<details class="card"><summary>L’introduction de l’affaire</summary><p>${D.act1.intro}</p><p>${esc(D.meta.playerRole)}</p><p>${D.victim.discovery}</p></details>` : '';
+    openDialog(`${howto()}${intro}<button class="btn primary block" id="helpOk">J’ai compris</button>`);
+    const d = $('#dlg'); $('#helpOk', d).onclick = () => d.close();
+    d.onclose = () => { if (dirty) refresh(); }; // rien de neuf entre-temps : l'écran reste tel quel, texte en cours de saisie compris
+  }
+  $('#helpBtn').onclick = openHelp;
+
   // ---------- Synthèse vocale ----------
   let speaking = null;
   function voicesFr() { return (speechSynthesis.getVoices() || []).filter((v) => /^fr/i.test(v.lang)); }
@@ -1372,16 +1395,18 @@
     }
     return h;
   }
-  function setupExtRead() {
+  function setupExtRead(root = document) {
     const out = {};
-    const ch = $('#chronoOpt'); if (ch) out.chrono = ch.checked;
+    const ch = $('#chronoOpt', root); if (ch) out.chrono = ch.checked;
     const M = XD.memory; if (M && M.eps) {
       const mem = {};
-      for (const e of M.eps) { const v = ($(`#mem${e.ep}`) || {}).value || 'none'; if (v === 'none') continue; const wrong = $$(`[data-mw="${e.ep}"] input:checked`).map((x) => x.value); mem['ep' + e.ep] = { played: true, solved: v === 'clean' || v === 'wrong', wrong: v === 'wrong' ? (wrong.length ? wrong : ['?']) : wrong }; }
+      for (const e of M.eps) { const v = ($(`#mem${e.ep}`, root) || {}).value || 'none'; if (v === 'none') continue; const wrong = $$(`[data-mw="${e.ep}"] input:checked`, root).map((x) => x.value); mem['ep' + e.ep] = { played: true, solved: v === 'clean' || v === 'wrong', wrong: v === 'wrong' ? (wrong.length ? wrong : ['?']) : wrong }; }
       out.mem = mem;
     }
     return out;
   }
+  // Les réglages que le formulaire propose d'office : ceux d'une partie lancée par « Commencer l'enquête ».
+  function setupDefaults() { const f = document.createElement('div'); f.innerHTML = setupExtHtml(); return setupExtRead(f); }
 
   /* ======================================================================
      Extensions de l'épisode 4 (utilisables par tous les épisodes, pilotées par les données) :
@@ -2333,23 +2358,24 @@
       let r = null; try { r = await accCheck(v); } catch { r = null; }
       btn.disabled = false;
       const m = accRead();
-      if (r === 'all' || r === EPN) { if (r === 'all') m.all = 1; else m[EPN] = 1; accWrite(m); toast(r === 'all' ? 'Code maître : toutes les enquêtes sont débloquées.' : 'Enquête débloquée sur ce téléphone.'); route(); return; }
-      if (r) { m[r] = 1; accWrite(m); const e = (D.episodes || []).find((x) => x.num === r); msg.innerHTML = `Ce code débloque une autre enquête : <a href="${esc(e ? e.href : './')}"><b>${esc(e ? e.title : r)}</b></a>. Pour celle-ci, il faut son propre code.`; return; }
+      if (r === 'all' || r === EPN) { if (r === 'all') m.all = 1; else m[EPN] = 1; accWrite(m); welcome = true; if (/^#\/debut/.test(location.hash)) history.replaceState(null, '', '#/'); toast(r === 'all' ? 'Code maître : toutes les enquêtes sont débloquées.' : 'Enquête débloquée sur ce téléphone.'); route(); return; }
+      if (r) { m[r] = 1; accWrite(m); const e = (D.episodes || []).find((x) => x.num === r); msg.innerHTML = `Ce code débloque une autre enquête : <a href="${esc(e ? e.href : './')}#/bienvenue"><b>${esc(e ? e.title : r)}</b></a>. Pour celle-ci, il faut son propre code.`; return; }
       msg.textContent = 'Ce code ne marche pas. Vérifie les lettres et les chiffres, puis réessaie.'; $('#acc').select();
     };
     setTimeout(() => { const i = $('#acc'); if (i) i.focus(); }, 50);
   };
 
   views.home = () => {
-    const has = !!G.act;
-    setView(`<section class="hero">
-      <div class="emblem">${emblem()}</div>
+    const has = !!G.act; const first = welcome && !has; // code tout juste entré : l'encadré prend la place de l'emblème
+    setView(`<section class="hero${first ? ' first' : ''}">
+      ${first ? '' : `<div class="emblem">${emblem()}</div>`}
       <h1>${esc(UI.brand[0])} <span>${esc(UI.brand[1])}</span></h1>
       <p class="mut">${esc(D.meta.subtitle)}</p>
-      <p class="tag">${esc(D.meta.tagline)}</p>
+      ${first ? howto() : `<p class="tag">${esc(D.meta.tagline)}</p>`}
+      ${has ? '' : `<a class="btn primary block start" href="#/debut">Commencer l’enquête</a><p class="small mut solo">${esc(soloText())}</p>`}
       <div class="stack">
         ${has ? '<a class="btn primary block" href="#/hub">Reprendre l’enquête</a>' : ''}
-        <a class="btn ${has ? '' : 'primary'} block" href="#/setup">${has ? 'Nouvelle partie' : 'Créer une partie'}</a>
+        <a class="btn block" href="#/setup">${has ? 'Nouvelle partie' : 'Créer une partie à plusieurs'}</a>
         <a class="btn block" href="#/joinscan">Rejoindre la partie d’un coéquipier</a>
         <a class="btn ghost block" href="#/rules">Règles du jeu</a>
       </div>
@@ -2361,6 +2387,18 @@
       <p class="small mut vers">Version ${esc(VLABEL)} <button class="btn ghost" id="vcheck" type="button">Vérifier les mises à jour</button></p>
     </section>`);
     $('#vcheck').onclick = () => checkUpdate(true);
+  };
+
+  // « Commencer l'enquête » : une partie en solo, avec les réglages que le formulaire propose d'office, puis le premier document (HOWTO.start).
+  // Le journal est le même qu'en passant par le formulaire et l'ouverture de l'enveloppe 1. Une partie en cours n'est jamais remplacée.
+  function soloText() { const m = setupDefaults().chrono ? XD.chrono.minutes : 0; return `En solo, sur ce téléphone.${m ? ` Chrono de ${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}, avec pause possible.` : ''}`; }
+  views.debut = async () => {
+    if (G.act) return location.replace('#/hub');
+    if (GAME.gid && !(await confirmDlg('Vous êtes en train de rejoindre une partie. Commencer en solo à la place ?', 'Commencer en solo'))) return location.replace('#/');
+    newGame(rid(10));
+    emit('setup', { n: 1, ...setupDefaults() }); emit('join', { name: DEV.name || 'Enquêteur', profile: 'solo' }); emit('ready', { act: 1 });
+    LOC.signalDone[1] = true; saveLoc(); emit('go', { act: 1 });
+    await rebuild(); location.replace(HOWTO.start());
   };
 
   views.setup = (step) => {
@@ -2838,7 +2876,7 @@
       ${GAME.gid && !sameGame && GAME.log.length ? '<div class="notmine"><p>Une autre partie est en cours sur cet appareil. La rejoindre l’effacera.</p></div>' : ''}
       ${sameGame ? '<p class="small mut">Cet appareil fait déjà partie de cette enquête : la liaison va être rétablie.</p>' : ''}
       <form id="jf"><label for="nm">Votre prénom</label><input id="nm" type="text" maxlength="24" value="${esc(DEV.name)}" required>
-      <button class="btn primary block" style="margin-top:1rem">${sameGame ? 'Rétablir la liaison' : 'Rejoindre'}</button></form>`, 'Rejoindre');
+      <button class="btn primary block" style="margin-top:1rem">${sameGame ? 'Rétablir la liaison' : 'Rejoindre'}</button></form>${welcome && !G.act ? howto() : ''}`, 'Rejoindre');
     $('#jf').onsubmit = async (e) => {
       e.preventDefault(); const nm = $('#nm').value.trim(); if (!nm) return;
       DEV.name = nm; write(K.dev, DEV);
@@ -3076,8 +3114,8 @@
     const h = location.hash.replace(/^#\/?/, ''); const [path, query] = h.split('?'); const [v, ...rest] = path.split('/'); const arg = rest.join('/');
     if (!soft) updateChrome();
     if (!unlocked() && v !== 'settings') { if (soft) return; return views.lock(); } // code d'accès : le lien demandé reste dans l'adresse et s'ouvre juste après
-    if (soft && ['join', 'joinscan', 'scan', 'setup', 'code', 'truth'].includes(v)) return; // écrans de saisie : pas de re-rendu automatique
-    const free = ['', 'setup', 'rules', 'settings', 'join', 'joinscan', 'scan', 'profile', 'code'];
+    if (soft && ['join', 'joinscan', 'scan', 'setup', 'code', 'truth', 'debut'].includes(v)) return; // écrans de saisie : pas de re-rendu automatique
+    const free = ['', 'setup', 'rules', 'settings', 'join', 'joinscan', 'scan', 'profile', 'code', 'debut', 'bienvenue'];
     if (!free.includes(v) && !G.act) return views.home();
     if (G.act && !free.includes(v) && v !== 'team' && v !== 'news' && v !== 'role') {
       if (teamSize() > 1 && !myProfile()) return go('#/profile');
@@ -3085,6 +3123,8 @@
     }
     switch (v) {
       case '': return views.home();
+      case 'debut': return views.debut();
+      case 'bienvenue': welcome = true; return location.replace('#/'); // le code vient d'être entré sur la page d'une autre enquête
       case 'setup': return views.setup();
       case 'profile': return views.profile();
       case 'signal': return LOC.signalDone[G.act] && !soft ? go('#/hub') : views.signal();

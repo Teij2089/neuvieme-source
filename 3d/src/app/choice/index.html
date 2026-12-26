@@ -18,12 +18,13 @@
 <canvas id="stage3" aria-hidden="true"></canvas>
 <div id="veil3" aria-hidden="true"></div>
 <div id="hot3"></div>
-<header class="topbar"><a class="brand" href="./">{{BRAND1}} <span>{{BRAND2}}</span></a></header>
+<header class="topbar"><a class="brand" href="./">{{BRAND1}} <span>{{BRAND2}}</span></a><button class="iconbtn" id="helpBtn" aria-label="Comment jouer" aria-haspopup="dialog">?</button></header>
 <main id="main" tabindex="-1">
   <div class="scene3" id="scene3"></div>
   <section class="carte3" id="liste" aria-live="polite"></section>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
 <noscript><p style="padding:1rem">Cette application nécessite JavaScript.</p></noscript>
 <script>window.NS3D_LIST={{LIST}};</script>
 <script src="lib/stage.js?v={{VERSION}}"></script>

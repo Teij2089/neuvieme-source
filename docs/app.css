@@ -567,6 +567,38 @@ td.fr-claim .fr-ico, li.fr-claim { color: var(--mut); }
 .vers{text-align:center}.drawer .vers{padding:.6rem 1rem;margin:0;text-align:left}
 .vers .btn{padding:.25rem .6rem;font-size:.85rem;min-height:0}
 
+/* « Comment jouer » : l'encadré de l'accueil, le même derrière le bouton « ? » de la barre du haut, et « Commencer l'enquête » */
+.brand { margin-right: auto; } /* les boutons restent à droite, avec ou sans partie en cours */
+#helpBtn { color: var(--acc2); font-weight: 700; }
+/* Sur un téléphone, l'acte, le profil et l'heure passent à la ligne au lieu d'élargir la page : la place du bouton « ? » */
+@media (max-width: 460px) { .actbadge { white-space: normal; text-align: center; line-height: 1.25; border-radius: 10px; } .actbadge .live, .actbadge .ctop { white-space: nowrap; } }
+@media (max-width: 374px) { .topbar { padding-left: .6rem; padding-right: .6rem; gap: .3rem; } .topbar .iconbtn { min-width: 42px; } .brand { font-size: .92rem; } }
+.howto { max-width: 36rem; margin: 1rem auto; padding: .7rem .9rem .8rem; text-align: left; background: var(--bg2); border: 2px solid var(--acc); border-radius: 16px; }
+.howto h2 { margin: 0 0 .5rem; font-size: 1.35rem; }
+.howto ol { list-style: none; counter-reset: etape; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.howto li { counter-increment: etape; position: relative; min-height: 2.2rem; padding-left: 2.8rem; line-height: 1.35; }
+.howto li::before { content: counter(etape); position: absolute; left: 0; top: .1rem; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--acc); color: #1a1205; font: 600 1.2rem/2.2rem 'Oswald', sans-serif; text-align: center; }
+.howto li b { display: block; }
+.ht-ex { margin: .7rem 0 0; padding: .45rem .7rem; line-height: 1.35; background: #241c0e; border-left: 4px solid var(--acc); border-radius: 0 10px 10px 0; }
+.start { min-height: 60px; font-size: 1.2rem; }
+.solo { margin: .5rem 0 1.1rem; }
+/* Code tout juste entré (« first ») : l'encadré et le bouton tiennent ensemble sur l'écran d'un téléphone */
+.hero.first { margin-top: -.4rem; padding-top: 0; }
+.hero.first h1 { font-size: 1.6rem; letter-spacing: .06em; }
+.first h1 + .mut { margin: .1rem 0 .6rem; line-height: 1.3; }
+.first .howto { margin: 0 auto .8rem; }
+.first .start { position: sticky; bottom: calc(.7rem + var(--safe-b)); z-index: 5; box-shadow: 0 6px 24px #000c; } /* petit écran : le bouton reste sous le pouce pendant qu'on lit */
+@media (max-height: 600px) { .hero.first h1 { font-size: 1.3rem; } .first h1 + .mut { display: none; } .first .howto { margin-top: .3rem; padding: .5rem .8rem .6rem; } .first .howto h2 { font-size: 1.2rem; margin-bottom: .3rem; } }
+body:has(.first) .toast { top: calc(4.6rem + env(safe-area-inset-top, 0px)); bottom: auto; } /* la confirmation du code ne couvre pas le bouton */
+dialog .howto { margin: 0; padding: 0; border: 0; background: none; }
+dialog details { margin-top: 1rem; }
+dialog summary { min-height: 44px; display: flex; align-items: center; gap: .6rem; cursor: pointer; font-weight: 600; }
+dialog summary::-webkit-details-marker { display: none; }
+dialog summary::before { content: '▸'; color: var(--acc2); }
+dialog details[open] summary::before { content: '▾'; }
+dialog details.card { padding: .3rem .9rem; }
+#helpOk { margin-top: 1rem; min-height: 54px; }
+
 /* ===== Épisode 5 : ADN, réalité augmentée, plan 3D, appel du chef, reconstitution avec les téléphones, aveu vidéo, lampe torche ===== */
 .dna-res .labres { margin-top: .4rem; }
 .ar-view { position: relative; overflow: hidden; border-radius: var(--r); border: 1px solid var(--line); background: #000; aspect-ratio: 4 / 3; max-height: 70vh; touch-action: none; user-select: none; cursor: grab; }
