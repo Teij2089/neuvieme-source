@@ -4,7 +4,7 @@
 //     cree, expire,
 //     solo?,                                              'course' ou 'chrono' : salle rangée dans le téléphone, sans limite de temps
 //     reglages: { col },
-//     joueurs:  { id: { nom, couleur, voiture, arrivee, parti?, fantome? } },
+//     joueurs:  { id: { nom, couleur, voiture, arrivee, parti?, fantome? } },   voiture : « tanuki0tv », la voiture et ses choix d'avant le départ (voir preparer)
 //     presence: { id: { c: { connexion: true }, vu } },
 //     etat:     { phase, partie, tour, col, debut, intro, duree, imprevus, raccourcis, vus, pilotes, recit, duels },
 //     choix:    { p1t1: { id: { allure, turbo } } },   allure : prudent, normal, attaque ou raccourci
@@ -14,23 +14,37 @@
 // Une course : choix → recit → (duel → verdict) → choix → … → podium.
 // L'état est un seul bloc : passer à la suite, c'est le remplacer d'un coup. Le téléphone qui le fait tire les hasards ; les autres affichent le résultat.
 import { COLS } from '../donnees/cols.js';
-import { EVENEMENTS } from '../donnees/evenements.js';
+import { EVENEMENTS, METEOS } from '../donnees/evenements.js';
 import { FANTOMES_CONNUS, TEMPERAMENTS } from '../donnees/fantomes.js';
 import * as R from '../donnees/reglages.js';
 import { VOITURES } from '../donnees/voitures.js';
 
-const { ALLURES, TRONCONS } = R;
+const { ALLURES, GOMMES, REGLAGES, TRONCONS } = R;
 const COL = Object.fromEntries(COLS.map((c) => [c.id, { ...c, trace: c.trace.replace(/\s/g, '') }]));
 const VOITURE = Object.fromEntries(VOITURES.map((v) => [v.id, v]));
 export const IMPREVU = Object.fromEntries(EVENEMENTS.map((e) => [e.id, e]));
+const METEO = Object.fromEntries(METEOS.map((m) => [m.id, m]));
 export const colDe = (id) => COL[id] || COL[COLS[0].id];
-export const voitureDe = (id) => VOITURE[id] || VOITURES[0];
+
+// ---------- Les voitures, prêtes à partir ----------
+// Avant le départ, un joueur choisit sa voiture, ses pneus et son réglage. Les trois tiennent en un mot, celui que la base garde : « tanuki0tv », c'est la Tanuki, pneus tendres, réglée pour la vitesse.
+export const preparer = ({ voiture, gomme, reglage }) => `${voiture}0${GOMMES[gomme].lettre}${REGLAGES[reglage].lettre}`;
+const parLettre = (liste, lettre) => Object.keys(liste).find((cle) => liste[cle].lettre === lettre) || null;
+const pretes = {};
+// La voiture et ses points pour la course. Un nom de voiture tout seul donne la voiture du catalogue, sans pneus ni réglage choisis.
+export function voitureDe(mot) {
+  return (pretes[mot] ||= (() => {
+    const [, id, g, l] = /^([a-z]+)(?:0([a-z])([a-z]))?$/.exec(mot) || []; const v = VOITURE[id] || VOITURES[0]; const gomme = parLettre(GOMMES, g); const reglage = parLettre(REGLAGES, l); const plus = REGLAGES[reglage]?.points || {};
+    return { ...v, gomme, reglage, acceleration: v.acceleration + (plus.acceleration || 0), tenue: v.tenue + (plus.tenue || 0), freinage: v.freinage + (plus.freinage || 0) };
+  })());
+}
 
 // ---------- Temps (millisecondes) ----------
 export const INTRO = 3200; // « 3, 2, 1 » avant le premier tour
 export const RECIT = 2600; // les choix se révèlent, les voitures avancent…
 export const RECIT_PILOTE = 450; // … plus le temps de lire ce qu'a fait chaque pilote…
 export const RECIT_SURPRISE = 900; // … et chaque surprise : imprévu, sortie de route, raccourci perdu
+export const RECIT_METEO = 1800; // la météo qui arrive, une fois par course : tout le monde doit pouvoir la lire
 export const VERDICT = 3600; // qui a gagné le duel…
 export const VERDICT_FANTOMES = 2200; // … plus court quand il ne concerne que des fantômes
 export const PAUSE = 1800; // tour où personne n'a rien à choisir
@@ -46,42 +60,63 @@ export function melanger(liste, hasard = alea) {
 }
 
 // ---------- Le parcours ----------
-// Une voiture est sur la case `pos`. 0 : la grille de départ. Chaque tronçon a deux cases, l'entrée et la sortie ; après la dernière, la ligne est franchie.
-export const longueur = (col) => col.trace.length; // en tronçons
-export const ligne = (col) => col.trace.length * R.CASES + 1; // la case où la course est finie
-export const cleT = (n) => `t${n}`; // « t7 » : la clé d'un tronçon dans la base, qui prendrait des numéros seuls pour un tableau
+// Une seule route, du pied au sommet : la course la monte, puis la redescend. On compte donc de deux façons :
+//   le numéro : le tronçon de la course, de 1 à 2N, dans l'ordre où on le roule ;
+//   la borne  : le tronçon de la route, de 1 (au pied) à N (au sommet). On y passe une fois en montant, une fois en descendant.
+// Les imprévus, les raccourcis, la nuit et les noms tiennent à la route : ils vont par borne, les mêmes à l'aller et au retour.
+// Une voiture est sur la case `pos`. 0 : la grille de départ. Chaque tronçon a deux cases ; après la dernière, elle a franchi la ligne, revenue au pied.
+export const montee = (col) => col.trace.length; // les tronçons de la route
+export const longueur = (col) => 2 * col.trace.length; // les tronçons de la course
+export const ligne = (col) => longueur(col) * R.CASES + 1; // la case où la course est finie
+export const cleT = (n) => `t${n}`; // « t7 » : la clé d'une borne dans la base, qui prendrait des numéros seuls pour un tableau
 export const numero = (pos) => Math.max(0, Math.ceil(pos / R.CASES)); // de la case au numéro du tronçon (0 : la grille)
-// La grille et la ligne d'arrivée comptent comme des lignes droites.
-export const tronconNumero = (col, n) => TRONCONS[n < 1 || n > col.trace.length ? 'D' : col.trace[n - 1]];
+export const borne = (col, n) => (n <= montee(col) ? Math.max(0, n) : Math.max(0, longueur(col) + 1 - n)); // du numéro à la borne (0 : le pied du col, grille et arrivée)
+export const descend = (col, pos) => pos > montee(col) * R.CASES;
+// Le pied du col compte comme une ligne droite.
+export const tronconNumero = (col, n) => TRONCONS[col.trace[borne(col, n) - 1] || 'D'];
 export const tronconDe = (col, pos) => tronconNumero(col, numero(pos));
-export const deNuit = (col, n) => !!col.nuit && n >= col.nuit[0] && n <= col.nuit[1];
-// La carte du tronçon numéro n, telle que les joueurs la voient : de nuit, elle reste cachée jusqu'à la première voiture qui s'y arrête.
+export const deNuit = (col, n) => !!col.nuit && borne(col, n) >= col.nuit[0] && borne(col, n) <= col.nuit[1];
+export const nomDuLieu = (col, n) => col.noms?.[borne(col, n)] || null; // « Virage du Diable », pour les endroits connus
+// La carte d'un tronçon, telle que les joueurs la voient : de nuit, elle reste cachée jusqu'à la première voiture qui s'y arrête.
 export function carteVisible(etat, n) {
-  const id = etat.imprevus?.[cleT(n)]; const cachee = deNuit(colDe(etat.col), n) && !etat.vus?.[cleT(n)];
+  const col = colDe(etat.col); const cle = cleT(borne(col, n)); const id = etat.imprevus?.[cle]; const cachee = deNuit(col, n) && !etat.vus?.[cle];
   return cachee ? 'cachee' : id ? IMPREVU[id] : null;
 }
+// Une carte agit sur une voiture qui arrive sur un nouveau tronçon. Le demi-tour du sommet n'en est pas un : on y change de sens sur place.
+export const arriveSur = (col, de, vers) => { const [a, b] = [numero(de), numero(vers)]; return vers < ligne(col) && b !== a && !(a === montee(col) && b === a + 1); };
+// La météo : un imprévu pour tout le monde. Elle est rangée avec les cartes, à la borne 0 : « averse5a9 », une averse du tour 5 au tour 9.
+export function meteo(etat, tour = etat.tour) {
+  const [, id, de, a] = /^([a-z]+)(\d+)a(\d+)$/.exec(etat.imprevus?.t0 || '') || [];
+  return METEO[id] && tour >= de && tour <= a ? { ...METEO[id], reste: a - tour + 1 } : null;
+}
+export const meteoArrive = (etat) => (meteo(etat) ? null : meteo(etat, etat.tour + 1)); // celle qui commence au tour suivant : on l'annonce à la fin du récit
 
 // Pourquoi une carte laisse passer une voiture arrivée à cette allure ; null si elle agit.
 const evite = (x, allure) => (!x.bon && allure === 'prudent' ? 'prudent' : x.si && x.si !== allure ? 'allure' : null);
 // La carte qui agirait sur une voiture allant de la case `de` à la case `vers`, si on la connaît déjà.
 export function carteAuBout(etat, de, vers, allure) {
-  const n = numero(vers); if (n === numero(de) || vers >= ligne(colDe(etat.col))) return null;
-  const x = carteVisible(etat, n); return x && x !== 'cachee' && !evite(x, allure) ? x : null;
+  if (!arriveSur(colDe(etat.col), de, vers)) return null;
+  const x = carteVisible(etat, numero(vers)); return x && x !== 'cachee' && !evite(x, allure) ? x : null;
 }
 
-// Pose les imprévus et les raccourcis au hasard, jamais deux choses sur le même tronçon, ni sur le premier.
+// Pose les imprévus et les raccourcis au hasard sur la route, jamais deux choses sur le même tronçon, ni sur le premier.
 export function poser(col, hasard = alea) {
-  const n = longueur(col); const libres = melanger(Array.from({ length: n - 1 }, (_, i) => i + 2), hasard);
+  const n = montee(col); const libres = melanger(Array.from({ length: n - 1 }, (_, i) => i + 2), hasard);
   const raccourcis = {}; const imprevus = {}; const sacs = [];
-  // Un raccourci tout près de l'arrivée ne servirait à rien ; deux de suite, non plus.
-  for (const p of libres) { if (Object.keys(raccourcis).length >= col.raccourcis) break; if (p <= n - 3 && !raccourcis[cleT(p - 1)] && !raccourcis[cleT(p + 1)]) raccourcis[cleT(p)] = true; }
+  // Un raccourci ne saute pas le sommet ; tout près de l'arrivée, il ne servirait à rien ; deux de suite, non plus.
+  const saut = R.RACCOURCI.troncons; for (const p of libres) { if (Object.keys(raccourcis).length >= col.raccourcis) break; if (p >= saut + 2 && p <= n - saut && !raccourcis[cleT(p - 1)] && !raccourcis[cleT(p + 1)]) raccourcis[cleT(p)] = true; }
   for (const e of EVENEMENTS) for (let i = 0; i < (e.poids || 1); i++) sacs.push(e.id);
   const tirage = melanger(sacs, hasard); const deja = {};
   for (const p of libres.filter((x) => !raccourcis[cleT(x)]).slice(0, col.imprevus)) {
     const i = tirage.findIndex((id) => (deja[id] || 0) < 2); if (i < 0) break; // jamais plus de deux fois la même carte
     const [id] = tirage.splice(i, 1); deja[id] = (deja[id] || 0) + 1; imprevus[cleT(p)] = id;
   }
+  const ciel = tirerMeteo(col, hasard); if (ciel) imprevus[cleT(0)] = ciel;
   return { imprevus, raccourcis };
+}
+function tirerMeteo(col, hasard) {
+  const l = METEOS.filter((m) => col.meteo?.includes(m.id)); if (!l.length || hasard() * 100 >= R.METEO.chances) return null;
+  const entre = ([a, b]) => a + Math.floor(hasard() * (b - a + 1)); const m = l[entre([0, l.length - 1])]; const debut = entre(R.METEO.debut); return `${m.id}${debut}a${debut + entre(m.duree) - 1}`;
 }
 
 // ---------- Joueurs ----------
@@ -105,18 +140,18 @@ const permise = (allure, limite) => !limite || (limite === 'prudent' ? allure ==
 export function risque(etat, id, voiture, allure) {
   if (allure === 'prudent') return 0;
   const p = etat.pilotes[id]; const t = tronconDe(colDe(etat.col), p.pos);
-  const danger = ALLURES[allure].danger ? borner(t.risque - (voiture.tenue - 3) * R.TENUE, R.RISQUE_MIN, R.RISQUE_MAX) : 0;
+  const danger = ALLURES[allure].danger ? borner(t.risque - (voiture.tenue - 3) * R.TENUE + (GOMMES[voiture.gomme]?.risque || 0) + (meteo(etat)?.risque || 0), R.RISQUE_MIN, R.RISQUE_MAX) : 0;
   return Math.min(R.RISQUE_MAX, danger + (p.risque || 0));
 }
 // Chances sur 100 d'avancer d'une case de plus, en Normal et en Attaque.
 export const chancesElan = (troncon, voiture) => R.ELAN * (troncon.lance ? voiture.acceleration : voiture.freinage);
 export function options(etat, id, voiture) {
-  const p = etat.pilotes[id]; const t = tronconDe(colDe(etat.col), p.pos);
+  const p = etat.pilotes[id]; const col = colDe(etat.col); const t = tronconDe(col, p.pos); const usure = GOMMES[voiture.gomme]?.usure || {};
   return {
     troncon: t,
-    allures: Object.keys(ALLURES).map((cle) => ({ cle, ...ALLURES[cle], permise: permise(cle, p.limite), risque: risque(etat, id, voiture, cle) })),
+    allures: Object.keys(ALLURES).map((cle) => ({ cle, ...ALLURES[cle], pneus: ALLURES[cle].pneus + (usure[cle] || 0), permise: permise(cle, p.limite), risque: risque(etat, id, voiture, cle) })),
     turbo: { reste: p.turbos || 0, bonus: t.lance ? R.BONUS_TURBO_LANCE : R.BONUS_TURBO },
-    raccourci: !!etat.raccourcis?.[cleT(numero(p.pos))] && p.limite !== 'prudent',
+    raccourci: !!etat.raccourcis?.[cleT(borne(col, numero(p.pos)))] && p.limite !== 'prudent',
     elan: chancesElan(t, voiture)
   };
 }
@@ -145,7 +180,7 @@ export function jouerTour(salle, choix, hasard = alea) {
     p.pneus -= a.pneus; p.essence -= a.essence;
     if (n) {
       r.issue = 'ok'; p.pos = r.vers = r.fin = p.pos + n;
-      const n0 = numero(r.de); const n1 = numero(r.vers); const id = p.pos < arrivee && n1 !== n0 && e.imprevus?.[cleT(n1)]; // une carte ne touche qu'une voiture qui arrive sur le tronçon
+      const la = cleT(borne(col, numero(r.vers))); const id = arriveSur(col, r.de, r.vers) && e.imprevus?.[la];
       if (id) {
         const x = IMPREVU[id]; r.imprevu = id; r.evite = evite(x, r.allure);
         if (!r.evite) {
@@ -154,7 +189,7 @@ export function jouerTour(salle, choix, hasard = alea) {
           if (f.risque) p.risque = f.risque; if (f.limite) p.limite = f.limite;
         }
       }
-      if (r.vers < arrivee && deNuit(col, n1)) vus[cleT(n1)] = true;
+      if (r.vers < arrivee && deNuit(col, numero(r.vers))) vus[la] = true;
     }
     p.pneus = jauge(p.pneus, R.PNEUS); p.essence = jauge(p.essence, R.ESSENCE);
     if (p.pos >= arrivee) p.fini = e.tour; else if (!p.pneus || !p.essence) p.stand = true;
@@ -163,7 +198,8 @@ export function jouerTour(salle, choix, hasard = alea) {
 }
 
 // ---------- Les duels ----------
-// Deux voitures sur le même tronçon à la fin du tour (même si l'une est à l'entrée et l'autre à la sortie) : duel. Toujours à deux ; s'il y en a une troisième, elle regarde.
+// Deux voitures sur le même tronçon à la fin du tour (même si l'une est à l'entrée et l'autre à la sortie), et dans le même sens : duel. Toujours à deux ; s'il y en a une troisième, elle regarde.
+// Celle qui monte et celle qui redescend se croisent, sans duel : elles n'ont pas le même numéro de tronçon.
 // `fort` tient le mieux la route : il gagne si les deux prennent le même côté. `autre` gagne si les côtés sont différents.
 export function trouverDuels(salle, pilotes, hasard = alea) {
   const places = {}; const duels = [];
@@ -241,7 +277,7 @@ function apresChoix(salle, faits, horloge, hasard) {
   const { pilotes, recit, vus } = jouerTour(salle, choix, hasard); const suite = { ...e, pilotes, recit, vus };
   const duels = courseFinie(suite) ? [] : trouverDuels(salle, pilotes, hasard);
   const l = Object.values(recit); const surprises = l.filter((r) => (r.imprevu && !r.evite) || r.issue === 'sortie' || r.issue === 'perdu').length;
-  return phase(suite, 'recit', horloge, RECIT + l.length * RECIT_PILOTE + surprises * RECIT_SURPRISE, { intro: 0, duels });
+  return phase(suite, 'recit', horloge, RECIT + l.length * RECIT_PILOTE + surprises * RECIT_SURPRISE + (meteoArrive(e) ? RECIT_METEO : 0), { intro: 0, duels });
 }
 export const retourSalon = (e, horloge) => ({ phase: 'salon', partie: e.partie, tour: 0, debut: horloge });
 
@@ -251,7 +287,7 @@ export function choisirFantome(etat, id, joueur, hasard = alea) {
   if (o.raccourci && hasard() * 100 < T.raccourci) return { allure: 'raccourci' };
   const reste = ligne(colDe(etat.col)) - p.pos; const de = Object.fromEntries(o.allures.map((a) => [a.cle, a]));
   const humeur = (hasard() - 0.5) * 16; // ils n'attaquent pas toujours au même endroit
-  const pneusCourts = p.pneus <= ALLURES.attaque.pneus && reste > ALLURES.attaque.avance;
+  const pneusCourts = p.pneus <= de.attaque.pneus && reste > ALLURES.attaque.avance;
   const allure = de.attaque.permise && !pneusCourts && de.attaque.risque <= T.risque + humeur ? 'attaque' : de.normal.permise && de.normal.risque <= T.risque + humeur + 8 ? 'normal' : 'prudent';
   const turbo = o.turbo.reste > 0 && allure !== 'prudent' && (o.troncon.lance || reste <= 6) && hasard() * 100 < T.turbo;
   return { allure, turbo: turbo || null };
@@ -260,8 +296,9 @@ export function tirerFantomes(n, voituresPrises, hasard = alea) {
   const l = melanger(FANTOMES_CONNUS, hasard); const choisis = []; const vus = new Set();
   for (const f of l) if (choisis.length < n && !vus.has(f.temperament)) { choisis.push(f); vus.add(f.temperament); }
   for (const f of l) if (choisis.length < n && !choisis.includes(f)) choisis.push(f);
-  const autos = melanger(VOITURES.map((v) => v.id).filter((v) => !voituresPrises.includes(v)), hasard);
-  return choisis.map((f, i) => ({ nom: f.nom, fantome: f.temperament, voiture: autos[i % autos.length] }));
+  const prises = voituresPrises.map((v) => voitureDe(v).id); const autos = melanger(VOITURES.map((v) => v.id).filter((v) => !prises.includes(v)), hasard);
+  const un = (liste) => melanger(Object.keys(liste), hasard)[0];
+  return choisis.map((f, i) => ({ nom: f.nom, fantome: f.temperament, voiture: preparer({ voiture: autos[i % autos.length], gomme: un(GOMMES), reglage: un(REGLAGES) }) }));
 }
 
 // ---------- Le classement ----------

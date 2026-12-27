@@ -10,7 +10,7 @@ const { abs, atan2, cos, hypot, max, min, sin, PI } = Math; const RAD = PI / 180
 // Les angles de vue : [cap, plongée], en degrés.
 //   cap     : vers où roule la voiture. 0 : vers la droite ; 90 : elle s'éloigne ; 180 : vers la gauche ; négatif : elle vient vers nous
 //   plongée : de combien on la regarde d'en haut
-export const PLONGEE = 22; export const GARAGE = [-33, 17]; export const ROUTE = [24, PLONGEE];
+export const PLONGEE = 28; export const GARAGE = [-33, 17]; export const ROUTE = [24, PLONGEE];
 
 // ---------- Couleurs ----------
 const NOIR = '#1b1e23'; const VITRE = '#1d2530'; const CIEL = '#a9c0d3'; const TEINTES = { noir: NOIR, blanc: '#eceef0', rouge: '#e0242b', or: '#d9a72c', chrome: '#c9ced4' };

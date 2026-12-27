@@ -2,7 +2,7 @@
 // Une course en solo suit le même chemin qu'une course à plusieurs. Seule différence : sa salle est rangée dans le téléphone au lieu de la base.
 import { useEffect, useState } from 'preact/hooks';
 import { COLS } from '../donnees/cols.js';
-import { FANTOMES, JOUEURS_MAX, JOUEURS_MIN } from '../donnees/reglages.js';
+import { FANTOMES, GOMMES, JOUEURS_MAX, JOUEURS_MIN, REGLAGES } from '../donnees/reglages.js';
 import { VOITURES } from '../donnees/voitures.js';
 import * as B from './base.js';
 import { COULEURS_JOUEURS } from './couleurs.js';
@@ -12,7 +12,7 @@ import * as P from './progression.js';
 import { nettoyerPseudo } from './textes.js';
 
 // L'état de ce téléphone.
-//   vue, but : l'écran hors course (accueil, code, pseudo, garage, solo) et ce qu'on est en train de faire (creer, rejoindre, solo, changer)
+//   vue, but : l'écran hors course (accueil, code, pseudo, solo, garage, depart) et ce qu'on est en train de faire (creer, rejoindre, solo, changer)
 //   code, id : la salle et le joueur de ce téléphone ; salle : undefined tant qu'elle charge ; solo : true si la salle est dans le téléphone
 //   coupure  : depuis quand la connexion est perdue (0 : tout va bien)
 export const M = { vue: 'accueil', but: null, code: null, id: null, salle: undefined, solo: false, occupe: false, coupure: 0, panne: null, message: null, dialogue: null, autrePlace: null, turbo: false };
@@ -51,10 +51,15 @@ const installerDans = (diese) => { Object.assign(M, { vue: null, but: null }); h
 
 // ---------- Le joueur ----------
 const auHasard = (l) => l[Math.floor(Math.random() * l.length)];
-// Le dernier pseudo, la dernière voiture et la dernière couleur de ce téléphone. La première fois, tirés au hasard : tout le monde n'arrive pas avec la même voiture.
+// Ce que ce téléphone a choisi la dernière fois : pseudo, couleur, voiture, pneus, réglage. La première fois, la voiture et la couleur sont tirées au hasard : tout le monde n'arrive pas avec la même.
 const tirage = { couleur: Math.floor(Math.random() * COULEURS_JOUEURS.length), voiture: auHasard(VOITURES).id };
-export function profil() { const p = memoire.lire('profil') || {}; return { nom: p.nom || '', couleur: COULEURS_JOUEURS[p.couleur] ? p.couleur : tirage.couleur, voiture: VOITURES.some((v) => v.id === p.voiture) ? p.voiture : tirage.voiture }; }
+export function profil() {
+  const p = memoire.lire('profil') || {}; const parmi = (liste, x) => (Object.keys(liste).includes(x) ? x : Object.keys(liste)[0]);
+  return { nom: p.nom || '', couleur: COULEURS_JOUEURS[p.couleur] ? p.couleur : tirage.couleur, voiture: VOITURES.some((v) => v.id === p.voiture) ? p.voiture : tirage.voiture, gomme: parmi(GOMMES, p.gomme), reglage: parmi(REGLAGES, p.reglage) };
+}
 export const garderProfil = (plus) => memoire.ecrire('profil', { ...profil(), ...plus });
+// Le pilote tel qu'il entre dans une salle : sa voiture y est déjà chaussée et réglée.
+const pilote = () => { const p = profil(); return { nom: nettoyerPseudo(p.nom), couleur: p.couleur, voiture: J.preparer(p) }; };
 
 // ---------- Entrer, sortir ----------
 export const lienSalle = () => location.origin + location.pathname + (B.emulateur() ? location.search : '') + '#' + M.code;
@@ -67,15 +72,16 @@ export const soloEnCours = () => { const s = soloRange(); return s?.etat.phase =
 let couper = null; let signal = null; let premier = true; let fermeture = 0;
 const ouvrir = () => { clearTimeout(fermeture); return B.ouvrirBase(); };
 export const creer = () => tenter(async () => {
-  const p = profil(); await ouvrir(); const { code, id } = await B.creerSalle({ ...p, nom: nettoyerPseudo(p.nom) }, P.colChoisi()); suivre(code); prendrePlace(id);
+  await ouvrir(); const { code, id } = await B.creerSalle(pilote(), P.colChoisi()); suivre(code); prendrePlace(id);
 });
 export const chercher = (code) => tenter(async () => {
   await ouvrir(); suivre(code); Object.assign(M, { vue: 'pseudo', but: 'rejoindre' }); if (codeAdresse() !== code) history.pushState({ vue: 'pseudo', but: 'rejoindre' }, '', ici(code));
 });
-export const rejoindre = (place = null) => tenter(async () => { const p = profil(); prendrePlace(await B.rejoindre(M.code, M.salle, { ...p, nom: nettoyerPseudo(p.nom), place })); });
+export const rejoindre = (place = null) => tenter(async () => { prendrePlace(await B.rejoindre(M.code, M.salle, { ...pilote(), place })); });
 export const reprendrePlace = () => tenter(async () => { const { id, ...j } = M.autrePlace; prendrePlace(await B.rejoindre(M.code, M.salle, { ...j, place: id })); });
-// Au salon : une autre voiture, une autre couleur.
-export const changerVoiture = () => tenter(async () => { const p = profil(); const moi = M.salle.joueurs[M.id]; await B.rejoindre(M.code, M.salle, { nom: moi.nom, couleur: p.couleur, voiture: p.voiture, place: M.id }); retour(); });
+// Au salon : une autre voiture, une autre couleur, d'autres pneus. On part de ce qu'on a choisi pour cette partie.
+export function retourGarage() { const { couleur, voiture } = M.salle.joueurs[M.id]; const { id, gomme, reglage } = J.voitureDe(voiture); garderProfil({ couleur, voiture: id, gomme, reglage }); aller('garage', 'changer'); }
+export const changerVoiture = () => tenter(async () => { await B.rejoindre(M.code, M.salle, { ...pilote(), nom: M.salle.joueurs[M.id].nom, place: M.id }); history.go(-2); }); // retour au salon, par-dessus le garage
 
 function suivre(code) { oublier(); M.code = code; premier = true; couper = B.suivreSalle(code, surSalle, () => sortir(RAISONS.inconnue)); maj(); }
 function prendrePlace(id) {
@@ -100,7 +106,7 @@ export const cleEcran = (e) => `${e.phase}-${e.partie}-${e.tour}`;
 function surEtat(avant, e) {
   if (avant && cleEcran(avant) === cleEcran(e)) return;
   M.turbo = false; if (avant && M.dialogue && !/^(quitter|menu|regles)/.test(M.dialogue)) M.dialogue = null;
-  if (M.vue === 'garage' && e.phase !== 'salon') M.vue = null;
+  if ((M.vue === 'garage' || M.vue === 'depart') && e.phase !== 'salon') M.vue = null;
   if (e.phase === 'podium' && M.id) P.retenirCourse(M.salle, M.id, `${M.code || 'solo'}-${M.salle.cree}-${e.partie}`);
   if (avant && avant.phase !== e.phase && (e.phase === 'podium' || e.phase === 'salon')) enHaut();
 }
@@ -121,7 +127,7 @@ export const quitter = () => tenter(async () => {
 // ---------- En solo ----------
 // mode : 'course' contre les fantômes, ou 'chrono' contre son propre record.
 export function lancerSolo() {
-  const { mode, col } = P.choixSolo(); const p = profil(); const joueurs = { moi: { nom: nettoyerPseudo(p.nom) || 'Moi', couleur: p.couleur, voiture: p.voiture, arrivee: 1 } };
+  const { mode, col } = P.choixSolo(); const p = pilote(); const joueurs = { moi: { ...p, nom: p.nom || 'Moi', arrivee: 1 } };
   if (mode === 'course') {
     const couleurs = J.melanger(COULEURS_JOUEURS.map((_, i) => i).filter((i) => i !== p.couleur));
     J.tirerFantomes(FANTOMES, [p.voiture]).forEach((f, i) => { joueurs[`f${i + 1}`] = { ...f, couleur: couleurs[i], arrivee: 2 + i }; });
@@ -177,6 +183,8 @@ function battre() {
 }
 
 export function demarrer() {
+  // La route a changé fin décembre 2026 : on monte, puis on redescend. Une course rangée avant ne se reprend pas, un record d'avant ne se compare pas. Les cols ouverts restent ouverts.
+  if (memoire.lire('route') !== 2) { memoire.ecrire('course', null); memoire.ecrire('records', null); memoire.ecrire('route', 2); }
   B.surConnexion((oui) => { M.coupure = oui ? 0 : Date.now(); if (oui) depuis = Date.now(); maj(); });
   setInterval(battre, 250); document.addEventListener('click', garderAllume);
   let cache = 0;
@@ -185,15 +193,15 @@ export function demarrer() {
     if (M.code && cache && Date.now() - cache > 15000) B.reconnecter(); garderAllume(); battre();
   });
   addEventListener('popstate', (ev) => {
-    const c = codeAdresse(); const vue = ev.state?.vue || null; const diese = location.hash.slice(1);
+    const c = codeAdresse(); const vue = ev.state?.vue || null; const but = ev.state?.but || null; const diese = location.hash.slice(1);
     if (enPlace() || M.solo) { // en course ou au salon, « retour » ne fait pas sortir par accident
-      if (diese === lieu() && !vue) { M.vue = null; maj(); return; }
+      if (diese === lieu() && (!vue || (but === 'changer' && M.salle.etat.phase === 'salon'))) { Object.assign(M, { vue, but }); maj(); return; }
       if (c && c !== M.code) { chercher(c); return; }
       history.pushState(null, '', ici(lieu())); M.vue = null; dialogue('quitter'); return;
     }
     if (c) { if (c === M.code) { Object.assign(M, { vue: vue || 'pseudo', but: 'rejoindre' }); maj(); } else chercher(c); return; }
     if (M.code) { oublier(); fermeture = setTimeout(B.fermerBase, 2500); }
-    Object.assign(M, { vue: vue || 'accueil', but: ev.state?.but || null, panne: null }); maj(); enHaut();
+    Object.assign(M, { vue: vue || 'accueil', but, panne: null }); maj(); enHaut();
   });
   const c = codeAdresse();
   if (c) chercher(c); else if (location.hash === '#solo' && soloRange()) reprendreSolo(); else if (history.state?.vue && !location.hash) Object.assign(M, { vue: history.state.vue, but: history.state.but });

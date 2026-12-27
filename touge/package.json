@@ -10,7 +10,7 @@
     "equilibre": "node outils/equilibre.mjs",
     "voitures": "node outils/voitures.mjs",
     "test": "node --test --test-concurrency=2 tests/*.test.mjs",
-    "test:rapide": "node --test tests/donnees.test.mjs tests/jeu.test.mjs tests/base.test.mjs"
+    "test:rapide": "node --test tests/donnees.test.mjs tests/jeu.test.mjs tests/montagne.test.mjs tests/base.test.mjs"
   },
   "description": "Touge — la course de col au tour par tour, chacun sur son téléphone",
   "license": "UNLICENSED",

@@ -3,14 +3,14 @@ import { useEffect, useState } from 'preact/hooks';
 import { COLS } from '../donnees/cols.js';
 import { paysageDe } from '../donnees/paysages.js';
 import { JOUEURS_MIN } from '../donnees/reglages.js';
-import { Auto, Bouton, Feuille, Horizon, Icone, Jeton, Lien, Nom, classes, nomAuto } from './elements.jsx';
+import { Auto, Bouton, Feuille, Horizon, Icone, Jeton, Lien, Monture, Nom, classes } from './elements.jsx';
 import { imagePodium } from './image.js';
-import { classement, ligne, numero } from './jeu.js';
+import { classement, ligne, longueur, numero } from './jeu.js';
 import { M, aller, dialogue, dire, lancer, quitter, retourSalon, situation, sortir } from './partie.js';
 import { bilan } from './progression.js';
 import { enumerer, pluriel, rangEcrit } from './textes.js';
 
-const parcours = (j, col) => (j.fini ? pluriel(j.fini, 'tour') : `tronçon ${numero(Math.min(j.pos, ligne(col) - 1))} sur ${col.trace.length}`);
+const parcours = (j, col) => (j.fini ? pluriel(j.fini, 'tour') : `tronçon ${numero(Math.min(j.pos, ligne(col) - 1))} sur ${longueur(col)}`);
 export function Podium() {
   const { s, e, col, hote, jeSuisHote, presents } = situation(); const rangs = classement(s); const b = bilan(`${M.code || 'solo'}-${s.cree}-${e.partie}`); const trois = rangs.slice(0, 3); const seul = s.solo === 'chrono';
   const premiers = rangs.filter((j) => j.rang === 1); const manque = M.solo ? 0 : JOUEURS_MIN - presents.length; const nouveau = b?.debloque && COLS.find((c) => c.id === b.debloque);
@@ -25,7 +25,7 @@ export function Podium() {
       {b?.record && <p class="gain"><Icone nom="horloge" /><span><b>{b.ancien ? 'Record battu' : 'Premier record'}</b> {pluriel(b.tours, 'tour')}{b.ancien ? `, contre ${b.ancien} avant` : ''}</span></p>}
       {seul && !b?.record && b?.ancien && <p class="gain neutre"><Icone nom="horloge" /><span>Ton record reste à <b>{pluriel(b.ancien, 'tour')}</b>.</span></p>}
       {nouveau && <p class="gain"><Icone nom="montagne" /><span><b>Nouveau col ouvert</b> {nouveau.nom}</span></p>}
-      {!seul && <ol class="classement">{rangs.map((j) => <li key={j.id} class={j.id === M.id && j.nom !== 'Moi' ? 'moi' : ''}><b class="rang">{rangEcrit(j.rang)}</b><Jeton j={j} /><span class="qui"><Nom>{j.nom}</Nom><small>{nomAuto(j.voiture)}</small></span><span class="fait">{parcours(j, col)}</span></li>)}</ol>}
+      {!seul && <ol class="classement">{rangs.map((j) => <li key={j.id} class={j.id === M.id && j.nom !== 'Moi' ? 'moi' : ''}><b class="rang">{rangEcrit(j.rang)}</b><Jeton j={j} /><span class="qui"><Nom>{j.nom}</Nom><Monture voiture={j.voiture} /></span><span class="fait">{parcours(j, col)}</span></li>)}</ol>}
       <div class="suite">{(M.solo || jeSuisHote) && <Lien icone="montagne" onClick={M.solo ? ailleurs : retourSalon}>Autre col, autre voiture</Lien>}<Lien icone="porte" onClick={quitter}>Quitter</Lien></div>
       <footer class="pied">{M.solo || jeSuisHote ? <Bouton icone="rejouer" disabled={manque > 0 || M.occupe} onClick={lancer}>{manque > 0 ? 'En attente d’un autre pilote' : seul ? 'Battre mon record' : 'Revanche\u00a0!'}</Bouton> : <p class="patiente">{s.joueurs[hote]?.nom} peut lancer la revanche.</p>}</footer>
     </main>

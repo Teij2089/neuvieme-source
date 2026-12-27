@@ -5,7 +5,7 @@ import { DUEL_RECUL, ESSENCE, JOUEURS_MAX, JOUEURS_MIN, PNEUS, RACCOURCI, TURBOS
 import { RACINE } from './config.js';
 import { Course } from './course.jsx';
 import { Bouton, Feuille, Icone, Lien, Logo, useTic } from './elements.jsx';
-import { Accueil, Code, Garage, Invitation, ListeCols, Porte, Pseudo, Salon, Solo } from './entree.jsx';
+import { Accueil, Code, Depart, Garage, Invitation, ListeCols, Porte, Pseudo, Salon, Solo } from './entree.jsx';
 import { M, chercher, codeAdresse, demarrer, dialogue, quitter, regler, retirer, retourSalon, situation, sortir, useJeu } from './partie.js';
 import { ImagePodium, Podium } from './podium.jsx';
 import { installer } from './voisins.js';
@@ -15,16 +15,18 @@ const fermer = () => dialogue(null);
 const Regles = () => (
   <Feuille titre="Les règles" fermer={fermer}>
     <ol class="regles">
-      <li><b>Grimpe plus vite que les autres</b><p>Le premier qui passe la ligne en haut du col gagne. Tout le monde joue en même temps.</p></li>
+      <li><b>Monte au sommet, puis redescends</b><p>Une seule route fait le tour de la montagne. En haut, demi-tour&nbsp;: tu la redescends en sens inverse. Le premier revenu en bas gagne. Tout le monde joue en même temps.</p></li>
       <li><b>Choisis ton allure en secret</b><p><i class="cible prudent">Prudent</i> avance peu, mais ne risque rien. <i class="cible normal">Normal</i> avance bien. <i class="cible attaque">Attaque</i> avance le plus, avec un risque de sortie de route&nbsp;: tu restes alors sur place.</p></li>
       <li><b>Surveille tes jauges</b><p>{PNEUS} crans de pneus, {ESSENCE} d’essence. Quand l’une est vide, tu passes un tour au stand et tout redevient neuf.</p></li>
     </ol>
     <h3>Sur la route</h3>
     <ul class="astuces">
       <li><Icone nom="droite" taille={20} /><span><b>Les points de ta voiture.</b> L’Accélération donne des chances d’avancer d’une case de plus en ligne droite et en tunnel, le Freinage partout ailleurs. La Tenue de route évite les sorties.</span></li>
-      <li><Icone nom="flocon" taille={20} /><span><b>Les imprévus.</b> Ils agissent si tu t’arrêtes sur leur tronçon. Les rouges sont des pièges&nbsp;: en Prudent, tu les évites. Les verts t’aident.</span></li>
+      <li><Icone nom="pneu" taille={20} /><span><b>Les pneus et le réglage.</b> Tendres, tes pneus collent à la route mais s’usent vite&nbsp;; durs, c’est l’inverse. Ton réglage ajoute un point d’Accélération ou de Tenue de route.</span></li>
+      <li><Icone nom="cone" taille={20} /><span><b>Les imprévus.</b> Ils agissent si tu t’arrêtes sur leur tronçon, en montant comme en descendant. Les rouges sont des pièges&nbsp;: en Prudent, tu les évites. Les verts t’aident.</span></li>
+      <li><Icone nom="pluie" taille={20} /><span><b>La météo.</b> Quand il pleut ou qu’il neige, la route glisse pendant quelques tours&nbsp;: Attaque devient plus risquée.</span></li>
       <li><Icone nom="lune" taille={20} /><span><b>La nuit.</b> On roule aux phares&nbsp;: un imprévu reste caché tant que personne ne s’est arrêté sur son tronçon.</span></li>
-      <li><Icone nom="volant" taille={20} /><span><b>Les duels.</b> Deux voitures finissent sur le même tronçon&nbsp;? Chacune choisit Intérieur ou Extérieur. Même côté&nbsp;: la meilleure Tenue de route passe. Côtés différents&nbsp;: c’est l’autre. Le perdant recule {DUEL_RECUL > 1 ? `de ${DUEL_RECUL} tronçons` : 'd’un tronçon'}.</span></li>
+      <li><Icone nom="volant" taille={20} /><span><b>Les duels.</b> Deux voitures finissent sur le même tronçon, dans le même sens&nbsp;? Chacune choisit Intérieur ou Extérieur. Même côté&nbsp;: la meilleure Tenue de route passe. Côtés différents&nbsp;: c’est l’autre. Le perdant recule {DUEL_RECUL > 1 ? `de ${DUEL_RECUL} tronçons` : 'd’un tronçon'}.</span></li>
       <li><Icone nom="turbo" taille={20} /><span><b>Le turbo.</b> {TURBOS} par course, à ajouter à une allure. Il vaut double en ligne droite et en tunnel.</span></li>
       <li><Icone nom="raccourci" taille={20} /><span><b>Les raccourcis.</b> {RACCOURCI.troncons} tronçons gagnés, mais 1 chance sur 3 de se perdre et de rater son tour.</span></li>
     </ul>
@@ -67,16 +69,16 @@ const Panne = () => (
 );
 const Patiente = () => <main class="ecran arret"><Logo taille={110} /><p role="status">On cherche la partie {M.code}…</p><Lien icone="retour" onClick={() => sortir()}>Annuler</Lien></main>;
 
-const VUES = { accueil: Accueil, code: Code, pseudo: Pseudo, garage: Garage, solo: Solo };
+const VUES = { accueil: Accueil, code: Code, pseudo: Pseudo, solo: Solo, garage: Garage, depart: Depart }; const AVANT = { garage: Garage, depart: Depart };
 function Ecran() {
   if (M.panne) return <Panne />;
   if (M.code && M.salle === undefined) return <Patiente />;
   if (M.salle && M.id && M.salle.joueurs?.[M.id] && !M.salle.joueurs[M.id].parti) {
     const { phase, partie } = M.salle.etat;
-    if (M.vue === 'garage') return <Garage />;
+    const Avant = AVANT[M.vue]; if (Avant) return <Avant />;
     return phase === 'salon' ? <Salon /> : phase === 'podium' ? <Podium key={partie} /> : <Course key={partie} />;
   }
-  if (M.code) return <Porte entrer={M.vue === 'garage' ? <Garage /> : <Pseudo />} />;
+  if (M.code) { const Entrer = AVANT[M.vue] || Pseudo; return <Porte entrer={<Entrer />} />; }
   const Vue = VUES[M.vue] || Accueil; return <Vue />;
 }
 
