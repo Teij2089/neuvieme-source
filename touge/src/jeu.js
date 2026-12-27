@@ -44,6 +44,7 @@ export const INTRO = 3200; // « 3, 2, 1 » avant le premier tour
 export const RECIT = 2600; // les choix se révèlent, les voitures avancent…
 export const RECIT_PILOTE = 450; // … plus le temps de lire ce qu'a fait chaque pilote…
 export const RECIT_SURPRISE = 900; // … et chaque surprise : imprévu, sortie de route, raccourci perdu
+export const RECIT_METEO = 1800; // la météo qui arrive, une fois par course : tout le monde doit pouvoir la lire
 export const VERDICT = 3600; // qui a gagné le duel…
 export const VERDICT_FANTOMES = 2200; // … plus court quand il ne concerne que des fantômes
 export const PAUSE = 1800; // tour où personne n'a rien à choisir
@@ -275,8 +276,8 @@ function apresChoix(salle, faits, horloge, hasard) {
   const e = salle.etat; const choix = avecFantomes(salle, faits, (j) => (doitChoisir(salle, j.id) ? choisirFantome(e, j.id, j, hasard) : null));
   const { pilotes, recit, vus } = jouerTour(salle, choix, hasard); const suite = { ...e, pilotes, recit, vus };
   const duels = courseFinie(suite) ? [] : trouverDuels(salle, pilotes, hasard);
-  const l = Object.values(recit); const surprises = l.filter((r) => (r.imprevu && !r.evite) || r.issue === 'sortie' || r.issue === 'perdu').length + (meteoArrive(e) ? 1 : 0);
-  return phase(suite, 'recit', horloge, RECIT + l.length * RECIT_PILOTE + surprises * RECIT_SURPRISE, { intro: 0, duels });
+  const l = Object.values(recit); const surprises = l.filter((r) => (r.imprevu && !r.evite) || r.issue === 'sortie' || r.issue === 'perdu').length;
+  return phase(suite, 'recit', horloge, RECIT + l.length * RECIT_PILOTE + surprises * RECIT_SURPRISE + (meteoArrive(e) ? RECIT_METEO : 0), { intro: 0, duels });
 }
 export const retourSalon = (e, horloge) => ({ phase: 'salon', partie: e.partie, tour: 0, debut: horloge });
 

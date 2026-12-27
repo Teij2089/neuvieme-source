@@ -1,7 +1,7 @@
 // Le service worker de Touge. Il ne s'occupe que du dossier touge/ et de ses propres caches. Grâce à lui, le solo marche même sans réseau.
 // La page vient toujours du réseau d'abord ; les fichiers portent leur version (?v=…), donc une copie gardée est toujours la bonne.
-const CACHE = 'touge-7a97ca1f9f';
-const FICHIERS = ["./","app.js?v=7a97ca1f9f","style.css?v=7a97ca1f9f","titre.woff2?v=7a97ca1f9f","texte.woff2?v=7a97ca1f9f","texte-gras.woff2?v=7a97ca1f9f","icone.svg?v=7a97ca1f9f"];
+const CACHE = 'touge-fb7134d64d';
+const FICHIERS = ["./","app.js?v=fb7134d64d","style.css?v=fb7134d64d","titre.woff2?v=fb7134d64d","texte.woff2?v=fb7134d64d","texte-gras.woff2?v=fb7134d64d","icone.svg?v=fb7134d64d"];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((l) => Promise.all(l.filter((n) => n.startsWith('touge-') && n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {

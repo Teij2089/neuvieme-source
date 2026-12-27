@@ -92,14 +92,16 @@ function Recit({ sit }) {
       <span class={classes('issue', arrive && 'visible', x.bon === false && 'mal', x.bon && 'bien')}>{x.texte}{x.carte && <span class={classes('carte', x.carte.bon ? 'bonne' : 'mauvaise')}><Icone nom={x.carte.icone} taille={15} />{x.carte.nom}</span>}</span></li>); })}</ul>
     {M.solo && <p class="passer">Touche ici pour passer</p>}</div>;
 }
-// Ce qui s'affiche en grand sur la piste : l'endroit connu où tu arrives, la surprise qui t'y attend, la météo qui change. Le reste du temps, la météo tient en une étiquette.
+// Ce qui s'affiche en grand sur la piste, une chose à la fois : l'endroit connu où tu arrives, puis la surprise qui t'y attend, puis la météo qui change. Le reste du temps, la météo tient en une étiquette.
 const quand = (e) => (e.phase === 'duel' || e.phase === 'verdict' || (e.phase === 'recit' && heure() > e.debut + DEPART + ROULE + 900) ? e.tour + 1 : e.tour); // une fois les voitures arrivées, c'est déjà le temps du tour suivant
 function Annonces({ sit }) {
   useTic(200); const { e, col } = sit; const recit = e.phase === 'recit'; const r = recit ? e.recit?.[M.id] : null; const t = heure() - e.debut; const [de, vers] = r ? [numero(r.de), numero(r.vers)] : []; const N = montee(col);
-  const lieu = r && t > DEPART + ROULE * 0.7 && t < DEPART + ROULE + 1900 && vers !== de && r.vers < ligne(col) ? (de <= N && vers > N ? 'Le sommet\u00a0! On redescend' : nomDuLieu(col, vers)) : null;
-  const x = !r || t < DEPART + ROULE - 100 ? null : r.issue === 'sortie' ? { icone: 'virages', nom: 'Sortie de route', texte: 'Tu restes sur place ce tour-ci.', bon: false } : r.issue === 'perdu' ? { icone: 'raccourci', nom: 'Perdu\u00a0!', texte: 'Ce n’était pas le bon chemin. Tu reviens sur la route.', bon: false } : r.imprevu && !r.evite ? IMPREVU[r.imprevu] : null;
-  const arrive = recit && t > DEPART + ROULE + 900 && meteoArrive(e); const temps = meteo(e, quand(e)); const panneau = (y, sorte) => <div key={y.nom} class={classes('surprise', sorte)} role="status"><Icone nom={y.icone} taille={34} /><div><b>{y.nom}</b><p>{y.texte}</p></div></div>;
-  return <div class="annonces">{lieu && <p class="lieu-dit grand" role="status">{lieu}</p>}{x && panneau(x, x.bon ? 'bonne' : 'mauvaise')}{arrive && panneau(arrive, 'meteo')}{!lieu && !x && !arrive && temps && <p class="temps"><Icone nom={temps.icone} taille={18} /><b>{temps.nom}</b> {temps.reste > 1 ? `encore ${temps.reste} tours` : 'dernier tour'}</p>}</div>;
+  const lieu = r && vers !== de && r.vers < ligne(col) ? (de <= N && vers > N ? 'Le sommet\u00a0! On redescend' : nomDuLieu(col, vers)) : null;
+  const x = !r ? null : r.issue === 'sortie' ? { icone: 'virages', nom: 'Sortie de route', texte: 'Tu restes sur place ce tour-ci.', bon: false } : r.issue === 'perdu' ? { icone: 'raccourci', nom: 'Perdu\u00a0!', texte: 'Ce n’était pas le bon chemin. Tu reviens sur la route.', bon: false } : r.imprevu && !r.evite ? IMPREVU[r.imprevu] : null;
+  const arrive = recit && meteoArrive(e); const temps = meteo(e, quand(e)); const panneau = (y, sorte) => <div key={y.nom} class={classes('surprise', sorte)} role="status"><Icone nom={y.icone} taille={34} /><div><b>{y.nom}</b><p>{y.texte}</p></div></div>;
+  const surprise = lieu ? SURPRISE - 100 : DEPART + ROULE - 100; const ciel = x ? (surprise + e.duree) / 2 : DEPART + ROULE + 900; // à partir de quand : la surprise laisse lire le nom, et partage avec la météo ce qui reste du récit
+  return <div class="annonces">{arrive && t > ciel ? panneau(arrive, 'meteo') : x && t > surprise ? panneau(x, x.bon ? 'bonne' : 'mauvaise') : lieu && t > DEPART + ROULE * 0.7 && t < DEPART + ROULE + 1900 ? <p class="lieu-dit grand" role="status">{lieu}</p>
+    : temps && <p class="temps"><Icone nom={temps.icone} taille={18} /><b>{temps.nom}</b> {temps.reste > 1 ? `encore ${temps.reste} tours` : 'dernier tour'}</p>}</div>;
 }
 
 // ---------- Le duel ----------

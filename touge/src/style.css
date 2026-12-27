@@ -151,7 +151,9 @@ h2 small { font: 500 1rem var(--texte); color: var(--gris); margin-left: 4px; }
 .preparatifs button[aria-checked=true] small { color: #d5d8dc; }
 .pneu { flex: none; display: block; }
 [aria-checked=true] .pneu circle:first-child { stroke: #fff; stroke-width: 1; }
-.atouts { display: inline-flex; gap: 3px; margin-right: 6px; vertical-align: -2px; }
+.atouts { flex: none; display: inline-flex; gap: 3px; margin-right: 6px; }
+/* Le modèle s'écrit toujours en entier. Quand la place manque, la marque, puis les pneus et le réglage passent à la ligne du dessous, qui est cachée. 88px : le plus long des modèles. */
+.monture, .engin { display: flex; flex-flow: row-reverse wrap; justify-content: flex-end; align-items: center; align-content: flex-start; height: 1.2em; overflow: hidden; } .engin { order: -1; flex: 1 1 88px; min-width: 0; column-gap: .28em; } .engin b, .engin i { font: inherit; } .engin b { order: -1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- Solo, cols ---------- */
 .segments { display: flex; padding: 4px; border-radius: 14px; background: var(--sable); }
@@ -338,7 +340,10 @@ button.raccourci .carte { margin-left: auto; box-shadow: 0 0 0 2px currentColor;
 .recit { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 .recit ul { display: grid; gap: 5px; margin: auto 0; }
 .passer { text-align: center; font-size: .9rem; color: var(--gris); }
-.recit li { display: grid; grid-template-columns: 24px minmax(44px, 5.2em) 76px 1fr; align-items: center; gap: 8px; min-height: 27px; }
+.recit li { display: grid; grid-template-columns: 24px minmax(44px, 5.9em) 76px 1fr; align-items: center; gap: 8px; min-height: 27px; }
+.recit .nom { font: 700 1.07rem/1.2 var(--titre); } /* plus étroit : les noms des fantômes s'écrivent en entier */
+.recit .carte { padding: 0 6px; } .recit .carte svg { display: none; } /* la carte se lit déjà sur la route : ici, son nom suffit */
+@media (max-width: 389px) { .recit li { grid-template-columns: 24px minmax(44px, 5.9em) 70px 1fr; gap: 6px; } }
 .recit .cible { width: 100%; }
 .issue { display: flex; align-items: center; gap: 6px; opacity: 0; line-height: 1.1; font-weight: 700; transition: opacity .2s; }
 .issue .carte { min-width: 0; overflow: hidden; }
@@ -399,8 +404,9 @@ button.raccourci .carte { margin-left: auto; box-shadow: 0 0 0 2px currentColor;
 .gain b { font: 700 1.25rem/1.1 var(--titre); margin-right: 2px; }
 .gain.neutre { background: var(--sable); color: var(--encre); }
 .classement { display: grid; }
-.classement li { display: flex; align-items: center; gap: 10px; min-height: 50px; border-bottom: 1.5px solid var(--trait); }
-.classement .rang { flex: none; width: 34px; font: 700 1.4rem/1 var(--titre); }
+.classement li { display: grid; grid-template-columns: 34px auto 1fr auto; align-content: center; align-items: center; column-gap: 10px; min-height: 50px; border-bottom: 1.5px solid var(--trait); line-height: 1.2; }
+.classement .rang, .classement .jeton { grid-row: 1 / 3; } .classement .qui { display: contents; } .classement .monture { grid-area: 2 / 3 / 3 / 5; } .classement .fait { grid-area: 1 / 4; } /* la voiture a toute la ligne du dessous */
+.classement .rang { font: 700 1.4rem/1 var(--titre); }
 .classement .fait { color: var(--gris); font-size: 1rem; }
 .classement .moi .nom::after { content: ' (toi)'; font-weight: 500; }
 .suite { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 8px; }
@@ -440,7 +446,7 @@ button.raccourci .carte { margin-left: auto; box-shadow: 0 0 0 2px currentColor;
   .carte { font-size: .9rem; padding: 0 5px 0 4px; gap: 3px; }
   .allure b { font-size: 1.2rem; } .allure small { font-size: .76rem; } .allure > .carte { font-size: .86rem; } button.raccourci { padding: 4px 10px; gap: 8px; } button.raccourci small { font-size: .85rem; } .turbo { width: 98px; font-size: 1.15rem; }
   .nuancier button { width: 40px; height: 40px; } .catalogue ul { gap: 6px; } .preparatifs button { padding-inline: 9px; } .preparatifs button b { font-size: 1.14rem; } .preparatifs button small { font-size: .88rem; }
-  .recit li { grid-template-columns: 24px minmax(40px, 4.2em) 72px 1fr; gap: 6px; font-size: .95rem; }
+  .recit li { grid-template-columns: 24px minmax(40px, 6.2em) 66px 1fr; font-size: .95rem; }
   .vers-qr { width: 100px; } .plaque > b { font-size: 2.1rem; } .cote { gap: 6px; } .cote b { font-size: 1.25rem; } .virage { width: 46px; } .arrivee h1 { font-size: 2.35rem; } .socle { padding: 8px 3px; } .socle .nom { font-size: .92rem; }
 }
 @media (max-height: 600px) { .bouton { min-height: 54px; } .course { --barre: 50px; --profil: 34px; } .allure { min-height: 94px; padding-top: 13px; } .tableau { min-height: calc(206px + env(safe-area-inset-bottom)); } .tableau.haut { min-height: calc(258px + env(safe-area-inset-bottom)); } .etapes li { min-height: 50px; } .scene { height: 144px; } .vitrine { gap: 6px; padding-bottom: 9px; } .notes { gap: 3px; } .esprit { display: none; } .depart { gap: 9px; } .preparatifs { gap: 8px; } .preparatifs h2 { font-size: 1.25rem; } .preparatifs .deux { margin-top: 5px; } .preparatifs button { min-height: 62px; padding-block: 6px 7px; gap: 2px; } }

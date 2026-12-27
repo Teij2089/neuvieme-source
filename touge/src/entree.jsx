@@ -6,7 +6,7 @@ import { PAYS, VOITURES } from '../donnees/voitures.js';
 import { LACETS, affiche } from './affiche.js';
 import { emulateur, serveur } from './base.js';
 import { COULEURS_JOUEURS } from './couleurs.js';
-import { Atouts, Auto, Bouton, CodeQR, Entete, Horizon, Icone, Jeton, Kanji, Lien, Logo, Nom, Notes, Plaque, Pneu, classes, nomAuto } from './elements.jsx';
+import { Auto, Bouton, CodeQR, Entete, Horizon, Icone, Jeton, Kanji, Lien, Logo, Monture, Nom, Notes, Plaque, Pneu, classes, nomAuto } from './elements.jsx';
 import { actifs, colDe, estPresent, longueur, preparer, voitureDe } from './jeu.js';
 import { M, aller, changerVoiture, chercher, creer, dernierePlace, dialogue, dire, garderProfil, lancer, lancerSolo, lienSalle, maj, profil, rejoindre, reprendrePlace, reprendreSolo, retour, retourGarage, situation, soloEnCours, sortir } from './partie.js';
 import { choixSolo, garderCol, garderMode, ouvert, records, victoires } from './progression.js';
@@ -169,7 +169,7 @@ export function Salon() {
       <section><h2>Pilotes <small>{joueurs.length} sur {JOUEURS_MAX}</small></h2>
         <ul class="pilotes">{joueurs.map((j) => { const la = estPresent(s, j.id, t); return (
           <li key={j.id} class={la ? '' : 'absent'}><span class="place"><Auto voiture={j.voiture} couleur={j.couleur} metre={15} /></span>
-            <span class="qui"><span class="nom">{j.nom}{j.id === hote && <Icone nom="couronne" taille={18} />}</span><small>{la ? <><Atouts voiture={j.voiture} />{nomAuto(j.voiture)}</> : 'Déconnecté'}</small></span>
+            <span class="qui"><span class="nom">{j.nom}{j.id === hote && <Icone nom="couronne" taille={18} />}</span>{la ? <Monture voiture={j.voiture} /> : <small>Déconnecté</small>}</span>
             {j.id === M.id ? <button type="button" class="mini-bouton" onClick={retourGarage}>Changer</button> : jeSuisHote && <button type="button" class="rond mini" aria-label={`Retirer ${j.nom}`} onClick={() => dialogue('retirer:' + j.id)}><Icone nom="croix" taille={16} /></button>}</li>
         ); })}{manque > 0 && <li class="libre"><span class="place" /><span class="qui"><Nom>Place libre</Nom><small>Envoie le code à un ami</small></span></li>}</ul></section>
       <section><h2>Le col {!jeSuisHote && <small>choisi par {patron?.nom}</small>}</h2>

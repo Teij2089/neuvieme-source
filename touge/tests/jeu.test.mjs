@@ -81,7 +81,7 @@ test('météo : elle s’annonce, la route glisse, puis le ciel se dégage', () 
     const s = salle({ a: { pos: 7 } }, { etat: { imprevus: { t0: `${m.id}5a7` } } }); const au = (tour) => ({ ...s.etat, tour }); const risque = (tour, allure) => J.risque(au(tour), 'a', J.voitureDe('drei'), allure);
     assert.deepEqual([3, 4, 5, 6, 7, 8].map((t) => J.meteo(au(t))?.reste || 0), [0, 0, 3, 2, 1, 0]); assert.deepEqual([3, 4, 5].map((t) => J.meteoArrive(au(t))?.id || null), [null, m.id, null], 'on la voit venir un tour avant');
     assert.equal(risque(5, 'attaque'), risque(4, 'attaque') + m.risque, 'une Attaque est plus risquée'); assert.deepEqual([risque(5, 'normal'), risque(5, 'prudent')], [0, 0], 'pas les autres allures'); assert.equal(risque(8, 'attaque'), risque(4, 'attaque'));
-    assert.equal(J.carteVisible(au(5), 0) || null, null, 'ce n’est pas une carte posée sur la route'); s.choix = { p1t4: { a: N } }; const avec = J.suivante({ ...s, etat: au(4) }, T0, T0, sans); const sec = J.suivante({ ...s, etat: { ...au(4), imprevus: {} } }, T0, T0, sans); assert.equal(avec.duree - sec.duree, J.RECIT_SURPRISE, 'le temps de lire l’annonce');
+    assert.equal(J.carteVisible(au(5), 0) || null, null, 'ce n’est pas une carte posée sur la route'); s.choix = { p1t4: { a: N } }; const avec = J.suivante({ ...s, etat: au(4) }, T0, T0, sans); const sec = J.suivante({ ...s, etat: { ...au(4), imprevus: {} } }, T0, T0, sans); assert.equal(avec.duree - sec.duree, J.RECIT_METEO, 'le temps de lire l’annonce');
   }
   assert.equal(J.meteo({ tour: 5 }), null); for (const t0 of ['', 'verglas', 'grele5a9', 'averse']) assert.equal(J.meteo({ tour: 5, imprevus: { t0 } }), null, `« ${t0} » : il fait beau`);
 });

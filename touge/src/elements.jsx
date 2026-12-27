@@ -49,6 +49,8 @@ export function Horizon({ col, children }) {
   );
 }
 export const nomAuto = (id) => { const v = voitureDe(id); return `${v.marque} ${v.modele}`; };
+// Ce qui est écrit sous le nom d'un pilote : ses pneus, son réglage et sa voiture. S'il manque de la place, la marque s'efface, puis les pneus et le réglage, jamais le modèle.
+export const Monture = ({ voiture }) => { const v = voitureDe(voiture); return <small class="monture"><Atouts voiture={voiture} /><span class="engin"><i>{v.marque}</i> <b>{v.modele}</b></span></small>; };
 
 // Le jeton d'un joueur : sa couleur et son initiale.
 export const Jeton = ({ j, taille = '' }) => <span class={classes('jeton', taille)} style={{ background: COULEURS_JOUEURS[j.couleur].fond, color: COULEURS_JOUEURS[j.couleur].encre }} aria-hidden="true">{initiale(j.nom)}</span>;
