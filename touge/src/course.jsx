@@ -25,12 +25,12 @@ function Profil({ sit }) {
   const X = (u) => 6 + 88 * u; const Y = (u) => { const i = Math.min(n - 1, Math.floor(u * n)); return 80 - 50 * (crete[i] + (crete[i + 1] - crete[i]) * (u * n - i)); }; const pt = (i) => `${X(i / n)} ${Y(i / n)}`; const suite = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => pt(a + i)).join('L'); const sous = (a, b) => `M${suite(a, b)}L${X(b / n)} 100L${X(a / n)} 100Z`;
   const nuits = col.nuit ? (col.nuit[1] === N ? [[col.nuit[0] - 1, n + 1 - col.nuit[0]]] : [[col.nuit[0] - 1, col.nuit[1]], [n - col.nuit[1], n + 1 - col.nuit[0]]]) : []; const { pente } = paysageDe(col);
   const enRoute = !parties(sit) && e.recit; const la = Object.entries(s.joueurs).map(([id, j]) => ({ id, ...j, u: Math.min(enRoute?.[id]?.de ?? e.pilotes?.[id]?.pos ?? 0, total) / total })).filter((j) => e.pilotes?.[j.id] && !j.parti).sort((a, b) => (a.id === M.id) - (b.id === M.id));
-  const places = []; for (const j of la) { const x = X(j.u); j.pres = places.filter((q) => Math.abs(q - x) < 3.5).length; places.push(x); }
+  const places = []; for (const j of [...la].reverse()) { const x = X(j.u); j.ecart = places.filter((q) => Math.abs(q - x) < 3.5).length * (j.u > 0.5 ? -8 : 8); places.push(x); } // les points trop proches s'écartent, vers le milieu du bandeau ; le mien reste à sa place
   return (
     <div class="profil" role="img" aria-label={`Avancée des voitures : ${la.map((j) => `${j.nom} ${Math.round(100 * j.u)} %`).join(', ')}`}>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={sous(0, n)} fill={pente[0]} />{nuits.map(([a, b]) => <path key={a} d={sous(a, b)} fill="#27325c" />)}<path class="crete" d={`M${suite(0, n)}`} vector-effect="non-scaling-stroke" /></svg>
       <i class="fanion" style={{ top: `${Y(0.5)}%` }} /><Icone nom="damier" taille={17} />
-      {la.map((j) => { const c = COULEURS_JOUEURS[j.couleur]; return <span key={j.id} class={classes('point', j.id === M.id && 'moi')} style={{ left: `${X(j.u)}%`, top: `${Y(j.u)}%`, marginLeft: `${j.pres * 8}px`, background: c.fond, color: c.encre }}>{initiale(j.nom)}</span>; })}
+      {la.map((j) => { const c = COULEURS_JOUEURS[j.couleur]; return <span key={j.id} class={classes('point', j.id === M.id && 'moi')} style={{ left: `${X(j.u)}%`, top: `${Y(j.u)}%`, marginLeft: `${j.ecart}px`, background: c.fond, color: c.encre }}>{initiale(j.nom)}</span>; })}
     </div>
   );
 }
@@ -126,6 +126,7 @@ function Verdict({ sit }) {
   </div>;
 }
 
+const DEBUT = /^Col (du |des |de l’|de )/; // sur un petit écran, « Galibier » suffit
 export function Course() {
   const sit = situation(); const { s, e, t, pilote, col } = sit; const choix = e.phase === 'choix'; const intro = choix && t < e.debut + (e.intro || 0); const joue = choix && doitChoisir(s, M.id) && !intro;
   const k = joue ? calculer(sit) : null; const rangs = classement(s); const moi = rangs.find((j) => j.id === M.id); const duel = (e.phase === 'duel' || e.phase === 'verdict') && Object.values(e.duels || {})[0];
@@ -135,7 +136,7 @@ export function Course() {
     <main class="course">
       <header class="barre"><button type="button" class="rond" aria-label="Menu" onClick={() => dialogue('menu')}><Icone nom="menu" /></button>
         <p><b>Tour {e.tour}</b><span>{s.solo === 'chrono' ? (record ? `Record\u00a0: ${pluriel(record, 'tour')}` : 'Premier essai') : place.current}</span></p>
-        {temps ? <Chrono fin={finChrono(e)} duree={e.duree} /> : <span class="nom-col">{col.nom}</span>}</header>
+        {temps ? <Chrono fin={finChrono(e)} duree={e.duree} /> : <span class="nom-col"><i>{DEBUT.exec(col.nom)?.[0]}</i>{col.nom.replace(DEBUT, '')}</span>}</header>
       <Profil sit={sit} />
       <div class="scene-piste"><Piste sit={sit} cibles={k ? k.cibles : []} suivi={suivi} ciel={meteo(e, quand(e))?.ciel || null} /><Annonces sit={sit} />{intro && <Decompte e={e} />}</div>
       <section class={classes('tableau', k?.raccourci && 'haut')} onClick={passerRecit}>

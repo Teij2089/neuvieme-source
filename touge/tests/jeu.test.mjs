@@ -2,11 +2,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COLS } from '../donnees/cols.js';
+import { METEOS } from '../donnees/evenements.js';
 import * as R from '../donnees/reglages.js';
 import { VOITURES } from '../donnees/voitures.js';
 import * as J from '../src/jeu.js';
-import { echelle, geometrie, ranger } from '../src/piste.js';
-import { terrain } from '../src/terrain.js';
 
 // Un hasard qu'on choisit : rend les valeurs données une à une, puis la dernière. 0.99 : aucune sortie, aucun élan.
 const des = (...l) => { let i = 0; return () => l[Math.min(i++, l.length - 1)]; }; const sans = () => 0.99;
@@ -20,6 +19,13 @@ function salle(pilotes, { col = 'marmottes', etat = {}, joueurs = {}, ...plus } 
 }
 const jouer = (s, choix, hasard = sans) => J.jouerTour(s, choix, hasard); const N = { allure: 'normal' }; const P = { allure: 'prudent' }; const A = { allure: 'attaque' };
 
+test('la route : une seule, montée jusqu’au sommet puis redescendue', () => {
+  for (const c of COLS) {
+    const col = J.colDe(c.id); const N = J.montee(col); assert.equal(J.longueur(col), 2 * N); assert.equal(J.ligne(col), 4 * N + 1, `${c.nom} : deux cases par tronçon, puis la ligne`);
+    for (let n = 1; n <= N; n++) { const retour = 2 * N + 1 - n; assert.equal(J.borne(col, n), n); assert.equal(J.borne(col, retour), n, `${c.nom} : la descente reprend les tronçons de la montée, en sens inverse`); assert.equal(J.tronconNumero(col, n), R.TRONCONS[col.trace[n - 1]]); for (const f of [J.tronconNumero, J.deNuit, J.nomDuLieu]) assert.equal(f(col, n), f(col, retour), 'le même virage, la même nuit et le même nom dans les deux sens'); }
+    assert.equal(J.descend(col, 2 * N), false); assert.equal(J.descend(col, 2 * N + 1), true); assert.deepEqual([0, 4 * N + 1].map((p) => J.borne(col, J.numero(p))), [0, 0], 'on part du pied du col, et on y revient');
+  }
+});
 test('allures : l’avance, l’usure et le risque de chacune', () => {
   const s = salle({ a: { pos: 3 }, b: { pos: 5 }, c: { pos: 7 } }); const { pilotes: p, recit: r } = jouer(s, { a: P, b: N, c: A });
   assert.deepEqual([p.a.pos, p.b.pos, p.c.pos], [4, 7, 10]); assert.deepEqual([p.a.pneus, p.b.pneus, p.c.pneus], [10, 9, 7]); assert.deepEqual([p.a.essence, p.b.essence, p.c.essence], [12, 11, 10]); assert.deepEqual(r.c, { de: 7, vers: 10, fin: 10, auto: null, allure: 'attaque', issue: 'ok' });
@@ -33,6 +39,20 @@ test('risque : le tronçon et la Tenue de route comptent', () => {
 test('élan : l’Accélération en ligne droite, le Freinage ailleurs', () => {
   const T = R.TRONCONS; assert.equal(J.chancesElan(T.D, J.voitureDe('soupape')), 50); assert.equal(J.chancesElan(T.T, J.voitureDe('soupape')), 50); assert.equal(J.chancesElan(T.E, J.voitureDe('soupape')), 20); assert.equal(J.chancesElan(T.E, J.voitureDe('bestiole')), 50);
   const s = salle({ a: { pos: 2 } }); const r = jouer(s, { a: A }, des(0.99, 0)).recit.a; assert.equal(r.elan, true); assert.equal(r.vers, 6, '3 cases et une d’élan');
+});
+test('pneus : tendres, ils collent et s’usent vite ; durs, c’est l’inverse', () => {
+  const usure = (voiture, choix) => { const s = salle({ a: { pos: 7, voiture } }); return R.PNEUS - jouer(s, { a: choix }).pilotes.a.pneus; }; const risque = (voiture, allure) => { const s = salle({ a: { pos: 7, voiture } }); return J.risque(s.etat, 'a', J.voitureDe(voiture), allure); };
+  assert.deepEqual(['drei0tr', 'drei', 'drei0dr'].map((v) => usure(v, A)), [4, 3, 2]); assert.ok(risque('drei0tv', 'attaque') < risque('drei', 'attaque') && risque('drei', 'attaque') < risque('drei0dv', 'attaque')); for (const v of ['drei0tv', 'drei0dv']) { assert.deepEqual([usure(v, P), usure(v, N)], [0, 1], 'ils ne comptent qu’en Attaque'); assert.deepEqual([risque(v, 'prudent'), risque(v, 'normal')], [0, 0]); }
+  const s = salle({ a: { pos: 7, voiture: 'drei0tv', pneus: 4 }, b: { pos: 7, voiture: 'drei0dv', pneus: 4 } }); const { pilotes: p } = jouer(s, { a: A, b: A }); assert.equal(p.a.stand, true); assert.equal(p.b.stand, undefined, 'les durs repoussent le stand'); assert.deepEqual(['a', 'b'].map((id) => J.options(s.etat, id, J.voitureDe(s.joueurs[id].voiture)).allures[2].pneus), [4, 2], 'le bouton annonce la bonne usure');
+});
+test('réglage : un point de vitesse ou un point de tenue, pour toute la course', () => {
+  const notes = (v) => { const { acceleration, tenue, freinage } = J.voitureDe(v); return [acceleration, tenue, freinage]; }; const [a, t, f] = notes('drei'); assert.deepEqual(notes('drei0dv'), [a + 1, t, f]); assert.deepEqual(notes('drei0dr'), [a, t + 1, f]); assert.equal(J.chancesElan(R.TRONCONS.D, J.voitureDe('soupape0tv')), 60, 'même la plus rapide y gagne');
+  const s = (voiture) => salle({ a: { pos: 8, voiture } }, { col: 'irohazaka' }); const risque = (v) => J.risque(s(v).etat, 'a', J.voitureDe(v), 'attaque'); assert.equal(risque('drei0dv') - risque('drei0dr'), R.TENUE);
+  const duel = salle({ a: { pos: 8, voiture: 'drei0dv' }, b: { pos: 7, voiture: 'drei0dr' } }); assert.equal(J.trouverDuels(duel, duel.etat.pilotes, sans)[0].fort, 'b', 'la tenue réglée compte en duel'); const fin = salle({ a: { pos: 37, voiture: 'drei0dr' }, b: { pos: 37, voiture: 'drei0dv' } }); assert.equal(J.classement(fin)[0].id, 'b', 'et la vitesse au sprint');
+});
+test('la voiture et ses choix voyagent en un seul mot', () => {
+  for (const v of VOITURES) for (const gomme of Object.keys(R.GOMMES)) for (const reglage of Object.keys(R.REGLAGES)) { const mot = J.preparer({ voiture: v.id, gomme, reglage }); assert.match(mot, /^[a-z0-9]{2,20}$/, 'les règles de la base n’acceptent que ça'); const x = J.voitureDe(mot); assert.deepEqual([x.id, x.gomme, x.reglage], [v.id, gomme, reglage]); }
+  const nue = J.voitureDe('tanuki'); assert.deepEqual([nue.id, nue.gomme, nue.reglage], ['tanuki', null, null], 'un vieux téléphone n’envoie que la voiture'); for (const mot of ['', 'inconnue', 'tanuki0zz', '0tv', undefined]) assert.ok(J.voitureDe(mot).modele, `« ${mot} » : une voiture quand même`);
 });
 test('turbo : deux par course, double en ligne droite', () => {
   const s = salle({ a: { pos: 2 }, b: { pos: 4 }, c: { pos: 2, turbos: 0 } }); assert.equal(J.tronconDe(J.colDe('marmottes'), 2).cle, 'droite'); assert.equal(J.tronconDe(J.colDe('marmottes'), 4).cle, 'courbe'); const { pilotes: p, recit: r } = jouer(s, { a: { ...N, turbo: true }, b: { ...N, turbo: true }, c: { ...N, turbo: true } });
@@ -50,12 +70,27 @@ test('imprévus : ils agissent à l’arrivée sur le tronçon, une fois, et pas
   const reste = salle({ a: { pos: 5 } }, { etat: { imprevus: { t3: 'camion' } } }); assert.equal(jouer(reste, { a: P }).recit.a.imprevu, undefined, 'déjà sur le tronçon : la carte ne rejoue pas'); const passe = salle({ a: { pos: 4 } }, { etat: { imprevus: { t3: 'camion' } } }); assert.equal(jouer(passe, { a: A }).pilotes.a.pos, 7, 'passer sans s’arrêter ne déclenche rien');
   const apres = salle({ a: { pos: 4, limite: 'prudent', risque: 20 } }); const r = jouer(apres, { a: A }); assert.equal(r.recit.a.allure, 'prudent', 'le troupeau impose Prudent'); assert.equal(r.pilotes.a.limite, null); assert.equal(r.pilotes.a.risque, null, 'l’effet ne dure qu’un tour');
 });
+test('la même carte attend à la montée et à la descente, mais pas au demi-tour du sommet', () => {
+  const va = (de, choix, imprevus) => jouer(salle({ a: { pos: de } }, { etat: { imprevus } }), { a: choix }); const pos = (x) => x.pilotes.a.pos; // le Col des Marmottes : 9 tronçons, le sommet entre les cases 18 et 19
+  assert.equal(pos(va(4, N, { t3: 'camion' })), 4); assert.equal(pos(va(30, N, { t3: 'camion' })), 30, 'en descendant, le tronçon 3 est aux cases 31 et 32'); assert.equal(pos(va(28, N, { t3: 'camion' })), 30, 'le tronçon d’avant, rien');
+  assert.equal(pos(va(16, N, { t9: 'camion' })), 16, 'on arrive au sommet'); assert.equal(va(18, N, { t9: 'camion' }).recit.a.imprevu, undefined, 'on y fait demi-tour : la carte ne rejoue pas'); assert.equal(pos(va(16, A, { t9: 'camion' })), 17, 'du tronçon d’avant, d’un coup de l’autre côté : elle joue');
+  const s = salle({ a: { pos: 27 } }, { etat: { raccourcis: { t5: true } } }); assert.equal(jouer(s, { a: { allure: 'raccourci' } }).pilotes.a.pos, 31, 'le raccourci aussi se prend dans les deux sens');
+});
+test('météo : elle s’annonce, la route glisse, puis le ciel se dégage', () => {
+  for (const m of METEOS) {
+    const s = salle({ a: { pos: 7 } }, { etat: { imprevus: { t0: `${m.id}5a7` } } }); const au = (tour) => ({ ...s.etat, tour }); const risque = (tour, allure) => J.risque(au(tour), 'a', J.voitureDe('drei'), allure);
+    assert.deepEqual([3, 4, 5, 6, 7, 8].map((t) => J.meteo(au(t))?.reste || 0), [0, 0, 3, 2, 1, 0]); assert.deepEqual([3, 4, 5].map((t) => J.meteoArrive(au(t))?.id || null), [null, m.id, null], 'on la voit venir un tour avant');
+    assert.equal(risque(5, 'attaque'), risque(4, 'attaque') + m.risque, 'une Attaque est plus risquée'); assert.deepEqual([risque(5, 'normal'), risque(5, 'prudent')], [0, 0], 'pas les autres allures'); assert.equal(risque(8, 'attaque'), risque(4, 'attaque'));
+    assert.equal(J.carteVisible(au(5), 0) || null, null, 'ce n’est pas une carte posée sur la route'); s.choix = { p1t4: { a: N } }; const avec = J.suivante({ ...s, etat: au(4) }, T0, T0, sans); const sec = J.suivante({ ...s, etat: { ...au(4), imprevus: {} } }, T0, T0, sans); assert.equal(avec.duree - sec.duree, J.RECIT_SURPRISE, 'le temps de lire l’annonce');
+  }
+  assert.equal(J.meteo({ tour: 5 }), null); for (const t0 of ['', 'verglas', 'grele5a9', 'averse']) assert.equal(J.meteo({ tour: 5, imprevus: { t0 } }), null, `« ${t0} » : il fait beau`);
+});
 test('le bouton annonce la même carte que celle qui agira', () => {
   const s = salle({ a: { pos: 4 } }, { etat: { imprevus: { t3: 'radar', t4: 'verglas' }, raccourcis: {} } }); const e = s.etat; assert.equal(J.carteAuBout(e, 4, 5, 'prudent'), null); assert.equal(J.carteAuBout(e, 4, 6, 'normal'), null); assert.equal(J.carteAuBout(e, 4, 7, 'attaque').id, 'verglas'); assert.equal(J.carteAuBout(e, 4, 6, 'attaque').id, 'radar'); assert.equal(J.carteAuBout(e, 5, 6, 'attaque'), null, 'même tronçon'); assert.equal(J.carteAuBout(e, 36, 39, 'attaque'), null, 'après l’arrivée');
   const nuit = salle({ a: { pos: 12 } }, { col: 'iseran', etat: { imprevus: { t7: 'verglas' } } }).etat; assert.equal(J.carteAuBout(nuit, 12, 14, 'normal'), null, 'la nuit, on ne sait pas'); assert.equal(J.carteAuBout({ ...nuit, vus: { t7: true } }, 12, 14, 'normal').id, 'verglas');
 });
 test('nuit : la carte reste cachée jusqu’à la première voiture qui s’y arrête', () => {
-  const s = salle({ a: { pos: 12 } }, { col: 'iseran', etat: { imprevus: { t7: 'verglas', t3: 'gravier' } } }); assert.equal(J.carteVisible(s.etat, 7), 'cachee'); assert.equal(J.carteVisible(s.etat, 8), 'cachee', 'même un tronçon vide ne dit rien'); assert.equal(J.carteVisible(s.etat, 3).id, 'gravier'); const { vus } = jouer(s, { a: N }); assert.deepEqual(vus, { t7: true }); assert.equal(J.carteVisible({ ...s.etat, vus }, 7).id, 'verglas');
+  const s = salle({ a: { pos: 12 } }, { col: 'iseran', etat: { imprevus: { t7: 'verglas', t3: 'gravier' } } }); assert.equal(J.carteVisible(s.etat, 7), 'cachee'); assert.equal(J.carteVisible(s.etat, 5), 'cachee', 'même un tronçon vide ne dit rien'); assert.equal(J.carteVisible(s.etat, 3).id, 'gravier'); const { vus } = jouer(s, { a: N }); assert.deepEqual(vus, { t7: true }); assert.equal(J.carteVisible({ ...s.etat, vus }, 7).id, 'verglas'); assert.equal(J.carteVisible({ ...s.etat, vus }, 23 - 7).id, 'verglas', 'connue à l’aller, connue au retour');
 });
 test('raccourci : deux tronçons d’un coup, ou un tour perdu une fois sur trois', () => {
   const s = salle({ a: { pos: 9 } }, { etat: { raccourcis: { t5: true } } }); const c = { a: { allure: 'raccourci' } }; assert.equal(jouer(s, c, des(0.34)).pilotes.a.pos, 13); const perdu = jouer(s, c, des(0.33)); assert.equal(perdu.pilotes.a.pos, 9); assert.equal(perdu.recit.a.issue, 'perdu');
@@ -67,7 +102,7 @@ test('duel : même côté, la meilleure Tenue passe ; côtés différents, c’e
   assert.ok(['a', 'b'].includes(J.jouerDuels(etat, {}, des(0.1, 0.9)).duels[0].gagnant), 'sans choix, le hasard décide'); const bas = salle({ a: { pos: 1 }, b: { pos: 2 } }); const x = J.jouerDuels({ ...bas.etat, duels: J.trouverDuels(bas, bas.etat.pilotes, sans) }, { a: 'interieur', b: 'interieur' }).pilotes; assert.ok(Math.min(x.a.pos, x.b.pos) === 0, 'on ne recule pas plus loin que la grille');
 });
 test('duel : jamais sur la grille, au stand ou après l’arrivée, et toujours à deux', () => {
-  const duels = (p) => { const s = salle(p); return J.trouverDuels(s, s.etat.pilotes, graine(3)); }; assert.equal(duels({ a: { pos: 0 }, b: { pos: 0 } }).length, 0); assert.equal(duels({ a: { pos: 5, stand: true }, b: { pos: 5 } }).length, 0); assert.equal(duels({ a: { pos: 37, fini: 9 }, b: { pos: 37, fini: 9 } }).length, 0); assert.equal(duels({ a: { pos: 5 }, b: { pos: 6 }, c: { pos: 5 } }).length, 1); assert.equal(duels({ a: { pos: 5 }, b: { pos: 6 }, c: { pos: 5 }, d: { pos: 6 } }).length, 2);
+  const duels = (p) => { const s = salle(p); return J.trouverDuels(s, s.etat.pilotes, graine(3)); }; assert.equal(duels({ a: { pos: 0 }, b: { pos: 0 } }).length, 0); assert.equal(duels({ a: { pos: 5, stand: true }, b: { pos: 5 } }).length, 0); assert.equal(duels({ a: { pos: 37, fini: 9 }, b: { pos: 37, fini: 9 } }).length, 0); assert.equal(duels({ a: { pos: 5 }, b: { pos: 6 }, c: { pos: 5 } }).length, 1); assert.equal(duels({ a: { pos: 5 }, b: { pos: 6 }, c: { pos: 5 }, d: { pos: 6 } }).length, 2); assert.equal(duels({ a: { pos: 8 }, b: { pos: 29 } }).length, 0, 'l’une monte, l’autre redescend : elles se croisent');
   const s = salle({ a: { pos: 5 }, b: { pos: 5 } }, { joueurs: { b: { parti: true } } }); assert.equal(J.trouverDuels(s, s.etat.pilotes, sans).length, 0, 'un joueur parti ne se bat plus');
 });
 test('le déroulement : tout le monde choisit, les choix se révèlent, on repart', () => {
@@ -91,10 +126,13 @@ test('l’hôte : le premier arrivé parmi les présents, et le relais quand il 
   const s = salle({ a: {}, b: {}, c: {} }); assert.equal(J.hote(s, T0), 'a'); s.presence.a = { vu: T0 }; assert.equal(J.hote(s, T0 + 100), 'a'); assert.equal(J.hote(s, T0 + J.ABSENCE + 1), 'b'); s.joueurs.b.parti = true; assert.equal(J.hote(s, T0 + J.ABSENCE + 1), 'c'); s.joueurs.c.fantome = 'sage'; s.presence.a = LA; assert.equal(J.hote(s, T0), 'a');
 });
 test('le parcours se remplit au hasard, sans jamais deux choses au même endroit', () => {
+  let ciels = 0; const vus = new Set();
   for (let g = 1; g <= 300; g++) for (const c of COLS) {
-    const col = J.colDe(c.id); const { imprevus, raccourcis } = J.poser(col, graine(g)); const i = Object.keys(imprevus); const r = Object.keys(raccourcis).map((k) => Number(k.slice(1))).sort((a, b) => a - b); assert.equal(i.length, c.imprevus); assert.equal(r.length, c.raccourcis); assert.ok(i.every((k) => !raccourcis[k] && k !== 't1')); assert.ok(r.every((n, x) => n > 1 && n <= J.longueur(col) - 3 && (!x || n - r[x - 1] > 1)));
-    const nb = {}; for (const id of Object.values(imprevus)) { assert.ok(J.IMPREVU[id]); nb[id] = (nb[id] || 0) + 1; } assert.ok(Math.max(...Object.values(nb)) <= 2);
+    const col = J.colDe(c.id); const N = J.montee(col); const { imprevus: tout, raccourcis } = J.poser(col, graine(g)); const { t0, ...imprevus } = tout; const i = Object.keys(imprevus); const r = Object.keys(raccourcis).map((k) => Number(k.slice(1))).sort((x, y) => x - y); assert.equal(i.length, c.imprevus, `${c.nom} : des cartes n’ont pas trouvé de place`); assert.equal(r.length, c.raccourcis); assert.ok(i.every((k) => !raccourcis[k] && k !== 't1' && Number(k.slice(1)) <= N));
+    assert.ok(r.every((n, x) => n - R.RACCOURCI.troncons > 1 && n + R.RACCOURCI.troncons <= N && (!x || n - r[x - 1] > 1)), 'un raccourci ne saute ni le sommet, ni l’arrivée'); const nb = {}; for (const id of Object.values(imprevus)) { assert.ok(J.IMPREVU[id]); nb[id] = (nb[id] || 0) + 1; } assert.ok(Math.max(...Object.values(nb)) <= 2);
+    if (!t0) continue; ciels++; const [, id, de, a] = /^([a-z]+)(\d+)a(\d+)$/.exec(t0); const m = METEOS.find((x) => x.id === id); vus.add(c.id + id); assert.match(t0, /^[a-z0-9]{2,20}$/); assert.ok(c.meteo.includes(id), `${c.nom} : pas de ${id} ici`); assert.ok(de >= R.METEO.debut[0] && de <= R.METEO.debut[1] && a - de + 1 >= m.duree[0] && a - de + 1 <= m.duree[1]);
   }
+  assert.ok(Math.abs(ciels / (300 * COLS.length) - R.METEO.chances / 100) < 0.05, `${ciels} fois sur ${300 * COLS.length}`); assert.equal(vus.size, COLS.flatMap((c) => c.meteo).length, 'chaque col voit passer tous ses temps');
 });
 test('une course entière, du départ au podium, sur chaque col', () => {
   for (const c of COLS) for (let g = 1; g <= 25; g++) {
@@ -104,27 +142,12 @@ test('une course entière, du départ au podium, sur chaque col', () => {
   }
 });
 test('fantômes : un de chaque tempérament, des voitures différentes, des choix permis', () => {
-  for (let g = 1; g <= 50; g++) { const l = J.tirerFantomes(3, ['tanuki'], graine(g)); assert.equal(new Set(l.map((f) => f.fantome)).size, 3); assert.equal(new Set([...l.map((f) => f.voiture), 'tanuki']).size, 4); }
+  for (let g = 1; g <= 50; g++) { const l = J.tirerFantomes(3, ['tanuki'], graine(g)); assert.equal(new Set(l.map((f) => f.fantome)).size, 3); assert.equal(new Set([...l.map((f) => J.voitureDe(f.voiture).id), 'tanuki']).size, 4); assert.ok(l.every((f) => J.voitureDe(f.voiture).gomme && J.voitureDe(f.voiture).reglage), 'eux aussi choisissent leurs pneus et leur réglage'); } assert.equal(new Set(J.tirerFantomes(3, ['tanuki0tv', 'drei0dr'], graine(4)).map((f) => J.voitureDe(f.voiture).id)).has('tanuki'), false);
   const s = salle({ a: { pos: 9, limite: 'prudent' }, b: { pos: 9, limite: 'normal' }, c: { pos: 9 } }, { etat: { raccourcis: { t5: true } } }); const h = graine(5); const vus = new Set();
   for (let i = 0; i < 400; i++) { assert.equal(J.choisirFantome(s.etat, 'a', { voiture: 'drei', fantome: 'fonceur' }, h).allure, 'prudent'); assert.notEqual(J.choisirFantome(s.etat, 'b', { voiture: 'drei', fantome: 'fonceur' }, h).allure, 'attaque'); vus.add(J.choisirFantome(s.etat, 'c', { voiture: 'drei', fantome: 'malin' }, h).allure); } assert.ok(vus.has('raccourci') && vus.size > 1);
 });
-const ECRANS = [[320, 454], [360, 560], [375, 553], [390, 664], [440, 783], [464, 340], [540, 1106]]; // la largeur de la piste, la hauteur de l'écran
-test('la route : elle reste dans l’écran, monte toujours, et range les voitures côte à côte', () => {
-  for (const [largeur, hauteur] of ECRANS) for (const c of COLS) {
-    const { pas, metre } = echelle(largeur, hauteur); const col = J.colDe(c.id); const g = geometrie(col, largeur, pas, metre); const qui = `${c.id}, ${largeur} px`; let avant = Infinity; const fin = J.ligne(col);
-    for (let p = 0; p <= fin; p += 0.05) { const l = g.lieu(p); assert.ok(l.x > g.W && l.x < largeur - g.W, `${qui} : la case ${p.toFixed(2)} sort de l’écran`); assert.ok(l.y > 0 && l.y < g.hauteur && Number.isFinite(l.cap)); assert.ok(l.y <= avant + 11, `${qui} : la route redescend à la case ${p.toFixed(2)}`); avant = Math.min(avant, l.y); }
-    for (let n = 1; n <= g.N; n++) assert.ok(g.surRangee(n, 0.5).y < g.surRangee(n - 1, 0.5).y - pas * 0.8, `${qui} : le tronçon ${n} n’est pas plus haut que le précédent`);
-    // Entre deux rangées, on voit toujours un peu de montagne : le mur du dessus ne mange pas la route du dessous.
-    for (let n = 0; n <= g.N; n++) for (const u of [0.2, 0.35, 0.5, 0.65, 0.8]) assert.ok(g.ouvre(n, u) > 2, `${qui} : la rangée ${n} touche le mur suivant (${g.ouvre(n, u).toFixed(1)} px)`);
-    // À six sur la même case, chacun a sa place, dans la case.
-    for (const pos of [0, 5, fin]) { const e = Object.values(ranger(g, ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => [id, pos]), 4.4 * metre)); assert.equal(new Set(e.map((x) => `${Math.round(x.ecart)}|${x.voie}`)).size, 6); if (pos === 5) assert.ok(Math.max(...e.map((x) => Math.abs(x.ecart))) < g.largeurCase / 2, `${qui} : les voitures débordent de la case`); }
+test('chaque voiture du catalogue peut prendre la route, quels que soient ses pneus et son réglage', () => {
+  for (const v of VOITURES) for (const plus of ['', ...Object.values(R.GOMMES).flatMap((g) => Object.values(R.REGLAGES).map((x) => `0${g.lettre}${x.lettre}`))]) {
+    const voiture = v.id + plus; const s = salle({ a: { pos: 2, voiture } }); const o = J.options(s.etat, 'a', J.voitureDe(voiture)); assert.equal(o.allures.length, 3); assert.ok(o.allures.every((a) => a.permise)); assert.ok(o.elan >= 10 && o.elan <= 60); assert.ok(o.allures[2].risque >= R.RISQUE_MIN && o.allures[2].risque <= R.RISQUE_MAX);
   }
 });
-test('le relief : un tracé juste pour chaque col, toujours le même, et pas trop lourd', () => {
-  for (const [largeur, hauteur] of ECRANS) for (const c of COLS) {
-    const { pas, metre } = echelle(largeur, hauteur); const col = J.colDe(c.id); const g = geometrie(col, largeur, pas, metre); const t = terrain(g, col); const tout = [...t.fond, ...t.lumieres, ...t.devant.flatMap((d) => d.traces)]; const texte = JSON.stringify(t); const qui = `${c.id}, ${largeur} px`;
-    assert.equal(JSON.stringify(terrain(g, col)), texte, `${qui} : le décor doit être le même sur tous les téléphones`); for (const x of tout) assert.ok(!/NaN|undefined|Infinity/.test(x.d), `${qui} : tracé cassé`); assert.ok(texte.length < 600000, `${qui} : ${Math.round(texte.length / 1000)} Ko de dessin`);
-    assert.equal(t.devant.length, 2 * [...col.trace].filter((x) => x === 'T').length, `${qui} : deux entrées par tunnel`); assert.equal(!!t.nuit, !!c.nuit); if (t.nuit) assert.ok(t.nuit.haut < g.y(c.nuit[1]) && t.nuit.bas > g.y(c.nuit[0]) - 30, `${qui} : la nuit ne couvre pas ses tronçons`);
-  }
-});
-test('chaque voiture du catalogue peut prendre la route', () => { for (const v of VOITURES) { const s = salle({ a: { pos: 2, voiture: v.id } }); const o = J.options(s.etat, 'a', v); assert.equal(o.allures.length, 3); assert.ok(o.allures.every((a) => a.permise)); assert.ok(o.elan >= 10 && o.elan <= 50); } });

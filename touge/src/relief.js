@@ -79,7 +79,7 @@ export function dessiner(M, V, { nuit = 0, ciel = null, force = 0, passages = []
       const q = l[i]; const r = l[i + 1]; const { t } = q.p; routes.push({ F: (q.c[3] + r.c[3]) / 2, q: [q.e, r.e, r.i, q.i], h: q.p.h });
       if (q.p.tiret && t < pose) { lignes += trait([q.c, voir(q.p.tiret)]); if (q.p.piquet) lignes += `M${f(q.e[0])} ${f(q.e[1])}v${f(-0.5 * q.e[2])}`; if (t > -0.01 && abs(t - round(t)) < 0.01) lignes += trait([q.li, q.le]); }
       if ((q.p.mur < 0.03 && r.p.mur < 0.03) || (r.e[0] - q.e[0]) * (q.b[1] - q.e[1]) - (r.e[1] - q.e[1]) * (q.b[0] - q.e[0]) <= 0) { finir(); lever(); continue; } // pas de mur, ou un mur qui regarde de l'autre côté
-      const pierre = peinte(PIERRE, 0.8 + clarte([-q.p.ty, q.p.tx, 0]) * 0.42, 0.6, 6); if (mur?.c !== pierre) { finir(); mur = { c: pierre, h: [q.e], b: [q.b] }; } mur.h.push(r.e); mur.b.push(r.b);
+      const pierre = peinte(PIERRE, 0.8 + clarte([-q.p.ty, q.p.tx, 0]) * 0.42, 0.6, 6); if (mur?.c !== pierre) { finir(); mur = { c: pierre, h: [q.e], b: [q.b] }; } mur.h.push(r.e); mur.b.push(r.b); routes[routes.length - 1].q = [q.e, q.b, r.b, r.e, r.i, q.i]; // le mur cache, lui aussi
       const au = (z) => { const a = 0.75 * m * min(1, z.p.h / 2); return [z.b[0] + a * 0.4, z.b[1] + a]; }; const kO = k === PLATEAU ? k : rang(pres(q.p.x - q.p.ty * (W + 2.4), q.p.y + q.p.tx * (W + 2.4))); if (ombre?.k !== kO) { lever(); ombre = { k: kO, h: [q.b], b: [au(q)] }; } ombre.h.push(r.b); ombre.b.push(au(r));
     }
     finir(); lever();

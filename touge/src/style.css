@@ -207,6 +207,7 @@ h2 small { font: 500 1rem var(--texte); color: var(--gris); margin-left: 4px; }
 .barre p span { font-weight: 700; }
 .barre p span:empty { display: none; }
 .barre .nom-col { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 42px; line-height: 42px; padding: 0 14px; border-radius: 21px; font-family: var(--titre); font-weight: 700; font-size: 1.15rem; }
+.barre .nom-col i { font-style: normal; }
 .chrono { position: relative; flex: none; margin-left: auto; width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--encre); }
 .chrono circle { fill: none; stroke: rgba(23, 25, 29, .16); stroke-width: 5; }
 .chrono .reste { stroke: var(--encre); stroke-linecap: butt; transition: stroke-dashoffset .25s linear; }
@@ -439,10 +440,12 @@ button.raccourci .carte { margin-left: auto; box-shadow: 0 0 0 2px currentColor;
   .allure b { font-size: 1.2rem; } .allure small { font-size: .76rem; } .allure > .carte { font-size: .86rem; } button.raccourci { padding: 4px 10px; gap: 8px; } button.raccourci small { font-size: .85rem; } .turbo { width: 98px; font-size: 1.15rem; }
   .nuancier button { width: 40px; height: 40px; } .catalogue ul { gap: 6px; } .preparatifs button { padding-inline: 9px; } .preparatifs button b { font-size: 1.14rem; } .preparatifs button small { font-size: .88rem; }
   .recit li { grid-template-columns: 24px minmax(40px, 4.2em) 72px 1fr; gap: 6px; font-size: .95rem; }
-  .vers-qr { width: 100px; } .plaque > b { font-size: 2.1rem; } .barre .nom-col { display: none; } .cote { gap: 6px; } .cote b { font-size: 1.25rem; } .virage { width: 46px; } .arrivee h1 { font-size: 2.35rem; } .socle { padding: 8px 3px; } .socle .nom { font-size: .92rem; }
+  .vers-qr { width: 100px; } .plaque > b { font-size: 2.1rem; } .cote { gap: 6px; } .cote b { font-size: 1.25rem; } .virage { width: 46px; } .arrivee h1 { font-size: 2.35rem; } .socle { padding: 8px 3px; } .socle .nom { font-size: .92rem; }
 }
 @media (max-height: 600px) { .bouton { min-height: 54px; } .course { --barre: 50px; --profil: 34px; } .allure { min-height: 94px; padding-top: 13px; } .tableau { min-height: calc(206px + env(safe-area-inset-bottom)); } .tableau.haut { min-height: calc(258px + env(safe-area-inset-bottom)); } .etapes li { min-height: 50px; } .scene { height: 144px; } .vitrine { gap: 6px; padding-bottom: 9px; } .notes { gap: 3px; } .esprit { display: none; } .depart { gap: 9px; } .preparatifs { gap: 8px; } .preparatifs h2 { font-size: 1.25rem; } .preparatifs .deux { margin-top: 5px; } .preparatifs button { min-height: 62px; padding-block: 6px 7px; gap: 2px; } }
 @media (max-height: 600px) { .depart .scene { min-height: 92px; justify-content: flex-end; padding-right: 10px; } .depart .scene .auto { transform: scale(.66); transform-origin: 100% 100%; animation: none; } .depart .sol { height: 34px; } }
+@media (max-width: 389px) and (orientation: portrait) { .barre .nom-col i { display: none; } }
+@media (max-width: 374px) and (orientation: portrait) { .barre .nom-col { display: none; } }
 /* Très peu de hauteur : petit téléphone debout, ou téléphone couché. */
 @media (max-height: 500px) {
   .course { --barre: 46px; --profil: 30px; } .barre .rond, .chrono { width: 40px; height: 40px; } .barre p, .barre .nom-col { height: 36px; line-height: 36px; } .point { width: 16px; height: 16px; } .point.moi { width: 19px; height: 19px; }

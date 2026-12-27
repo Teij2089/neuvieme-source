@@ -169,10 +169,11 @@ export const echelle = (l, h) => borner(min(h / 28, l / 34), 9, 22); // pixels p
 // Pour une voiture à la place p de la course, dans un cadre de l sur h dont les `haut` premiers pixels sont recouverts. La voiture suivie n'est pas au milieu : on garde la route devant elle.
 // `tourne` et `leve` : ce que le doigt ajoute, en radians et en mètres ; `zoom` : 1 en course.
 export function cadrer(M, { l, h, haut = 0, p, tourne = 0, leve = 0, zoom = 1 }) {
-  const q = M.lieu(borner(p <= M.fin ? p : 2 * M.fin - p, 0, M.tJ)); const r = M.spirale(q.a) + W; const m = echelle(l, h - haut) * (0.86 + 0.14 * lisse((2 * q.h) / M.H)); // en bas, la montagne est plus large : on recule un peu
-  // La voiture se tient à 4,90 m du bord du cadre. Au départ, on montre plutôt la grille, et le portique près du milieu. Près du sommet, elle remonte vers le milieu : on voit la route d'où l'on vient plutôt que le ciel.
-  const bord = l / m / 2 - 4.9; const x = p < 1.8 ? max(0, l / m / 2 - 17.2) * (1 - lisse(p / 1.8)) + bord * lisse(p / 1.8) : bord; let devant = 0.5; for (let i = 0; i < 4; i++) devant = asin(borner((x * (LOIN - r * cos(devant) * CE)) / (LOIN * r), 0, 0.72)); devant *= borner((M.fin - p) / 1.8, -1, 1); // au sommet, la vue passe de l'autre côté
-  const F = r * cos(devant); const ou = 0.78 - 0.14 * lisse((q.h / M.H - 0.55) / 0.45); return { phi: q.a + devant + tourne, h0: q.h + leve, m: m * zoom, cx: l / 2, cy: haut + (h - haut) * ou - (m * zoom * LOIN * F * SE) / (LOIN - F * CE), l, h };
+  const q = M.lieu(borner(p <= M.fin ? p : 2 * M.fin - p, 0, M.tJ)); const r = M.spirale(q.a) + W; const route = lisse(min(p, 2 * M.fin - p) / 1.8); // 0 sur la grille et à l'arrivée, 1 en route
+  const m = echelle(l, h - haut) * (0.8 + 0.2 * lisse((2 * q.h) / M.H)) * (0.9 + 0.1 * route); // en bas, la montagne est plus large et les cases plus longues : on recule, et un peu plus encore sur la grille
+  // La voiture se tient à 4,90 m du bord du cadre. Au départ et à l'arrivée, on montre plutôt la grille, et le portique près du milieu. En montant, la route s'élève devant elle ; en descendant, elle plonge : la voiture se tient plus haut dans le cadre. Près du sommet, elle remonte vers le milieu : on voit la route d'où l'on vient plutôt que le ciel.
+  const x = max(0, l / m / 2 - 15.4) * (1 - route) + (l / m / 2 - 4.9) * route; let devant = 0.5; for (let i = 0; i < 4; i++) devant = asin(borner((x * (LOIN - r * cos(devant) * CE)) / (LOIN * r), 0, 0.72)); devant *= borner((M.fin - p) / 1.8, -1, 1); // au sommet, la vue passe de l'autre côté
+  const F = r * cos(devant); const ou = 0.75 - 0.11 * lisse((q.h / M.H - 0.55) / 0.45) - 0.11 * lisse((p - M.fin) / 4) * route; return { phi: q.a + devant + tourne, h0: q.h + leve, m: m * zoom, cx: l / 2, cy: haut + (h - haut) * ou - (m * zoom * LOIN * F * SE) / (LOIN - F * CE), l, h };
 }
 // Rend la fonction qui met un point du monde sur l'écran : [x, y, échelle, proximité]. Plus la proximité est grande, plus le point est près de nous.
 export function projeter(V) {

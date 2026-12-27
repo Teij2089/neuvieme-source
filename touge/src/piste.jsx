@@ -109,7 +109,8 @@ export function Piste({ sit, cibles, suivi, ciel }) {
       const but = repos[id]; const v = vues[id]; if (!v || calme()) return { ...but, fini: true }; v.depart ||= { p: v.p, voie: v.voie }; const k = lisse((maintenant - t0) / 900); return { ...melanger(v.depart, but, k), fini: k >= 1 };
     };
     const image = (maintenant) => {
-      im = 0; const dt = min(60, maintenant - (avant || maintenant)); avant = maintenant; let bouge = false; const { joueurs: la, suivi: qui, peintes: cases, ciel: voulu } = etat.current; const t = heure() - e.debut;
+      im = 0; if (!cadre.current) return; // l'écran a changé entre deux images
+      const dt = min(60, maintenant - (avant || maintenant)); avant = maintenant; let bouge = false; const { joueurs: la, suivi: qui, peintes: cases, ciel: voulu } = etat.current; const t = heure() - e.debut;
       const suivre = (cle, but, tau, assez = 0.002) => { const reste = but - (cam[cle] ?? but); if (cam[cle] == null || calme() || abs(reste) < assez) cam[cle] = but; else { cam[cle] += reste * (1 - exp(-dt / tau)); bouge = true; } return cam[cle]; };
 
       // Les voitures, sur la route. Le public salue celles qui roulent, puis se calme.
