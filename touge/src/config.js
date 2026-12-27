@@ -9,9 +9,13 @@ export const CONFIG = {
   appId: '1:144664971219:web:af2af77ae39be39bd59126'
 };
 
-// La base de Touge : une Realtime Database à part, rien qu'à lui, dans ce même projet (Belgique, europe-west1).
-// S'il y en a plusieurs dans la liste, le jeu garde la première qui répond.
-export const BASES = ['https://liste-courses-867a9-touge.europe-west1.firebasedatabase.app'];
+// Où vivent les parties à plusieurs (Belgique, europe-west1). Le jeu prend la première base ouverte de la liste, toujours dans cet ordre : tous les téléphones se retrouvent sur la même.
+export const BASES = [
+  // La base du projet, partagée avec Mot Bidon ! : chacun a son propre chemin et ses propres règles.
+  'https://liste-courses-867a9-default-rtdb.europe-west1.firebasedatabase.app',
+  // Gardée pour plus tard : une base rien qu'à Touge, qui n'existe pas encore. Le jour où elle est prête, la mettre en premier.
+  'https://liste-courses-867a9-touge.europe-west1.firebasedatabase.app'
+];
 
 // Tout le jeu vit sous ce chemin. Rien d'autre n'est lu ni écrit.
 export const RACINE = 'touge';

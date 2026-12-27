@@ -10,32 +10,35 @@ Le col se regarde de haut et de biais, en relief : la route grimpe en lacets sur
 2. Les autres scannent le QR code avec l'appareil photo, ou touchent « Rejoindre » et tapent le code.
 3. À deux joueurs ou plus, l'hôte touche « Au départ ! ».
 
-Le solo marche tout de suite, même sans réseau après une première visite. Le jeu à plusieurs a besoin de sa base de données : voir juste dessous.
+Le solo marche tout de suite, même sans réseau après une première visite. Le jeu à plusieurs passe par une base de données en ligne, déjà en place.
 
-## La base de données, à créer une seule fois
+## La base de données
 
-Touge a sa propre **Realtime Database**, à part, dans le projet Firebase `liste-courses-867a9` :
+Tout est en place : rien à créer, rien à payer. Touge utilise la **Realtime Database** du projet Firebase `liste-courses-867a9`, en Belgique (`europe-west1`). Il la partage avec Mot Bidon ! :
 
 ```
-https://liste-courses-867a9-touge.europe-west1.firebasedatabase.app
+https://liste-courses-867a9-default-rtdb.europe-west1.firebasedatabase.app
 ```
 
-Elle ne partage rien avec les autres applis du projet ni avec Mot Bidon ! : ni données, ni règles. Tant qu'elle n'existe pas, le jeu affiche « Le multijoueur n'est pas encore branché ».
+- **Chacun son coin.** Touge ne lit et n'écrit que sous `touge/`, Mot Bidon ! que sous `motbidon/`. Le reste de la base est fermé.
+- **Les règles sont publiées.** Dans la console, le bloc `"touge"` de [`base/regles.json`](base/regles.json) est à côté du bloc `"motbidon"`, resté tel quel.
+- **La formule gratuite de Firebase suffit** ([tarifs](https://firebase.google.com/pricing)). Elle accepte 100 téléphones connectés en même temps et environ 10 Go téléchargés par mois, pour les deux jeux réunis. Une course entière utilise moins d'un mégaoctet, même à six ; le solo, rien du tout.
 
-1. **Passer le projet à la formule Blaze.** Firebase la demande pour avoir [plus d'une Realtime Database par projet](https://firebase.google.com/docs/database/usage/sharding). Il faut enregistrer un moyen de paiement, mais les quotas gratuits restent : 1 Go stocké et environ 10 Go téléchargés par mois ([tarifs](https://firebase.google.com/pricing)). Le jeu en est très loin : une course entière en utilise moins d'un mégaoctet, même à six.
-2. **Créer la base.** Dans la [console Firebase](https://console.firebase.google.com/project/liste-courses-867a9/database), ouvrir « Realtime Database », onglet « Données ». Dans le menu déroulant, choisir « Créer une base de données » (« Create new database »). Référence : `liste-courses-867a9-touge`. Emplacement : Belgique (`europe-west1`), il ne se change plus ensuite. Mode : verrouillé.
-3. **Publier les règles.** Choisir cette nouvelle base, onglet « Règles » : tout remplacer par le contenu de [`base/regles.json`](base/regles.json), puis « Publier ». Bien vérifier que c'est la base `…-touge` qui est affichée, pas celle de Mot Bidon !.
+Pour vérifier, toucher « Créer une partie » dans le jeu : si un code s'affiche, tout marche. Sinon, l'écran dit si c'est la base ou ses règles qui manquent. Depuis un ordinateur, `npm run essai` joue une vraie course à deux sur cette base, du code au podium, puis efface sa salle et contrôle que rien n'a été demandé en dehors de `touge/`. Dernier essai réussi : le 27 décembre 2026.
 
-Pour vérifier, toucher « Créer une partie » dans le jeu : si un code s'affiche, tout est branché. Sinon, l'écran dit si c'est la base ou ses règles qui manquent. Depuis un ordinateur, `npm run essai` joue une vraie course à deux sur cette base, du code au podium.
+### Si les règles changent un jour
 
-Si la console impose une autre adresse, la recopier dans `BASES`, en haut de [`src/config.js`](src/config.js), puis lancer `npm run build`.
+Modifier [`base/regles.json`](base/regles.json) ne change rien en ligne : il faut ensuite publier dans la [console Firebase](https://console.firebase.google.com/project/liste-courses-867a9/database), onglet « Règles ». Remplacer seulement le bloc `"touge": { … }`, laisser le bloc `"motbidon": { … }`, puis « Publier ». Les règles d'un jeu ne doivent jamais remplacer tout le contenu de l'onglet : l'autre jeu serait coupé de la base.
 
-### Sans passer à Blaze : partager la base de Mot Bidon !
+### Plus tard, une base rien qu'à Touge
 
-La formule gratuite ne permet qu'une Realtime Database par projet, et c'est celle de Mot Bidon !. Touge peut y vivre sous son propre chemin, `touge/`, sans toucher à `motbidon/`. C'est au propriétaire du projet d'en décider : les deux jeux se partagent alors les 100 connexions simultanées de la formule gratuite.
+Ce n'est pas nécessaire aujourd'hui. Si 100 téléphones ne suffisaient plus aux deux jeux, Touge pourrait avoir sa propre base, `liste-courses-867a9-touge`. Elle n'existe pas encore, mais son adresse est déjà dans la liste `BASES` de [`src/config.js`](src/config.js).
 
-1. Dans la console, base existante, onglet « Règles » : ajouter le bloc `"touge": { … }` de [`base/regles.json`](base/regles.json) à côté du bloc `"motbidon": { … }`, sans rien changer d'autre, puis « Publier ».
-2. Dans [`src/config.js`](src/config.js), ajouter à la liste `BASES` l'adresse de cette base : `https://liste-courses-867a9-default-rtdb.europe-west1.firebasedatabase.app`. Puis lancer `npm run build`.
+1. Passer le projet à la formule Blaze, avec un moyen de paiement : Firebase la demande pour avoir [plus d'une Realtime Database par projet](https://firebase.google.com/docs/database/usage/sharding).
+2. Dans la console, créer la base `liste-courses-867a9-touge` en Belgique (`europe-west1`), en mode verrouillé, et y publier tout le contenu de [`base/regles.json`](base/regles.json).
+3. Mettre son adresse en premier dans `BASES`, puis lancer `npm run build` et `npm run essai`.
+
+Le jeu prend la première base ouverte de la liste, toujours dans le même ordre : c'est ce qui réunit tous les téléphones au même endroit.
 
 ## Les règles du jeu
 

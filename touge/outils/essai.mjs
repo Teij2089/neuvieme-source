@@ -1,9 +1,9 @@
 // Une vraie course sur la vraie base : des téléphones simulés créent une partie, roulent jusqu'au podium, puis s'en vont.
-//   npm run essai                   à deux, sur la base de src/config.js : à lancer après l'avoir créée, ou après avoir changé ses règles
+//   npm run essai                   à deux, sur la base que choisit le jeu (src/config.js) : à lancer après avoir changé de base, ou ses règles
 //   npm run essai -- 6              à six
 //   npm run essai -- --emulateur    la même course sur une base locale, sans rien toucher en ligne
-// Joue la version publiée (docs/touge/), n'écrit que sous touge/, et vérifie à la fin que sa salle est bien effacée. Compter une à deux minutes à deux, trois à six.
-import { BASES, RACINE } from '../src/config.js';
+// Joue la version publiée (docs/touge/), puis vérifie que sa salle est bien effacée et que rien n'a été lu ni écrit en dehors de touge/ : la base est partagée. Compter une à deux minutes à deux, trois à six.
+import { RACINE } from '../src/config.js';
 import { lancerEmulateur } from '../tests/emulateur.mjs';
 import { chromium } from '../tests/playwright.mjs';
 import { servir } from '../tests/serveur.mjs';
@@ -14,18 +14,20 @@ const noms = PILOTES.slice(0, Math.max(2, process.argv.map(Number).find((n) => n
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const locale = process.argv.includes('--emulateur') ? await lancerEmulateur() : null;
-const base = new URL(locale ? locale.adresse : BASES[0]);
 const site = await servir();
 const mandataire = !locale && (process.env.HTTPS_PROXY || process.env.https_proxy);
 const nav = await chromium.launch(mandataire ? { proxy: { server: mandataire, bypass: '127.0.0.1' } } : {});
 const tels = [];
+const chemins = new Set(); // tout ce que les téléphones demandent à la base, à lire comme à écrire
+const chemin = (message) => { try { return JSON.parse(message)?.d?.b?.p; } catch { return 'message illisible'; } };
 
 // Le SDK de Firebase retient une adresse interne que certains réseaux filtrés bloquent : on la lui fait oublier à chaque page.
 const oublier = () => { for (const cle of Object.keys(localStorage)) if (cle.startsWith('firebase:')) localStorage.removeItem(cle); };
 async function allumer(nom) {
   const x = await telephone(nav, 'about:blank', { nom, appareil: tels.length % 2 ? PIXEL : IPHONE });
   tels.push(x); x.recu = 0; x.page.setDefaultTimeout(30000);
-  x.page.on('websocket', (w) => w.on('framereceived', (m) => { x.recu += m.payload.length; }));
+  x.page.on('websocket', (w) => { w.on('framereceived', (m) => { x.recu += m.payload.length; }); w.on('framesent', (m) => { const c = chemin(m.payload); if (c) chemins.add(c); }); });
+  x.page.on('request', (r) => { const u = new URL(r.url()); if (u.protocol.startsWith('http') && u.origin !== new URL(site.url).origin) chemins.add(u.pathname); });
   await x.contexte.addInitScript(oublier); await x.page.goto(site.url + (locale ? `?emulateur=${locale.port}` : ''));
   return x;
 }
@@ -46,8 +48,8 @@ async function rouler(x) {
 const podium = (x) => x.page.locator('.classement li').evaluateAll((l) => l.map((li) => ['.rang', '.nom', '.fait'].map((c) => li.querySelector(c).textContent.trim()).join(' ')).join(' | ').replaceAll(' (toi)', '').replaceAll('(toi)', ''));
 
 try {
-  console.log(`Base : ${base.origin}`);
-  const lea = await allumer(noms[0]); const code = await Promise.race([lea.creer(), refus(lea)]); console.log(`Partie ${code} créée`);
+  const lea = await allumer(noms[0]); const code = await Promise.race([lea.creer(), refus(lea)]);
+  const base = new URL(locale ? locale.adresse : await lea.page.evaluate(() => JSON.parse(localStorage.getItem('touge-base')))); console.log(`Base : ${base.origin}\nPartie ${code} créée`);
   for (const nom of noms.slice(1)) { const x = await allumer(nom); await Promise.race([x.rejoindre(code), refus(x)]); await lea.page.locator('.pilotes', { hasText: nom }).waitFor(); console.log(`${nom} est entré avec le code`); }
 
   await lea.bouton('Au départ').click(); const debut = Date.now(); await Promise.all(tels.map(rouler));
@@ -58,6 +60,7 @@ try {
   for (const x of tels) { await x.bouton('Quitter').click(); await x.page.waitForSelector('.accueil'); await attendre(1500); }
   const reste = await lea.page.evaluate(async (u) => (await fetch(u)).json(), `${base.origin}/${RACINE}/salles/${code}.json${base.search}`);
   if (reste !== null) throw new Error(`La salle ${code} n’a pas été effacée`);
+  const dehors = [...chemins].filter((c) => !new RegExp(`^/${RACINE}(/|$)`).test(c)); if (dehors.length || !chemins.size) throw new Error(`Demandé en dehors de ${RACINE}/ : ${dehors.join(', ') || 'rien n’a été vu passer'}`);
   const erreurs = tels.flatMap((x) => x.erreurs.map((e) => `${x.nom} : ${e}`)); if (erreurs.length) throw new Error(erreurs.join('\n'));
-  console.log('Salle effacée, aucune erreur : tout marche.');
+  console.log(`Salle effacée, rien de lu ni d’écrit en dehors de ${RACINE}/ (${chemins.size} chemins vérifiés), aucune erreur : tout marche.`);
 } catch (e) { console.error(`\nÉCHEC : ${e.message}`); process.exitCode = 1; } finally { await nav.close(); await site.arreter(); await locale?.arreter(); }
