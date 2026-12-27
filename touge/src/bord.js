@@ -1,13 +1,13 @@
 // Ce qui borde la route : le public et ses barrières, les tunnels, le portique du départ, le village au pied du col. De l'ambiance : rien ici ne touche aux règles.
 import { BARRIERES, FOULE, MAILLOTS, PANTALONS, TETES } from '../donnees/public.js';
 import { etape, hasard } from './decor.js';
-import { K, MUR, PLACE, TOUR, W, borner, lisse, vuDeFace } from './montagne.js';
+import { MUR, PLACE, TOUR, W, borner, lisse } from './montagne.js';
 import { ARCHE, FOULE_SOMMET, f, plein } from './relief.js';
 import { eclairer, melange } from './voiture.js';
 
 const { PI, abs, atan2, cos, floor, hypot, max, min, sin } = Math; const RAD = PI / 180;
-const ROCHE = '#a59d90'; const MURAILLE = '#3b4150'; const LAMPE = '!#ffe6a8'; const FLASH = '!#ffffff'; const BOIS = '#8b5c3d'; const CREPI = '#efe3cd'; const TUILES = ['#8a4b3b', '#74564a', '#7b828c'];
-const VOIT = 7.5; // d'aussi loin, le public voit venir une voiture
+const ROCHE = '#a59d90'; const PIERRE = '#cbc3b4'; const MURAILLE = '#3b4150'; const LAMPE = '!#ffe6a8'; const FLASH = '!#ffffff'; const BOIS = '#8b5c3d'; const CREPI = '#efe3cd'; const TUILES = ['#8a4b3b', '#74564a', '#7b828c'];
+const VOIT = 7.5; const PLANCHE = 1 / 8; // d'aussi loin, le public voit venir une voiture ; la longueur d'une planche des barrières, en cases
 
 // ---------- Installer tout ce monde ----------
 const faits = {}; const bordDe = (M) => (faits[M.col.id] ||= installer(M));
@@ -15,7 +15,7 @@ function installer(M) {
   const { col, N, H, aS } = M; const alea = hasard(col.id + 'public'); const entre = (a, b) => a + (b - a) * alea(); const gens = []; const barrieres = []; const tunnels = [];
   const venir = (x, y, h, haut) => gens.push({ x, y, h, haut, c: floor(alea() * MAILLOTS.length), t: floor(alea() * TETES.length), z: entre(0.92, 1.1), ph: alea() });
   // Un point au bord de la route, côté montagne : à la case t, à d mètres de la chaussée.
-  const cote = (t, d) => { const p = M.lieu(t); return [...M.enTravers(p, -W - d), p.h]; }; const barrer = (a, b) => { const l = []; for (let t = a; t <= b + 1e-6; t += 1 / K) l.push(cote(t, 0.16)); barrieres.push(l); };
+  const cote = (t, d) => { const p = M.lieu(t); return [...M.enTravers(p, -W - d), p.h]; }; const barrer = (a, b) => { const l = []; for (let t = a; t <= b + 1e-6; t += PLANCHE) l.push(cote(t, 0.16)); barrieres.push(l); };
   for (let n = 1; n <= N; n++) {
     const type = col.trace[n - 1]; const t = 2 * n - 1; if (type === 'T') { const l = tunnels[tunnels.length - 1]; if (l?.a === n - 1) l.a = n; else tunnels.push({ de: n, a: n }); continue; }
     if (type === 'E') {
@@ -31,61 +31,61 @@ function installer(M) {
 }
 
 // ---------- Dessiner ce qui se voit ----------
-// `o` : les outils de relief.js. poser(tranche, rang dans la tranche, tracé, couleur, trait, épaisseur).
+// `o` : les outils de relief.js. poser(tranche, rang dans la tranche, tracé, couleur, trait, épaisseur, bouts ronds).
 export function border(M, V, o) {
   const { pr, rang, poser, dehors, derriere, passages, temps, nuit } = o; const B = bordDe(M);
   for (const l of B.barrieres) {
-    const c = l[l.length >> 1]; if (dehors(l.map((q) => pr(...q)), 40) || derriere(...c, 2)) continue;
-    for (let i = 0; i + 1 < l.length; i++) { const [a, b] = [l[i], l[i + 1]]; const q = pr(a[0], a[1], a[2]); poser(rang(q[3]), 6, plein([pr(a[0], a[1], a[2] + 0.3), pr(b[0], b[1], b[2] + 0.3), pr(b[0], b[1], b[2] + 0.82), pr(a[0], a[1], a[2] + 0.82)]), BARRIERES[i % BARRIERES.length]); }
+    const c = l[l.length >> 1]; if (derriere(...c, 2)) continue; const bas = l.map((q) => pr(q[0], q[1], q[2] + 0.3)); if (dehors(bas, 40)) continue; const haut = l.map((q) => pr(q[0], q[1], q[2] + 0.82));
+    for (let i = 0; i + 1 < l.length; i++) poser(rang(bas[i][3]), 6, plein([bas[i], bas[i + 1], haut[i + 1], haut[i]]), BARRIERES[i % BARRIERES.length]);
   }
   for (const g of B.gens) {
     const p = pr(g.x, g.y, g.h); if (dehors([p], 30) || derriere(g.x, g.y, g.h, 1.8)) continue; const k = g.haut && p[3] > 0 ? FOULE_SOMMET : rang(p[3]); // au sommet, devant le rocher et les voitures
     // Une voiture arrive : ils sautent, bras en l'air ; la nuit, les flashs partent.
-    let joie = 0; for (const v of passages) joie = max(joie, v.f * lisse((VOIT - hypot(v.x - g.x, v.y - g.y)) / 4)); const w = p[2] * g.z; const h = w * 0.88; const [x, y] = [p[0], p[1] - joie * abs(sin(temps * (8 + 2 * g.ph) + g.ph * 6.3)) * 0.42 * h]; const F = (z) => f(z);
-    poser(k, 6.4, `M${F(x - 0.17 * w)} ${F(y)}v${F(-0.8 * h)}h${F(0.34 * w)}v${F(0.8 * h)}h${F(-0.12 * w)}v${F(-0.5 * h)}h${F(-0.1 * w)}v${F(0.5 * h)}z`, PANTALONS);
-    let corps = `M${F(x - 0.24 * w)} ${F(y - 0.7 * h)}v${F(-0.76 * h)}h${F(0.48 * w)}v${F(0.76 * h)}z`; if (joie > 0.2) { const leve = 0.62 * h * min(1, joie * 1.4); for (const s of [-1, 1]) corps += `M${F(x + s * 0.24 * w)} ${F(y - 1.46 * h)}l${F(s * 0.2 * w)} ${F(-leve)}h${F(-s * 0.15 * w)}l${F(-s * 0.2 * w)} ${F(leve)}z`; }
-    poser(k, 6.5, corps, MAILLOTS[g.c]); const r = 0.19 * w; poser(k, 6.6, `M${F(x - r)} ${F(y - 1.68 * h)}a${F(r)} ${F(r)} 0 1 0 ${F(2 * r)} 0a${F(r)} ${F(r)} 0 1 0 ${F(-2 * r)} 0z`, TETES[g.t]);
-    if (nuit > 0.3 && joie > 0.3 && sin(temps * 13 + g.ph * 60) > 0.86) { const [a, b] = [x + 0.3 * w, y - 1.7 * h]; poser(k, 6.7, `M${F(a)} ${F(b - 7)}l16 54 54 16 -54 16 -16 54 -16 -54 -54 -16 54 -16z`, FLASH); }
+    let joie = 0; for (const v of passages) joie = max(joie, v.f * lisse((VOIT - hypot(v.x - g.x, v.y - g.y)) / 4)); const w = p[2] * g.z; const h = w * 0.88; const x = f(p[0]); const y = f(p[1] - joie * abs(sin(temps * (8 + 2 * g.ph) + g.ph * 6.3)) * 0.42 * h);
+    // Quelques traits : deux jambes, un corps, un point rond pour la tête, et les bras quand il les lève.
+    const [j, u] = [f(0.75 * h), f(0.11 * w)]; poser(k, 6.4, `M${x - u} ${y}v${-j}m${2 * u} ${j}v${-j}`, null, PANTALONS, 0.13 * p[2]); poser(k, 6.5, `M${x} ${y - f(0.7 * h)}v${f(-0.76 * h)}`, null, MAILLOTS[g.c], 0.48 * p[2]); poser(k, 6.6, `M${x} ${y - f(1.68 * h)}h1`, null, TETES[g.t], 0.38 * p[2], true);
+    if (joie > 0.2) { const leve = f(0.62 * h * min(1, joie * 1.4)); const [a, b, c] = [f(0.17 * w), f(0.36 * w), y - f(1.4 * h)]; poser(k, 6.55, `M${x - a} ${c}l${a - b} ${-leve}M${x + a} ${c}l${b - a} ${-leve}`, null, MAILLOTS[g.c], 0.14 * p[2]); }
+    if (nuit > 0.3 && joie > 0.3 && sin(temps * 13 + g.ph * 60) > 0.86) poser(k, 6.7, `M${x + f(0.3 * w)} ${y + f(-1.7 * h) - 70}l16 54 54 16 -54 16 -16 54 -16 -54 -54 -16 54 -16z`, FLASH);
   }
   for (const t of B.tunnels) tunnel(M, V, t, o); portique(M, V, o); village(M, V, o);
 }
 
 // Un tunnel ouvert sur le vide : le rocher avance au-dessus de la voie côté montagne, éclairé par ses lampes. On voit toujours les voitures.
-function tunnel(M, V, { de, a: fin }, { pr, rang, poser, dehors, derriere, clarte, pay, teinte }) {
-  const pts = M.P.slice(M.pied + (2 * de - 2) * K + 2, M.pied + 2 * fin * K - 1); if (dehors(pts.map((p) => pr(p.x, p.y, p.h + 2)), 60) || [pts[0], pts[pts.length >> 1], pts[pts.length - 1]].every((p) => derriere(p.x, p.y, p.h, 3))) return;
+function tunnel(M, V, { de, a: fin }, { pr, rang, poser, face, dehors, derriere, clarte, pay, peinte }) {
+  const pts = M.P.slice(M.indice(2 * de - 2) + 1, M.indice(2 * fin)); if (dehors(pts.map((p) => pr(p.x, p.y, p.h + 2)), 60) || [pts[0], pts[pts.length >> 1], pts[pts.length - 1]].every((p) => derriere(p.x, p.y, p.h, 3))) return;
   const coupe = (p) => { const en = (v, h) => pr(p.x - p.ty * v, p.y + p.tx * v, p.h + h); return { p, sol: en(-W, 0), mur: en(-W, 2.6), milieu: en(0.02 * W, 0), l0: en(-W, 1.5), l1: en(-W, 1.8), bas: en(-0.16 * W, 2.15), haut: en(-0.16 * W, 2.9), fond: en(-W - 1.7, 4), pied: en(-W - 1.2, 0.6) }; }; const l = pts.map(coupe);
-  const z = borner(pts[0].h / M.H, 0, 1); const roche = teinte(melange(eclairer(etape(pay.pente, z), 0.98), ROCHE, 0.55), 0.8); const pierre = teinte('#cbc3b4', 0.7); const face = (p) => vuDeFace(V, [-p.ty, p.tx, 0]);
+  const z = borner(pts[0].h / M.H, 0, 1); const roche = melange(eclairer(etape(pay.pente, z), 0.98), ROCHE, 0.55); const devant = (p) => face([-p.ty, p.tx, 0]);
   for (let i = 0; i + 1 < l.length; i++) {
     const [a, b] = [l[i], l[i + 1]]; const k = rang((a.milieu[3] + a.sol[3]) / 2); poser(rang((a.milieu[3] + b.milieu[3]) / 2), 5.2, plein([a.sol, b.sol, b.milieu, a.milieu]), 'rgba(10,14,32,.42)'); // l'ombre va avec la route qu'elle recouvre
-    if (face(a.p) > -0.1) { poser(k, 5.4, plein([a.sol, b.sol, b.mur, a.mur]), MURAILLE, MURAILLE, 0.7); if (i % 4 === 1) poser(k, 5.6, plein([a.l0, b.l0, b.l1, a.l1]), LAMPE); }
-    const n2 = [-a.p.ty * 0.36, a.p.tx * 0.36, 0.93]; const c = eclairer(roche, 0.66 + clarte(n2) * 0.5 ); poser(k, 5.7, plein([a.haut, b.haut, b.fond, a.fond]), c, c, 0.8); const e = eclairer(pierre, 0.78 + clarte([-a.p.ty, a.p.tx, 0]) * 0.42); if (face(a.p) > 0) poser(k, 5.8, plein([a.bas, b.bas, b.haut, a.haut]), e, e, 0.6);
+    if (devant(a.p) > -0.1) { poser(k, 5.4, plein([a.sol, b.sol, b.mur, a.mur]), MURAILLE, MURAILLE, 0.7); const [c, d] = ['l0', 'l1'].map((z) => [0, 1].map((n) => a[z][n] + (b[z][n] - a[z][n]) / 3)); poser(k, 5.6, plein([a.l0, c, d, a.l1]), LAMPE); }
+    const n2 = [-a.p.ty * 0.36, a.p.tx * 0.36, 0.93]; const c = peinte(roche, 0.66 + clarte(n2) * 0.5, 0.8); poser(k, 5.7, plein([a.haut, b.haut, b.fond, a.fond]), c, c, 0.8); if (devant(a.p) <= 0) continue; const e = peinte(PIERRE, 0.78 + clarte([-a.p.ty, a.p.tx, 0]) * 0.42, 0.7); poser(k, 5.8, plein([a.bas, b.bas, b.haut, a.haut]), e, e, 0.6);
   }
-  for (const [q, s] of [[l[0], -1], [l[l.length - 1], 1]]) { const m = [s * q.p.tx, s * q.p.ty, 0]; if (vuDeFace(V, m) <= 0) continue; const c = eclairer(pierre, 0.74 + clarte(m) * 0.42); poser(rang((q.milieu[3] + q.sol[3]) / 2), 5.9, plein([q.bas, q.haut, q.fond, q.pied, q.sol, q.mur]), c, c, 0.6); }
+  for (const [q, s] of [[l[0], -1], [l[l.length - 1], 1]]) { const m = [s * q.p.tx, s * q.p.ty, 0]; if (face(m) <= 0) continue; const c = peinte(PIERRE, 0.74 + clarte(m) * 0.42, 0.7); poser(rang((q.milieu[3] + q.sol[3]) / 2), 5.9, plein([q.bas, q.haut, q.fond, q.pied, q.sol, q.mur]), c, c, 0.6); }
 }
 
 // Le portique du départ, qui sert aussi d'arrivée : une arche à damier, et le même damier peint sur la route.
-function portique(M, V, { pr, rang, poser, dehors, clarte, teinte }) {
+function portique(M, V, { pr, rang, poser, face, dehors, clarte, peinte }) {
   const p = M.lieu(0); const en = (v, h, d = 0) => pr(p.x - p.ty * v + p.tx * d, p.y + p.tx * v + p.ty * d, p.h + h); const X = W + 0.75; if (dehors([en(-X, 0), en(X, 0), en(X, 5)], 30)) return;
   const damier = (n, r, au) => { let s = ''; for (let i = 0; i < n; i++) for (let j = 0; j < r; j++) if ((i + j) % 2) s += plein([au(i / n, j / r), au((i + 1) / n, j / r), au((i + 1) / n, (j + 1) / r), au(i / n, (j + 1) / r)]); return s; }; const sol = (u, w) => en(-W + 2 * W * u, 0, -0.5 + w); const route = rang(en(0, 0)[3]);
   poser(route, 5.1, plein([sol(0, 0), sol(1, 0), sol(1, 1), sol(0, 1)]), '#f4f5f6'); poser(route, 5.15, damier(8, 2, sol), '#1b1e23');
   // Une boîte posée en travers de la route : ses faces tournées vers nous.
   const sens = { v: [-p.ty, p.tx, 0], d: [p.tx, p.ty, 0], h: [0, 0, 1] }; const boite = (k, couche, [v0, v1], [h0, h1], d, couleur, carreaux) => {
-    const face = (n, s, au, nb) => { const N = sens[n].map((z) => z * s); if (vuDeFace(V, N) <= 0.01) return; const c = eclairer(teinte(couleur, 0.5), 0.74 + clarte(N) * 0.42); poser(k, couche, plein([au(0, 0), au(1, 0), au(1, 1), au(0, 1)]), c, c, 0.5); if (carreaux && nb) poser(k, couche + 0.01, damier(nb, 3, au), '#1b1e23'); };
-    for (const s of [-1, 1]) { face('d', s, (u, w) => en(v0 + (v1 - v0) * u, h0 + (h1 - h0) * w, s * d), 11); face('v', s, (u, w) => en(s < 0 ? v0 : v1, h0 + (h1 - h0) * w, -d + 2 * d * u), 3); } face('h', 1, (u, w) => en(v0 + (v1 - v0) * u, h1, -d + 2 * d * w));
+    const cote = (n, s, au, nb) => { const N = sens[n].map((z) => z * s); if (face(N) <= 0.01) return; const c = peinte(couleur, 0.74 + clarte(N) * 0.42, 0.5, 40); poser(k, couche, plein([au(0, 0), au(1, 0), au(1, 1), au(0, 1)]), c, c, 0.5); if (carreaux && nb) poser(k, couche + 0.01, damier(nb, 3, au), '#1b1e23'); };
+    for (const s of [-1, 1]) { cote('d', s, (u, w) => en(v0 + (v1 - v0) * u, h0 + (h1 - h0) * w, s * d), 11); cote('v', s, (u, w) => en(s < 0 ? v0 : v1, h0 + (h1 - h0) * w, -d + 2 * d * u), 3); } cote('h', 1, (u, w) => en(v0 + (v1 - v0) * u, h1, -d + 2 * d * w));
   };
   // Vu de devant, les voitures passent dessous : le pied du ravin et la banderole sont devant elles.
   const devant = en(0, 0)[3] > 0; const [loin, pres] = devant ? [-1, 1] : [1, -1]; const pied = (s, k, couche) => boite(k, couche, s < 0 ? [-X, -X + 0.6] : [X - 0.6, X], [0, 3.5], 0.42, '#d92b22'); pied(loin, devant ? rang(en(loin * X, 0)[3]) : route, 6.8); const k = devant ? ARCHE : route; pied(pres, k, 6.82); boite(k, 6.85, [-X - 0.12, X + 0.12], [3.35, 4.7], 0.66, '#f7f8f9', true);
 }
 
 // Le village : quelques chalets le long de la route qui arrive de la vallée. La nuit, leurs fenêtres s'allument.
-function village(M, V, { pr, rang, poser, dehors, derriere, clarte, nuit, teinte }) {
+function village(M, V, { pr, rang, poser, face, dehors, derriere, clarte, nuit, peinte }) {
   for (const c of M.village) {
     if (dehors([pr(c.x, c.y, 0)], 60) || derriere(c.x, c.y, 0, 3)) continue; const [cc, ss] = [cos(c.a), sin(c.a)]; const [L, l, h, t] = [c.l / 2, c.l * 0.38, 1.9, 1.7]; const au = (u, v, z) => [c.x + u * cc - v * ss, c.y + u * ss + v * cc, z]; const vers = (u, v, z) => [u * cc - v * ss, u * ss + v * cc, z]; const k = rang(pr(c.x, c.y, 0)[3]);
-    const face = (rg, n, couleur, pts, plus) => { if (vuDeFace(V, n) <= 0.01) return; const z = eclairer(teinte(couleur, 0.6), 0.72 + clarte(n) * 0.46); poser(k, rg, plein(pts.map((q) => pr(...au(...q)))), z, z, 0.5); plus?.(); }; const fenetre = nuit > 0.4 ? '!#ffd58a' : '#4a5563';
+    const mur = (rg, n, couleur, pts, plus) => { if (face(n) <= 0.01) return; const z = peinte(couleur, 0.72 + clarte(n) * 0.46, 0.6, 16); poser(k, rg, plein(pts.map((q) => pr(...au(...q)))), z, z, 0.5); plus?.(); }; const fenetre = nuit > 0.4 ? '!#ffd58a' : '#4a5563';
     for (const s of [-1, 1]) {
-      face(6.1, vers(0, s, 0), CREPI, [[-L, s * l, 0], [L, s * l, 0], [L, s * l, h], [-L, s * l, h]], () => { for (const u of [-0.5, 0.18]) poser(k, 6.2, plein([[u * L, s * l, 0.8], [(u + 0.32) * L, s * l, 0.8], [(u + 0.32) * L, s * l, 1.45], [u * L, s * l, 1.45]].map((q) => pr(...au(...q)))), fenetre); });
-      face(6.1, vers(s, 0, 0), BOIS, [[s * L, -l, 0], [s * L, l, 0], [s * L, l, h], [s * L, 0, h + t], [s * L, -l, h]]);
-      const m = hypot(l + 0.4, t); face(6.3, vers(0, (s * t) / m, (l + 0.4) / m), TUILES[c.t], [[-L - 0.35, s * (l + 0.4), h - 0.35], [L + 0.35, s * (l + 0.4), h - 0.35], [L + 0.35, 0, h + t], [-L - 0.35, 0, h + t]]);
+      mur(6.1, vers(0, s, 0), CREPI, [[-L, s * l, 0], [L, s * l, 0], [L, s * l, h], [-L, s * l, h]], () => { for (const u of [-0.5, 0.18]) poser(k, 6.2, plein([[u * L, s * l, 0.8], [(u + 0.32) * L, s * l, 0.8], [(u + 0.32) * L, s * l, 1.45], [u * L, s * l, 1.45]].map((q) => pr(...au(...q)))), fenetre); });
+      mur(6.1, vers(s, 0, 0), BOIS, [[s * L, -l, 0], [s * L, l, 0], [s * L, l, h], [s * L, 0, h + t], [s * L, -l, h]]);
+      const m = hypot(l + 0.4, t); mur(6.3, vers(0, (s * t) / m, (l + 0.4) / m), TUILES[c.t], [[-L - 0.35, s * (l + 0.4), h - 0.35], [L + 0.35, s * (l + 0.4), h - 0.35], [L + 0.35, 0, h + t], [-L - 0.35, 0, h + t]]);
     }
   }
 }

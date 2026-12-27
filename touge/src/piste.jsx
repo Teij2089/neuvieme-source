@@ -70,7 +70,7 @@ function peindreCases(cibles, col) {
 // Montre une voiture sous l'angle `cap`, à quelques degrés près : la même vue ressert d'une fois sur l'autre.
 const CRAN = 6; const crans = (cap) => (((round(cap / CRAN) * CRAN + 180) % 360) + 360) % 360 - 180;
 function tourner(svg, j, cap, metre, nuit) {
-  const c = crans(cap); const cle = [j.voiture, j.couleur, c, metre, nuit].join('|'); if (svg.dataset.vue === cle) return; svg.dataset.vue = cle; const k = metre / 100; const { boite: b, svg: dedans } = autoSVG(j.voiture, j.couleur, [c, PLONGEE], nuit); let phares = '';
+  const c = crans(cap); const cle = `${j.voiture}|${j.couleur}|${c}|${metre}|${nuit}`; if (svg.vue === cle) return; svg.vue = cle; const k = metre / 100; const { boite: b, svg: dedans } = autoSVG(j.voiture, j.couleur, [c, PLONGEE], nuit); let phares = '';
   if (nuit) { const f = faisceau(c); const id = `phares-${j.id}`; phares = `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f.de[0]}" y1="${f.de[1]}" x2="${f.a[0]}" y2="${f.a[1]}"><stop stop-color="#ffedb0" stop-opacity=".8"/><stop offset="1" stop-color="#ffedb0" stop-opacity="0"/></linearGradient><path d="${f.d}" fill="url(#${id})"/>`; }
   svg.setAttribute('viewBox', `${b.x} ${b.y} ${b.l} ${b.h}`); svg.setAttribute('width', b.l * k); svg.setAttribute('height', b.h * k); svg.style.left = `${b.x * k}px`; svg.style.top = `${b.y * k}px`; svg.innerHTML = phares + dedans;
 }
@@ -90,7 +90,7 @@ export function Piste({ sit, cibles, suivi, ciel }) {
   const modeles = joueurs.map((j) => `${j.voiture}|${j.couleur}`).join(' ');
   useEffect(() => {
     const vues = (pay.nuit ? [true] : col.nuit ? [false, true] : [false]).flatMap((nuit) => modeles.split(' ').filter(Boolean).flatMap((m) => { const [voiture, couleur] = m.split('|'); return Array.from({ length: 360 / CRAN }, (_, i) => () => autoSVG(voiture, Number(couleur), [crans(i * CRAN), PLONGEE], nuit)); }));
-    const horloge = setInterval(() => { const f = vues.shift(); if (f) f(); else clearInterval(horloge); }, 30); return () => clearInterval(horloge);
+    const horloge = setInterval(() => { const t = performance.now(); while (vues.length && performance.now() - t < 5) vues.shift()(); if (!vues.length) clearInterval(horloge); }, 30); return () => clearInterval(horloge);
   }, [modeles]);
 
   // ---------- L'animation : elle ne tourne que lorsque quelque chose bouge ----------

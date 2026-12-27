@@ -22,7 +22,7 @@ const RETRAIT = 6.4; const ECART = 0.5; // ce que la route se rapproche du centr
 const CASE = [2.7, 0.36]; const tours = (N) => 1.05 + 0.1 * N; // plus on est haut, plus les cases sont courtes ; combien de tours fait la route
 export const PIC = 2.7; export const PLACE = 5.4; const PLATEAU = 6.1; const RONDE = 4.05; const ARRIVE = 3.3; const R1 = 6.6; // au sommet, en rayons : le rocher, la place où l'on fait demi-tour, son bord, le demi-tour, la fin de la route, la spirale
 const EPINGLE = 3.9; // de combien une épingle s'avance au-dessus du ravin
-export const K = 12; // points de la route par case
+const POINTS = { D: 4, T: 4, C: 8, S: 8, E: 12 }; // points de la route par case : le moins possible sans qu'un coin se voie, et toujours un multiple de 4, car il y a un tiret par quart de case. Le dernier tronçon tourne serré pour rejoindre la place : 12 aussi
 const ACCES = 46; // la route qui arrive du village
 const ENTREE = 0.15; const SORTIE = 0.7; const SERRE = 1.7; // où commence et où finit le demi-tour du sommet, en cases avant la place ; le rayon de son dernier virage
 
@@ -49,9 +49,9 @@ function elever(col) {
   // Chaque passage pousse vers le dehors celui du dessous : une épingle qui s'avance fait un éperon jusqu'en bas. `bord` retient jusqu'où va la route, `poussee` de combien elle repousse la suivante.
   const FIN = 320; const cran = TOUR / FIN; const nb = ceil(X / cran) + 60; const bord = new Float64Array(nb + FIN).fill(PLATEAU); const poussee = new Float64Array(nb); const D = 12;
   const rayon = (a) => { const z = borner(a / cran, 0, nb - 2); const i = floor(z); return spirale(a) + poussee[i] + (poussee[i + 1] - poussee[i]) * (z - i); };
-  const troncons = []; const normales = (l) => l.forEach((p, i) => { const [u, w] = [l[max(0, i - 1)], l[min(l.length - 1, i + 1)]]; const d = hypot(w.x - u.x, w.y - u.y); p.tx = (w.x - u.x) / d; p.ty = (w.y - u.y) / d; });
+  const troncons = []; const normales = (l) => l.forEach((p, i) => { const [u, w] = [l[max(0, i - 1)], l[min(l.length - 1, i + 1)]]; const [a, b] = [hypot(p.x - u.x, p.y - u.y) || 1e-9, hypot(w.x - p.x, w.y - p.y) || 1e-9]; const sens = ['x', 'y'].map((z) => ((p[z] - u[z]) * b) / a + ((w[z] - p[z]) * a) / b); const d = hypot(...sens); [p.tx, p.ty] = sens.map((z) => z / d); }); // le point le plus proche compte le plus
   for (let n = N; n >= 1; n--) {
-    const [a0, a1] = [angleDe(2 * n - 2), angleDe(2 * n)]; const type = n < N ? col.trace[n - 1] : ''; const rentre = type === 'S' ? (g) => max(0, -FORMES.S(borner((g * cran - a0) / (a1 - a0), 0, 1), (a1 - a0) * spirale(a0))) : () => 0;
+    const [a0, a1] = [angleDe(2 * n - 2), angleDe(2 * n)]; const type = n < N ? col.trace[n - 1] : ''; const K = POINTS[type] || 12; const rentre = type === 'S' ? (g) => max(0, -FORMES.S(borner((g * cran - a0) / (a1 - a0), 0, 1), (a1 - a0) * spirale(a0))) : () => 0;
     const brut = (g) => (g < -40 || g + FIN >= bord.length ? 0 : max(0, (bord[g + FIN] + W + ECART) * cos(min(0, g) * cran) + rentre(g) - spirale(max(0, g) * cran))); const large = {}; const elargir = (g) => (large[g] ??= max(...Array.from({ length: 2 * D + 1 }, (_, k) => brut(g - D + k))));
     for (let g = max(0, floor(a0 / cran) - 2); g <= min(nb - 1, ceil(a1 / cran) + 2); g++) { let s = 0; let q = 0; for (let k = -D; k <= D; k++) { const w = 1 + cos((PI * k) / (D + 1)); s += w * elargir(g + k); q += w; } poussee[g] = s / q; }
     const L = (a1 - a0) * rayon((a0 + a1) / 2); const forme = n < N ? FORMES[type] || (() => 0) : (u) => (ARRIVE - rayon(a1)) * lisse(u / 0.75); const epingle = type === 'E';
@@ -60,11 +60,12 @@ function elever(col) {
     // Des points à égale distance : une voiture avance d'un pas régulier.
     const loin = [0]; for (let j = 1; j < l.length; j++) loin.push(loin[j - 1] + hypot(l[j][0] - l[j - 1][0], l[j][1] - l[j - 1][1])); const T = loin[loin.length - 1]; const pts = [];
     for (let m = 0, j = 0; m <= CASES * K; m++) { const d = (T * m) / (CASES * K); while (j < l.length - 2 && loin[j + 1] < d) j++; const f = (d - loin[j]) / (loin[j + 1] - loin[j] || 1); const [x, y, a] = l[j].map((z, i) => z + (l[j + 1][i] - z) * f); pts.push({ t: 2 * n - 2 + m / K, n, x, y, a }); }
-    normales(pts); troncons[n] = { pts, L: T };
+    normales(pts); troncons[n] = { pts, L: T, K };
     for (let j = 0; j < pts.length - 1; j++) { const [u, w] = [pts[j], pts[j + 1]].map((q) => { const [x, y] = [q.x - q.ty * W, q.y + q.tx * W]; return [q.a + replier(atan2(x, y) - q.a), hypot(x, y)]; }); for (let g = ceil(u[0] / cran); g <= w[0] / cran; g++) if (g >= 0 && g < bord.length) bord[g] = max(bord[g], u[1] + ((w[1] - u[1]) * (g * cran - u[0])) / (w[0] - u[0] || 1)); }
   }
   // La route entière : tout droit depuis le village, puis la montée.
-  const r0 = troncons[1].pts[0].y; const L0 = troncons[1].L / CASES; const P = []; for (let d = ACCES; d > 0.5; d -= 2) P.push({ t: -d / L0, n: 0, x: -d, y: r0, a: -atan2(d, r0) }); const pied = P.length; for (let n = 1; n <= N; n++) P.push(...troncons[n].pts.slice(n > 1 ? 1 : 0)); normales(P);
+  const r0 = troncons[1].pts[0].y; const L0 = troncons[1].L / CASES; const P = []; for (let d = ACCES; d > 0.5; d -= 2) P.push({ t: -d / L0, n: 0, x: -d, y: r0, a: -atan2(d, r0) }); const pied = P.length; const debuts = []; for (let n = 1; n <= N; n++) { debuts[n] = P.length - (n > 1 ? 1 : 0); P.push(...troncons[n].pts.slice(n > 1 ? 1 : 0)); } normales(P);
+  const indice = (t) => { const n = min(N, floor(t / CASES) + 1); return debuts[n] + (t - CASES * (n - 1)) * troncons[n].K; }; // de la case t à la liste des points
   const au = (l, i) => { const k = borner(floor(i), 0, l.length - 2); const f = i - k; return l[k].map((z, j) => z + (l[k + 1][j] - z) * f); }; // un point entre deux autres, dans une liste de [x, y, h]
   const enTravers = (p, v) => [p.x - p.ty * v, p.y + p.tx * v]; const rayonDe = (p, v) => hypot(...enTravers(p, v));
   // La hauteur : la route monte de plus en plus fort, puis arrive à plat sur la place du sommet, là où elle en touche le bord.
@@ -76,10 +77,13 @@ function elever(col) {
 
   // Un point de la route, à la case t.
   const lieu = (t) => {
-    const i = t >= 0 ? pied + min(t, fin) * K : ((borner(t, P[0].t, 0) - P[0].t) / (P[1].t - P[0].t)); const k = min(P.length - 2, floor(i)); const f = i - k; const [p, q] = [P[k], P[k + 1]]; const e = (c) => p[c] + (q[c] - p[c]) * f; const [tx, ty] = [e('tx'), e('ty')]; const d = hypot(tx, ty); return { t, n: q.n, x: e('x'), y: e('y'), h: e('h'), a: e('a'), tx: tx / d, ty: ty / d, pente: (q.h - p.h) / hypot(q.x - p.x, q.y - p.y) };
+    const i = t >= 0 ? indice(min(t, fin)) : (borner(t, P[0].t, 0) - P[0].t) / (P[1].t - P[0].t); const k = min(P.length - 2, floor(i)); const f = i - k; const [p, q] = [P[k], P[k + 1]]; const e = (c) => p[c] + (q[c] - p[c]) * f; const [tx, ty] = [e('tx'), e('ty')]; const d = hypot(tx, ty); return { t, n: q.n, x: e('x'), y: e('y'), h: e('h'), a: e('a'), tx: tx / d, ty: ty / d, pente: (q.h - p.h) / hypot(q.x - p.x, q.y - p.y) };
   };
+  // Un tiret par quart de case, au milieu de la route, et un piquet par demi-case, au bord du ravin. Sur la route du village, on compte en points.
+  P.forEach((p, i) => { const q = p.t < 0 ? i : p.t * 4; if (abs(q - round(q)) > 1e-6) return; const z = lieu(p.t + 1 / 12); p.tiret = [z.x, z.y, z.h]; p.piquet = !(round(q) % 2); });
   // La hauteur du sol en un point, à peu près : celle du plus haut passage de la route qui va jusque-là.
-  const sol = (x, y) => { const r = hypot(x, y); if (r < PLATEAU) return H; let a = atan2(x, y); if (a < 0) a += TOUR; for (let z = a + floor((aH - a) / TOUR) * TOUR; z >= 0; z -= TOUR) if (r < rayon(z) + W - 1) return hauteur(z); return 0; };
+  const mesurer = (x, y) => { const r = hypot(x, y); if (r < PLATEAU) return H; let a = atan2(x, y); if (a < 0) a += TOUR; for (let z = a + floor((aH - a) / TOUR) * TOUR; z >= 0; z -= TOUR) if (r < rayon(z) + W - 1) return hauteur(z); return 0; };
+  const DEMI = 52; const grille = new Float32Array((4 * DEMI) ** 2).fill(-1); const sol = (x, y) => { const [i, j] = [floor((x + DEMI) * 2), floor((y + DEMI) * 2)]; if (i < 0 || j < 0 || i >= 4 * DEMI || j >= 4 * DEMI) return 0; const k = j * 4 * DEMI + i; if (grille[k] < 0) grille[k] = mesurer((i + 0.5) / 2 - DEMI, (j + 0.5) / 2 - DEMI); return grille[k]; }; // on la demande des milliers de fois : chaque demi-mètre n'est mesuré qu'une fois
   // Le demi-tour du sommet : la voie montante arrive sur la place, tourne autour du rocher, puis un virage serré la ramène sur la voie descendante. Des points à égale distance.
   // Les étapes, [x, y, sens où l'on roule]. Le virage serré : un arc de SERRE mètres de rayon, qu'on tient du dernier point jusqu'à 85° plus tôt.
   const tJ = P.find((p) => p.t > fin - CASES && hypot(p.x, p.y) < PLACE + 0.2).t; const J = lieu(tJ); const psi = atan2(J.x, J.y); const E = lieu(tJ - ENTREE); const S = lieu(tJ - SORTIE); const [sx, sy] = enTravers(S, -W / 2); const cles = [[...enTravers(E, W / 2), E.tx, E.ty]];
@@ -102,18 +106,18 @@ function elever(col) {
       for (let i = 0; i < rangs; i++) { const [a, b, c, e] = [g.l[i], d.l[i], g.l[i + 1], d.l[i + 1]]; const [ab, ce] = [i ? [] : sBas, i + 1 < rangs ? [] : sHaut]; facettes.push(...((i + j) % 2 ? [[a, ...ab, b, e], [a, e, ...[...ce].reverse(), c]] : [[a, ...ab, b, c], [b, e, ...[...ce].reverse(), c]])); }
     }
   }
-  // Les colonnes : une tous les trois mètres, plus serrées là où la route du dessous ou celle du dessus tourne court.
+  // Les colonnes : une tous les 4,50 m à peu près (de grandes facettes, c'est autant de moins à redessiner), plus serrées là où la route du dessous ou celle du dessus tourne court.
   const loin = P.map(() => 0); for (let k = pied + 1; k < P.length; k++) loin[k] = loin[k - 1] + max(...['e', 'i'].map((c) => hypot(P[k][c][0] - P[k - 1][c][0], P[k][c][1] - P[k - 1][c][1]))); const chemin = (a) => { const i = rang(a); const k = floor(i); return loin[k] + ((loin[k + 1] ?? loin[k]) - loin[k]) * (i - k); };
-  const angles = (a, b, coupes = []) => { const l = [a]; for (;;) { const z = l[l.length - 1]; let s = z; do s += 0.01; while (s < z + 3 / rayon(z) && chemin(s) - chemin(z) < 3.2 && (s + TOUR > aS || chemin(s + TOUR) - chemin(z + TOUR) < 3.2)); for (const c of coupes) if (z < c - 1e-6 && s > c - 0.06) s = c; if (s >= b - 0.05) break; l.push(s); } return [...l, b]; };
+  const angles = (a, b, coupes = []) => { const l = [a]; for (;;) { const z = l[l.length - 1]; let s = z; do s += 0.01; while (s < z + 4.4 / rayon(z) && chemin(s) - chemin(z) < 4.8 && (s + TOUR > aS || chemin(s + TOUR) - chemin(z + TOUR) < 4.8)); for (const c of coupes) if (z < c - 1e-6 && s > c - 0.06) s = c; if (s >= b - 0.05) break; l.push(s); } return [...l, b]; };
   // D'un passage de la route au suivant, et du dernier au plateau.
-  bande(angles(0, aH, [aS - TOUR]).map((a) => { const i = rang(a); const dessus = a + TOUR <= aS + 1e-6; const k = dessus ? rang(a + TOUR) : 0; const u = au(bas, i); const w = dessus ? au(haut, k) : surPlateau(atan2(u[0], u[1])); return { i, k, dessus, z: atan2(u[0], u[1]), u, w, relief: borner((w[2] - u[2]) / 5, 0, 1) }; }), 3,
+  bande(angles(0, aH, [aS - TOUR]).map((a) => { const i = rang(a); const dessus = a + TOUR <= aS + 1e-6; const k = dessus ? rang(a + TOUR) : 0; const u = au(bas, i); const w = dessus ? au(haut, k) : surPlateau(atan2(u[0], u[1])); return { i, k, dessus, z: atan2(u[0], u[1]), u, w, relief: borner((w[2] - u[2]) / 5, 0, 1) }; }), 2,
     (g, d) => suivre(bas, g.i, d.i), (g, d) => { if (g.dessus && d.dessus) return suivre(haut, g.k, d.k); const e = replier(d.z - g.z); return [1, 2].map((k) => sommet(surPlateau(g.z + (e * k) / 3))); });
   // Du premier passage à la vallée, en laissant la place à la route du village.
   bande(angles(0, TOUR).map((a) => { const i = rang(a); const w = au(haut, i); const z = atan2(w[0], w[1]); const f = TOUR - a; let r = hypot(w[0], w[1]) + 0.9 + 0.62 * w[2]; if (f < 1.25) r = min(r, (r0 - W) / cos(replier(z))); return { i, u: [r * sin(z), r * cos(z), -0.02], w, relief: borner(w[2] / 5, 0, 1) }; }), 2, () => [], (g, d) => suivre(haut, g.i, d.i));
   const F = facettes.map((f) => {
     const n = [0, 0, 0]; const c = [0, 0, 0]; f.forEach((k, i) => { const [p, q] = [V[k], V[f[(i + 1) % f.length]]]; n[0] += (p[1] - q[1]) * (p[2] + q[2]); n[1] += (p[2] - q[2]) * (p[0] + q[0]); n[2] += (p[0] - q[0]) * (p[1] + q[1]); for (let z = 0; z < 3; z++) c[z] += p[z] / f.length; });
     const aire = hypot(...n) / 2; return aire > 0.02 && { f, n: n.map((z) => -z / aire / 2), x: c[0], y: c[1], h: c[2], a: atan2(c[0], c[1]), d: alea() };
-  }).filter(Boolean);
+  }).filter(Boolean); for (const t of F) t.lisiere = 0.05 * sin(3 * t.a + 1) + 0.03 * sin(7 * t.a) + (t.d - 0.5) * 0.05; // la neige s'arrête plus ou moins haut
 
   // ---------- Les arbres : sur les pentes, au-dessus de la route, et dans la vallée ----------
   const arbres = []; const planter = (x, y, h, plus) => { if (!arbres.some((q) => hypot(q.x - x, q.y - y) < 1.6 && abs(q.h - h) < 3)) arbres.push({ x, y, h, a: atan2(x, y), haut: entre(1.9, 3), c: alea(), ...plus }); };
@@ -124,7 +128,7 @@ function elever(col) {
   // Le village, le long de la route qui arrive, et les champs de la vallée.
   const village = []; for (let k = 0; k < 40 && village.length < 7; k++) { const [x, y] = [entre(-42, -9), r0 + (k % 2 ? 1 : -1) * (W + entre(2.8, 9))]; if ((y < r0 || x < -19) && !village.some((c) => hypot(c.x - x, c.y - y) < 5) && V.every((q) => hypot(q[0] - x, q[1] - y) > 3.4) && hypot(x, y) < 47) village.push({ x, y, a: entre(-0.5, 0.5) + (alea() < 0.5 ? 0 : PI / 2), l: entre(3.4, 4.6), t: floor(alea() * 3) }); }
   const champs = Array.from({ length: 12 }, (_, i) => { const a = ((i + entre(0.1, 0.5)) * TOUR) / 12; const [r, da, dr] = [entre(29, 41), entre(0.12, 0.24), entre(4, 9)]; return { pts: [[r, a], [r + entre(-1, 1), a + da], [r + dr, a + da * entre(0.9, 1.2)], [r + dr * entre(0.8, 1.1), a]].map(([q, z]) => [q * sin(z), q * cos(z)]), clair: alea() < 0.5 }; }).filter((c) => c.pts.every(([x, y]) => hypot(x, y) < 50 && (x > 2 || abs(y - r0) > W + 1)));
-  return { col, N, fin, X, H, P, pied, plateau: PLATEAU, V, F, village, champs, arbres: arbres.filter((q) => !q.bas || village.every((c) => hypot(c.x - q.x, c.y - q.y) > 3.6)), sol, lieu, boucle, tJ, bout, r0, L0, rayon, spirale, hauteur, enTravers, aH, aS };
+  return { col, N, fin, H, P, indice, plateau: PLATEAU, V, F, village, champs, arbres: arbres.filter((q) => !q.bas || village.every((c) => hypot(c.x - q.x, c.y - q.y) > 3.6)), sol, lieu, boucle, tJ, bout, L0, rayon, spirale, hauteur, enTravers, aH, aS };
 }
 
 // ---------- Où est une voiture ----------
@@ -177,5 +181,5 @@ export function projeter(V) {
 }
 // Le cap d'une voiture à l'écran, en degrés : 0 vers la droite, 90 si elle s'éloigne, négatif si elle vient vers nous.
 export const capDe = (V, { tx, ty }) => atan2(-(ty * cos(V.phi) + tx * sin(V.phi)), tx * cos(V.phi) - ty * sin(V.phi)) / RAD;
-export const vuDeFace = (V, n) => { const F = n[1] * cos(V.phi) + n[0] * sin(V.phi); return F * CE + n[2] * SE; }; // positif si une face d'orientation n est tournée vers nous
+export function regarder(V) { const [c, s] = [cos(V.phi) * CE, sin(V.phi) * CE]; return (n) => n[1] * c + n[0] * s + n[2] * SE; } // rend une fonction positive pour une face d'orientation n tournée vers nous
 export { TOUR };

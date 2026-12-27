@@ -15,7 +15,7 @@ import { GARAGE, peindre } from './voiture.js';
 
 // Redessine le composant à intervalle régulier, pour tout ce qui suit l'heure.
 export function useTic(ms) { const [, f] = useState(0); useEffect(() => { const i = setInterval(() => f((n) => n + 1), ms); return () => clearInterval(i); }, [ms]); }
-export const calme = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const repos = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null; export const calme = () => Boolean(repos?.matches);
 export const classes = (...l) => l.filter(Boolean).join(' ');
 
 export function Icone({ nom, taille = 24, ...p }) {
