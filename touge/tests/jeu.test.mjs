@@ -5,7 +5,8 @@ import { COLS } from '../donnees/cols.js';
 import * as R from '../donnees/reglages.js';
 import { VOITURES } from '../donnees/voitures.js';
 import * as J from '../src/jeu.js';
-import { geometrie, ranger } from '../src/piste.js';
+import { echelle, geometrie, ranger } from '../src/piste.js';
+import { terrain } from '../src/terrain.js';
 
 // Un hasard qu'on choisit : rend les valeurs données une à une, puis la dernière. 0.99 : aucune sortie, aucun élan.
 const des = (...l) => { let i = 0; return () => l[Math.min(i++, l.length - 1)]; }; const sans = () => 0.99;
@@ -107,11 +108,23 @@ test('fantômes : un de chaque tempérament, des voitures différentes, des choi
   const s = salle({ a: { pos: 9, limite: 'prudent' }, b: { pos: 9, limite: 'normal' }, c: { pos: 9 } }, { etat: { raccourcis: { t5: true } } }); const h = graine(5); const vus = new Set();
   for (let i = 0; i < 400; i++) { assert.equal(J.choisirFantome(s.etat, 'a', { voiture: 'drei', fantome: 'fonceur' }, h).allure, 'prudent'); assert.notEqual(J.choisirFantome(s.etat, 'b', { voiture: 'drei', fantome: 'fonceur' }, h).allure, 'attaque'); vus.add(J.choisirFantome(s.etat, 'c', { voiture: 'drei', fantome: 'malin' }, h).allure); } assert.ok(vus.has('raccourci') && vus.size > 1);
 });
+const ECRANS = [[320, 454], [360, 560], [375, 553], [390, 664], [440, 783], [464, 340], [540, 1106]]; // la largeur de la piste, la hauteur de l'écran
 test('la route : elle reste dans l’écran, monte toujours, et range les voitures côte à côte', () => {
-  for (const largeur of [320, 390, 540]) for (const c of COLS) {
-    const col = J.colDe(c.id); const g = geometrie(col, largeur, 72); let avant = Infinity; const fin = J.ligne(col);
-    for (let p = 0; p <= fin; p += 0.05) { const l = g.lieu(p); assert.ok(l.x > g.bande / 2 && l.x < largeur - g.bande / 2, `${c.id} : la case ${p.toFixed(2)} sort de l’écran`); assert.ok(l.y > 0 && l.y < g.hauteur); if (Number.isInteger(Math.round(p * 20) / 20 / 2)) { assert.ok(l.y <= avant + 16); avant = l.y; } assert.ok(Math.abs(l.sens) <= 1); }
-    assert.ok(!/NaN|undefined/.test(g.route)); const e = Object.values(ranger(g, ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => [id, 0]), 55)); assert.ok(new Set(e.map(Math.round)).size === 6);
+  for (const [largeur, hauteur] of ECRANS) for (const c of COLS) {
+    const { pas, metre } = echelle(largeur, hauteur); const col = J.colDe(c.id); const g = geometrie(col, largeur, pas, metre); const qui = `${c.id}, ${largeur} px`; let avant = Infinity; const fin = J.ligne(col);
+    for (let p = 0; p <= fin; p += 0.05) { const l = g.lieu(p); assert.ok(l.x > g.W && l.x < largeur - g.W, `${qui} : la case ${p.toFixed(2)} sort de l’écran`); assert.ok(l.y > 0 && l.y < g.hauteur && Number.isFinite(l.cap)); assert.ok(l.y <= avant + 11, `${qui} : la route redescend à la case ${p.toFixed(2)}`); avant = Math.min(avant, l.y); }
+    for (let n = 1; n <= g.N; n++) assert.ok(g.surRangee(n, 0.5).y < g.surRangee(n - 1, 0.5).y - pas * 0.8, `${qui} : le tronçon ${n} n’est pas plus haut que le précédent`);
+    // Entre deux rangées, on voit toujours un peu de montagne : le mur du dessus ne mange pas la route du dessous.
+    for (let n = 0; n <= g.N; n++) for (const u of [0.2, 0.35, 0.5, 0.65, 0.8]) assert.ok(g.ouvre(n, u) > 2, `${qui} : la rangée ${n} touche le mur suivant (${g.ouvre(n, u).toFixed(1)} px)`);
+    // À six sur la même case, chacun a sa place, dans la case.
+    for (const pos of [0, 5, fin]) { const e = Object.values(ranger(g, ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => [id, pos]), 4.4 * metre)); assert.equal(new Set(e.map((x) => `${Math.round(x.ecart)}|${x.voie}`)).size, 6); if (pos === 5) assert.ok(Math.max(...e.map((x) => Math.abs(x.ecart))) < g.largeurCase / 2, `${qui} : les voitures débordent de la case`); }
+  }
+});
+test('le relief : un tracé juste pour chaque col, toujours le même, et pas trop lourd', () => {
+  for (const [largeur, hauteur] of ECRANS) for (const c of COLS) {
+    const { pas, metre } = echelle(largeur, hauteur); const col = J.colDe(c.id); const g = geometrie(col, largeur, pas, metre); const t = terrain(g, col); const tout = [...t.fond, ...t.lumieres, ...t.devant.flatMap((d) => d.traces)]; const texte = JSON.stringify(t); const qui = `${c.id}, ${largeur} px`;
+    assert.equal(JSON.stringify(terrain(g, col)), texte, `${qui} : le décor doit être le même sur tous les téléphones`); for (const x of tout) assert.ok(!/NaN|undefined|Infinity/.test(x.d), `${qui} : tracé cassé`); assert.ok(texte.length < 600000, `${qui} : ${Math.round(texte.length / 1000)} Ko de dessin`);
+    assert.equal(t.devant.length, 2 * [...col.trace].filter((x) => x === 'T').length, `${qui} : deux entrées par tunnel`); assert.equal(!!t.nuit, !!c.nuit); if (t.nuit) assert.ok(t.nuit.haut < g.y(c.nuit[1]) && t.nuit.bas > g.y(c.nuit[0]) - 30, `${qui} : la nuit ne couvre pas ses tronçons`);
   }
 });
 test('chaque voiture du catalogue peut prendre la route', () => { for (const v of VOITURES) { const s = salle({ a: { pos: 2, voiture: v.id } }); const o = J.options(s.etat, 'a', v); assert.equal(o.allures.length, 3); assert.ok(o.allures.every((a) => a.permise)); assert.ok(o.elan >= 10 && o.elan <= 50); } });

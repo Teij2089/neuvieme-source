@@ -1,18 +1,21 @@
-// Le contenu du jeu : voitures, cols, imprévus, fantômes. Ces tests disent en clair ce qui cloche quand on ajoute quelque chose.
+// Le contenu du jeu : voitures, cols, paysages, imprévus, fantômes. Ces tests disent en clair ce qui cloche quand on ajoute quelque chose.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COLS } from '../donnees/cols.js';
 import { EVENEMENTS } from '../donnees/evenements.js';
 import { FANTOMES_CONNUS, TEMPERAMENTS } from '../donnees/fantomes.js';
+import { PAYSAGES } from '../donnees/paysages.js';
 import * as R from '../donnees/reglages.js';
 import { SILHOUETTES } from '../donnees/silhouettes.js';
 import { PAYS, POINTS, VOITURES } from '../donnees/voitures.js';
 import { COULEURS_JOUEURS } from '../src/couleurs.js';
+import { montagnes } from '../src/horizon.js';
 import { ICONES } from '../src/icones.js';
 import { longueur, colDe } from '../src/jeu.js';
 import { MAX_PSEUDO } from '../src/textes.js';
-import { COULEURS, dessin } from '../src/voiture.js';
+import { GARAGE, PLONGEE, ROUTE, peindre } from '../src/voiture.js';
 
+const COULEUR = /^(#[0-9a-f]{6}|rgba\(\d+,\d+,\d+,[\d.]+\))$/; const CASSE = /NaN|undefined|Infinity|M *Z|MM/; // un tracé vide ou un calcul raté
 const ID = /^[a-z0-9]{2,20}$/; const uniques = (l) => new Set(l).size === l.length;
 // Des noms déposés à ne jamais employer, seuls ou dans un nom plus long.
 const REELLES = 'toyota nissan honda mazda subaru mitsubishi suzuki daihatsu lexus isuzu datsun bmw mercedes benz audi volkswagen porsche opel renault peugeot citroen alpine simca fiat lancia ferrari lamborghini maserati alfa abarth austin rover lotus jaguar triumph caterham bentley volvo saab ford chevrolet dodge pontiac cadillac tesla hyundai kia skoda seat dacia supra skyline silvia trueno levin corolla celica miata impreza lancer civic integra swift carrera golf coccinelle beetle quattro megane clio delta stratos integrale cinquecento elise exige mustang camaro corvette charger mini cooper polo scirocco kombi kafer scarab scarabee libelle libellule berlinette gordini kei alto cappuccino zen revo evo evolution hilux yaris piccola panda bento soprano baron lebaron croquet'.split(' ');
@@ -29,17 +32,25 @@ test('voitures : un vrai catalogue, sans aucun nom réel', () => {
   }
   for (const p of ['japon', 'allemagne', 'france']) assert.ok(VOITURES.some((v) => v.pays === p), `aucune voiture : ${p}`);
 });
-test('voitures : chaque dessin est complet et tient dans son cadre', () => {
-  for (const v of VOITURES) {
-    const { boite, contour, pieces } = dessin(v.id); assert.ok(contour && !/NaN|undefined|Infinity/.test(contour + pieces.map((p) => p.d).join('')), `${v.id} : tracé cassé`);
-    assert.ok(boite.l > 250 && boite.l < 560 && boite.h > 100 && boite.h < 210, `${v.id} : ${Math.round(boite.l)} × ${Math.round(boite.h)} cm, est-ce bien en mètres ?`);
-    for (const p of pieces) assert.ok(p.genre === 'caisse' || COULEURS[p.genre], `${v.id} : couleur inconnue ${p.genre}`); for (const g of ['caisse', 'vitre', 'pneu']) assert.ok(pieces.some((p) => p.genre === g) || (g === 'vitre' && SILHOUETTES[v.silhouette || v.id].casque), `${v.id} : il manque ${g}`);
+test('voitures : chacune a son volume, sous tous les angles, de jour comme de nuit', () => {
+  for (const v of VOITURES) for (const vue of [GARAGE, ROUTE, [0, PLONGEE], [90, PLONGEE], [156, PLONGEE], [180, PLONGEE], [204, PLONGEE], [-24, PLONGEE], [66, PLONGEE], [114, PLONGEE]]) for (const nuit of [false, true]) {
+    const { boite: b, traces } = peindre(v.id, '#e0322a', vue, nuit); const qui = `${v.id}, vue ${vue}${nuit ? ', de nuit' : ''}`; const large = Math.abs(Math.cos((vue[0] * Math.PI) / 180)) > 0.8;
+    assert.ok(b.l > (large ? 270 : 150) && b.l < 640 && b.h > 110 && b.h < 400, `${qui} : ${Math.round(b.l)} × ${Math.round(b.h)} cm, est-ce bien en mètres ?`); assert.ok(traces.length > 25, `${qui} : il manque des morceaux`);
+    for (const t of traces) { assert.ok(t.d && !CASSE.test(t.d), `${qui} : tracé cassé ${t.d.slice(0, 40)}`); for (const c of [t.fond, t.trait]) if (c) assert.match(c, COULEUR, `${qui} : couleur inconnue ${c}`); assert.ok(t.fond || t.trait, `${qui} : un tracé sans couleur`); }
+  }
+  // La lumière vient d'en haut à gauche : la même couleur doit donner au moins trois clartés, sinon la voiture est plate.
+  for (const v of VOITURES) { const rouges = new Set(peindre(v.id, '#e0322a').traces.map((t) => t.fond).filter((c) => /^#[c-f]/.test(c || '') && parseInt(c.slice(3, 5), 16) < 120)); assert.ok(rouges.size >= 3, `${v.id} : pas de relief, ${[...rouges]}`); }
+});
+test('paysages : trois plans de montagnes, des couleurs justes', () => {
+  for (const [nom, p] of Object.entries(PAYSAGES)) {
+    for (const c of [...p.ciel, p.brume, ...p.pente, ...p.feuillage.flat(), ...p.plans.flatMap((q) => [q.clair, q.ombre])]) assert.match(c, /^#[0-9a-f]{6}$/, `${nom} : couleur ${c}`); assert.equal(p.ciel.length, 2); assert.ok(['sapin', 'erable'].includes(p.genre), `${nom} : genre d’arbre inconnu`); assert.ok(p.arbres >= 0 && p.arbres <= 1 && p.neige >= 0 && p.neige <= 1); assert.equal(p.plans.length, 3, `${nom} : il faut trois plans de montagnes`);
+    for (const q of p.plans) { assert.equal(q.crete[0][0], 0, `${nom} : une crête commence à x = 0`); assert.equal(q.crete[q.crete.length - 1][0], 400, `${nom} : une crête finit à x = 400`); assert.ok(q.crete.every(([x, h], i) => h >= 0 && h <= 100 && (!i || x > q.crete[i - 1][0])), `${nom} : crête en désordre`); assert.ok(montagnes(q, 390, 88).every((t) => !CASSE.test(t.d)), `${nom} : montagne cassée`); }
   }
 });
 test('cols : de 18 à 24 tronçons, et une progression sans trou', () => {
   assert.ok(uniques(COLS.map((c) => c.id))); assert.equal(COLS[0].victoires, 0, 'le premier col est ouvert à tous');
   COLS.forEach((c, i) => {
-    const n = longueur(colDe(c.id)); assert.match(c.id, ID); assert.ok(n >= 18 && n <= 24, `${c.nom} : ${n} tronçons`); assert.match(c.trace, /^[DTCSE ]+$/, `${c.nom} : lettre inconnue dans le tracé`);
+    const n = longueur(colDe(c.id)); assert.match(c.id, ID); assert.ok(n >= 18 && n <= 24, `${c.nom} : ${n} tronçons`); assert.match(c.trace, /^[DTCSE ]+$/, `${c.nom} : lettre inconnue dans le tracé`); assert.ok(PAYSAGES[c.paysage], `${c.nom} : paysage inconnu « ${c.paysage} »`);
     if (i) assert.ok(c.victoires > COLS[i - 1].victoires, `${c.nom} : doit demander plus de victoires que le précédent`);
     if (c.nuit) assert.ok(c.nuit[0] >= 1 && c.nuit[0] <= c.nuit[1] && c.nuit[1] <= n, `${c.nom} : nuit hors du parcours`); assert.ok(c.imprevus + c.raccourcis < n - 1, `${c.nom} : trop de cartes pour le parcours`); assert.ok(c.raccourcis >= 1);
   });

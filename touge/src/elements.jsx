@@ -1,13 +1,16 @@
 // Les briques communes à tous les écrans.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import QRCode from 'qrcode/lib/core/qrcode.js';
+import { paysageDe } from '../donnees/paysages.js';
 import { COULEURS_JOUEURS } from './couleurs.js';
+import { montagnes } from './horizon.js';
 import { ICONES } from './icones.js';
 import { voitureDe } from './jeu.js';
 import { CONTOUR, ENCRE, KANJI, LOGO } from './logo.js';
 import { heure } from './partie.js';
 import { initiale } from './textes.js';
-import { COULEURS, dessin } from './voiture.js';
+import { enSVG } from './trace.js';
+import { GARAGE, peindre } from './voiture.js';
 
 // Redessine le composant à intervalle régulier, pour tout ce qui suit l'heure.
 export function useTic(ms) { const [, f] = useState(0); useEffect(() => { const i = setInterval(() => f((n) => n + 1), ms); return () => clearInterval(i); }, [ms]); }
@@ -23,18 +26,25 @@ export const Lien = ({ icone, children, ...p }) => <button type="button" class="
 export const Entete = ({ retour, children }) => <header class="entete"><button type="button" class="rond" aria-label="Retour" onClick={retour}><Icone nom="retour" /></button><h1>{children}</h1></header>;
 
 export const Logo = ({ taille = 88 }) => (
-  <svg class="logo" viewBox="14 0 72 100" width={taille * 0.72} height={taille} aria-hidden="true">
-    {LOGO.map(({ d, fond, trait, large }) => <path key={d} d={d} fill={fond || 'none'} stroke={trait} stroke-width={large} />)}<path d={CONTOUR} fill="none" stroke={ENCRE} stroke-width="4" stroke-linejoin="round" /></svg>
+  <svg class="logo" viewBox="11 1 80 98" width={taille * 0.816} height={taille} aria-hidden="true">
+    {LOGO.map(({ d, fond, trait, large }) => <path key={d} d={d} fill={fond || 'none'} stroke={trait} stroke-width={large} />)}<path d={CONTOUR} fill="none" stroke={ENCRE} stroke-width="3" stroke-linejoin="round" /></svg>
 );
 
-// Une voiture, vue de profil, à l'échelle : `metre` est le nombre de pixels par mètre. `cerne` ajoute un contour clair, pour la détacher de la route.
-export function Auto({ voiture, couleur, metre, cerne, ...p }) {
-  const { boite: b, contour, pieces } = dessin(voiture); const k = metre / 100; const fond = COULEURS_JOUEURS[couleur]?.fond || '#8a9099';
+// Une voiture en volume : `metre` est le nombre de pixels par mètre ; `vue`, l'angle sous lequel on la regarde (de trois quarts avant si on ne dit rien).
+export function autoSVG(voiture, couleur, vue = GARAGE, nuit = false) { const p = peindre(voiture, COULEURS_JOUEURS[couleur]?.fond || '#a9b0b9', vue, nuit); p.svg ||= enSVG(p.traces); return p; }
+export function Auto({ voiture, couleur, metre, vue, ...p }) {
+  const { boite: b, svg } = autoSVG(voiture, couleur, vue); const k = metre / 100;
+  return <svg class="auto" width={b.l * k} height={b.h * k} viewBox={`${b.x} ${b.y} ${b.l} ${b.h}`} aria-hidden="true" {...p} dangerouslySetInnerHTML={{ __html: svg }} />;
+}
+// L'horizon d'un col : son ciel, ses montagnes sur trois plans, et la brume où elles se fondent.
+const claire = (c, a) => `rgba(${[1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).join(', ')}, ${a})`;
+export function Horizon({ col, children }) {
+  const p = paysageDe(col); const plans = useMemo(() => p.plans.map((q) => enSVG(montagnes(q, 400, 100))), [p]);
   return (
-    <svg class="auto" width={b.l * k} height={b.h * k} viewBox={`${b.x} ${b.y} ${b.l} ${b.h}`} aria-hidden="true" {...p}>
-      {cerne && <path d={contour} fill="#fff" stroke="#fff" stroke-width={cerne * (100 / metre)} stroke-linejoin="round" />}
-      {pieces.map((x, i) => (x.genre === 'trait' || x.genre === 'bord' ? <path key={i} d={x.d} fill="none" stroke={COULEURS[x.genre]} stroke-width="2.4" /> : <path key={i} d={x.d} fill={x.genre === 'caisse' ? fond : COULEURS[x.genre]} />))}
-    </svg>
+    <div class={classes('horizon', p.nuit && 'nocturne')} style={{ background: `linear-gradient(${p.ciel[0]}, ${p.ciel[1]} 85%)` }} aria-hidden="true">
+      {plans.map((svg, i) => <svg key={i} class={`plan plan-${i + 1}`} viewBox="0 0 400 100" preserveAspectRatio="none" dangerouslySetInnerHTML={{ __html: svg }} />)}
+      <i class="brume" style={{ background: `linear-gradient(${claire(p.brume, 0)}, ${p.brume})` }} />{children}
+    </div>
   );
 }
 export const nomAuto = (id) => { const v = voitureDe(id); return `${v.marque} ${v.modele}`; };
@@ -67,7 +77,7 @@ export function CodeQR({ texte }) {
   return <svg class="qr" viewBox={`0 0 ${n + 8} ${n + 8}`} shape-rendering="crispEdges" role="img" aria-label="QR code pour rejoindre la partie"><path fill="#fff" d={`M0 0h${n + 8}v${n + 8}H0z`} /><path fill={ENCRE} d={d} /></svg>;
 }
 // Le code de la partie, sur une plaque d'immatriculation.
-export const Kanji = ({ taille = 18 }) => <svg viewBox="28 11 44 42" width={taille} height={taille} aria-hidden="true"><path d={KANJI} fill="none" stroke="currentColor" stroke-width="4.4" /></svg>;
+export const Kanji = ({ taille = 18 }) => <svg viewBox="24 13 44 42" width={taille} height={taille} aria-hidden="true"><path d={KANJI} fill="none" stroke="currentColor" stroke-width="4.4" /></svg>;
 export const Plaque = ({ code }) => <p class="plaque" aria-label={`Code de la partie : ${[...code].join(' ')}`}><i aria-hidden="true"><Kanji /></i><b aria-hidden="true">{code}</b><i aria-hidden="true" /></p>;
 
 // Une feuille qui monte du bas de l'écran. Échap, un tap à côté ou la croix la ferment.

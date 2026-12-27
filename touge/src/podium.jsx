@@ -1,8 +1,9 @@
 // L'arrivée : le podium, le classement, ce que tu viens de gagner, et l'image à partager.
 import { useEffect, useState } from 'preact/hooks';
 import { COLS } from '../donnees/cols.js';
+import { paysageDe } from '../donnees/paysages.js';
 import { JOUEURS_MIN } from '../donnees/reglages.js';
-import { Auto, Bouton, Feuille, Icone, Jeton, Lien, Nom, classes, nomAuto } from './elements.jsx';
+import { Auto, Bouton, Feuille, Horizon, Icone, Jeton, Lien, Nom, classes, nomAuto } from './elements.jsx';
 import { imagePodium } from './image.js';
 import { classement, ligne, numero } from './jeu.js';
 import { M, aller, dialogue, dire, lancer, quitter, retourSalon, situation, sortir } from './partie.js';
@@ -16,10 +17,10 @@ export function Podium() {
   const titre = seul ? pluriel(rangs[0]?.fini || e.tour, 'tour') : premiers.some((j) => j.id === M.id) ? (premiers.length > 1 ? 'Ex æquo\u00a0!' : 'Tu gagnes\u00a0!') : premiers.length > 1 ? `Égalité\u00a0: ${enumerer(premiers.map((j) => j.nom))}` : `${premiers[0]?.nom || 'Personne'} gagne\u00a0!`;
   const ailleurs = () => { sortir(); aller('solo', 'solo'); };
   return (
-    <main class="ecran podium">
-      <header class="arrivee"><p>{col.nom}</p><h1>{titre}</h1></header>
+    <main class={classes('ecran podium', paysageDe(col).nuit && 'nocturne')}>
+      <Horizon col={col} /><header class="arrivee"><p>{col.nom}</p><h1>{titre}</h1></header>
       <ol class={classes('marches', seul && 'seul')}>{[1, 0, 2].map((i) => trois[i] && (
-        <li key={trois[i].id} class={`m${i + 1}`}><Auto voiture={trois[i].voiture} couleur={trois[i].couleur} metre={i ? 21 : 25} /><div class="socle"><b>{seul ? <Icone nom="horloge" taille={34} /> : trois[i].rang}</b><Nom>{trois[i].nom}</Nom></div></li>))}</ol>
+        <li key={trois[i].id} class={`m${i + 1}`}><Auto voiture={trois[i].voiture} couleur={trois[i].couleur} metre={i ? 21.5 : 25} /><div class="socle"><b>{seul ? <Icone nom="horloge" taille={34} /> : trois[i].rang}</b><Nom>{trois[i].nom}</Nom></div></li>))}</ol>
       <Bouton sorte="clair petit" icone="image" onClick={() => dialogue('image')}>{seul ? 'Partager mon temps' : 'Partager le podium'}</Bouton>
       {b?.record && <p class="gain"><Icone nom="horloge" /><span><b>{b.ancien ? 'Record battu' : 'Premier record'}</b> {pluriel(b.tours, 'tour')}{b.ancien ? `, contre ${b.ancien} avant` : ''}</span></p>}
       {seul && !b?.record && b?.ancien && <p class="gain neutre"><Icone nom="horloge" /><span>Ton record reste à <b>{pluriel(b.ancien, 'tour')}</b>.</span></p>}

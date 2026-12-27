@@ -1,67 +1,83 @@
-// La route en lacets : où se trouve chaque case à l'écran. Rien que des calculs ; l'affichage est dans piste.jsx.
+// La route du col, en relief : où se trouve chaque case, et comment la montrer vue d'en haut et de biais. Rien que des calculs ; l'affichage est dans piste.jsx et terrain.js.
 //
-// Chaque tronçon est une rangée, lue de bas en haut, une fois vers la droite, une fois vers la gauche, comme une route qui grimpe.
+// Chaque tronçon est une rangée de la route en lacets, de bas en haut : une fois vers la droite, une fois vers la gauche, avec une épingle au bout.
 // Rangée 0 : la grille de départ. Rangées 1 à N : les tronçons, deux cases chacune. Rangée N + 1 : l'arrivée.
+// Au sol, x va vers la droite et p vers le fond ; à l'écran, le fond remonte : une longueur p s'y lit p * FOND.
 import { CASES } from '../donnees/reglages.js';
 import { longueur, tronconNumero } from './jeu.js';
+import { PLONGEE } from './voiture.js';
 
-// Le relief d'une rangée : de combien la route ondule, selon son type. u va de 0 (entrée) à 1 (sortie) ; rend des pixels, vers le haut.
-const { sin, cos, PI } = Math;
-const RELIEFS = {
-  courbe: (u) => 7 * sin(PI * u) ** 2,
+const { sin, cos, tan, atan, min, max, abs, floor, ceil, PI } = Math; const RAD = PI / 180;
+const FOND = sin(PLONGEE * RAD);
+
+// Comment la route ondule, selon le type du tronçon. u va de 0 (entrée) à 1 (sortie) ; rend des pixels d'écran, vers le haut.
+export const ONDULE = {
+  courbe: (u) => 8 * sin(PI * u) ** 2,
   virages: (u) => 5 * sin(4 * PI * u) * sin(PI * u) ** 0.5,
-  epingle: (u) => 7 * sin(6 * PI * u) * sin(PI * u) ** 0.5
+  epingle: (u) => 5 * sin(6 * PI * u) * sin(PI * u) ** 0.5
 };
 
-export function geometrie(col, largeur, pas) {
-  const N = longueur(col); const bande = Math.round(pas * 0.48); const r = Math.min(22, pas / 2 - 6); const x0 = 6 + bande / 2 + r; const L = largeur - 2 * x0;
-  const quart = (PI * r) / 2; const T = 2 * quart + pas - 2 * r; const haut = Math.round(pas * 0.9); const bas = Math.round(pas * 0.55); const hauteur = haut + (N + 1) * pas + bas;
-  const y = (n) => hauteur - bas - n * pas; const sens = (n) => (n % 2 ? -1 : 1);
-  const relief = (n) => (n < 1 || n > N ? null : RELIEFS[tronconNumero(col, n).cle]);
+// L'échelle du dessin, selon la place : la largeur de la piste et la hauteur de l'écran, en pixels.
+//   pas : de combien on monte d'une rangée à la suivante ; metre : la taille d'un mètre, pour les voitures, la route et les murs
+export function echelle(largeur, hauteur) { const pas = Math.round(min(90, max(66, hauteur * 0.118))); return { pas, metre: Math.round(min(14.5, pas / 5.5, max(11, largeur / 29)) * 10) / 10 }; }
 
-  // Un point de la rangée n, à la fraction u de sa longueur.
-  function surRangee(n, u) {
-    const f = relief(n); const s = sens(n); const h = f ? f(u) : 0; const pente = f ? (f(Math.min(1, u + 0.01)) - f(Math.max(0, u - 0.01))) / (0.02 * L) : 0;
-    return { x: s > 0 ? x0 + u * L : largeur - x0 - u * L, y: y(n) - h, sens: s, angle: -s * Math.atan(pente) };
+export function geometrie(col, largeur, pas, metre) {
+  const N = longueur(col); const utile = min(largeur, 440); const bord = (largeur - utile) / 2;
+  const W = 2.45 * metre; const R = W + 0.5 * metre; const monte = 0.95 * metre; // la demi-route et le rayon des épingles, au sol ; ce qu'une épingle monte, à l'écran
+  let cap = 20 * RAD; let x0 = 0; let L = 0; let saut = 0; // le cap de la route ; le début et la longueur d'une rangée ; la hauteur d'une épingle, à l'écran
+  for (let i = 0; i < 6; i++) { x0 = 7 + R * (1 - sin(cap)) + W; L = utile - 2 * x0; saut = 2 * R * cos(cap) * FOND + monte; cap = max(9 * RAD, min(30 * RAD, atan((pas - saut) / (L * FOND)))); }
+  const rampe = pas - saut; const bande = (2 * W * FOND) / cos(cap); const haut = Math.round(pas * 2.1); const bas = Math.round(pas * 0.7); const hauteur = Math.round(haut + (N + 1) * pas + bas);
+  const y = (n) => hauteur - bas - n * pas; const sens = (n) => (n % 2 ? -1 : 1); const onde = (n) => (n < 1 || n > N ? null : ONDULE[tronconNumero(col, n).cle]);
+  const Lsol = L / cos(cap); const T = R * (PI - 2 * cap); // les longueurs parcourues : une rangée, une épingle
+
+  // Un point de la rangée n : u, la fraction de sa longueur ; v, de -1 (bord vers nous, côté ravin) à 1 (bord vers la montagne).
+  function surRangee(n, u, v = 0) {
+    const f = onde(n); const s = sens(n); const h = u * rampe + (f ? f(u) : 0); const pente = f ? (f(min(1, u + 0.01)) - f(max(0, u - 0.01))) / (0.02 * L * FOND) : 0;
+    const c = atan(tan(cap) + pente * 0.8); return { x: (s > 0 ? bord + x0 + u * L : largeur - bord - x0 - u * L) - s * v * W * sin(cap), y: y(n) - h - v * W * cos(cap) * FOND, cap: s > 0 ? c / RAD : 180 - c / RAD };
   }
-  // Un point du virage qui mène de la rangée n à la suivante, à la distance d.
-  function surVirage(n, d) {
-    const s = sens(n); const x = s > 0 ? x0 + L : x0; const tourne = s * cos((PI * d) / T); // la voiture se retourne comme une carte
-    if (d < quart) return { x: x + s * r * sin(d / r), y: y(n) - r * (1 - cos(d / r)), sens: tourne, angle: 0 };
-    if (d < T - quart) return { x: x + s * r, y: y(n) - r - (d - quart), sens: tourne, angle: 0 };
-    const a = (d - T + quart) / r; return { x: x + s * r * cos(a), y: y(n + 1) + r * (1 - sin(a)), sens: tourne, angle: 0 };
+  // Un point de l'épingle qui mène de la rangée n à la suivante : t va de 0 à 1 ; v, de -1 (dehors) à 1 (dedans).
+  function surVirage(n, t, v = 0) {
+    const s = sens(n); const a = cap + t * (PI - 2 * cap); const r = R - v * W; const x = s > 0 ? bord + x0 + L : largeur - bord - x0 - L;
+    return { x: x + s * (r * sin(a) - R * sin(cap)), y: y(n) - rampe - ((R * cos(cap) - r * cos(a)) * FOND + t * monte), cap: s > 0 ? a / RAD : 180 - a / RAD };
   }
   // La distance parcourue depuis le début de la grille jusqu'au milieu d'une case.
   const milieu = (pos) => {
-    if (pos <= 0) return 0.5 * L; if (pos > N * CASES) return (N + 1) * (L + T) + 0.42 * L;
-    const n = Math.ceil(pos / CASES); return n * (L + T) + ((pos - (n - 1) * CASES - 0.5) / CASES) * L;
+    if (pos <= 0) return 0.5 * Lsol; if (pos > N * CASES) return (N + 1) * (Lsol + T) + 0.42 * Lsol;
+    const n = ceil(pos / CASES); return n * (Lsol + T) + ((pos - (n - 1) * CASES - 0.5) / CASES) * Lsol;
   };
-  // Où est une voiture : `pos` peut être entre deux cases, `ecart` la décale de quelques pixels vers l'avant.
-  function lieu(pos, ecart = 0) {
-    const a = Math.floor(pos); const d = Math.max(0, milieu(a) + (milieu(a + 1) - milieu(a)) * (pos - a) + ecart); const n = Math.min(N + 1, Math.floor(d / (L + T))); const reste = d - n * (L + T);
-    return reste <= L || n > N ? { n, ...surRangee(n, Math.min(1, reste / L)) } : { n, ...surVirage(n, reste - L) };
+  // Où est une voiture : `pos` peut être entre deux cases, `ecart` la décale de quelques pixels vers l'avant, `voie` vers la montagne (> 0) ou le ravin (< 0).
+  function lieu(pos, ecart = 0, voie = 0) {
+    const a = floor(pos); const d = max(0, milieu(a) + (milieu(a + 1) - milieu(a)) * (pos - a) + ecart); const n = min(N + 1, floor(d / (Lsol + T))); const reste = d - n * (Lsol + T);
+    if (reste <= Lsol || n > N) return { n, ...surRangee(n, min(1, reste / Lsol), voie) };
+    const t = (reste - Lsol) / T; return { n, ...surVirage(n, t, voie * (1 - 2 * t)) }; // dans l'épingle, le côté montagne passe de l'intérieur à l'extérieur
   }
-
-  // ---------- Les tracés ----------
-  const f = (v) => Math.round(v * 10) / 10; const point = (p) => `${f(p.x)} ${f(p.y)}`;
-  const trait = (n, de = 0, a = 1) => (relief(n) ? Array.from({ length: 41 }, (_, i) => point(surRangee(n, de + ((a - de) * i) / 40))).join('L') : `${point(surRangee(n, de))}L${point(surRangee(n, a))}`);
-  let route = 'M';
-  for (let n = 0; n <= N + 1; n++) {
-    route += `${trait(n)}`; if (n > N) break;
-    const s = sens(n); const x = f(s > 0 ? x0 + L : x0); const balaye = s > 0 ? 0 : 1; // l'arc tourne à gauche en montant vers la droite
-    route += `A${r} ${r} 0 0 ${balaye} ${f(x + s * r)} ${f(y(n) - r)}V${f(y(n + 1) + r)}A${r} ${r} 0 0 ${balaye} ${x} ${f(y(n + 1))}L`;
+  // Un morceau de rangée, en deux lignes de points : le bord v1 à l'aller, le bord v2 au retour.
+  const ligne = (n, de, a, v) => { const k = onde(n) ? max(2, ceil(28 * abs(a - de))) : 1; return Array.from({ length: k + 1 }, (_, i) => surRangee(n, de + ((a - de) * i) / k, v)); };
+  const courbe = (n, de, a, v) => { const k = max(2, ceil(14 * abs(a - de))); return Array.from({ length: k + 1 }, (_, i) => surVirage(n, de + ((a - de) * i) / k, v)); };
+  // ---------- La pente entre deux rangées ----------
+  const mur = 1.6 * metre; const crete = y(N + 1) - rampe - 0.62 * pas; // la hauteur des murs de soutènement ; la ligne de crête, tout en haut
+  // Ce que la rangée n et son épingle occupent à l'abscisse x, mur compris : [haut, bas] de l'écran, ou null.
+  function occupe(n, x) {
+    if (n < 0 || n > N + 1) return null; const s = sens(n); const u = s > 0 ? (x - bord - x0) / L : (largeur - bord - x0 - x) / L; const l = [];
+    const biais = W * sin(cap) / L; const [ua, ub] = [u + biais, u - biais]; if (ua > (n ? -0.05 : -9) && ub < (n > N ? 9 : 1.05)) l.push(surRangee(n, max(n ? 0 : ua, min(n > N ? ua : 1, ua)), 1).y, surRangee(n, max(n ? 0 : ub, min(n > N ? ub : 1, ub)), -1).y + mur);
+    for (const k of [n, n - 1]) if (k >= 0 && k <= N) { const e = surVirage(k, 0.5, 0); const cx = e.x - sens(k) * R; const d = (x - cx) * sens(k); const r = R + W; if (d > 0 && d < r) { const h = r * Math.sqrt(1 - (d / r) ** 2) * FOND; if (k === n) l.push(e.y, e.y + h + mur * 1.3); else l.push(e.y - h, e.y); } }
+    return l.length ? [min(...l), max(...l)] : null;
   }
-  return { N, largeur, hauteur, pas, bande, r, x0, L, y, sens, lieu, surRangee, route, rangee: (n, de, a) => 'M' + trait(n, de, a), largeurCase: L / CASES };
+  // La pente libre au-dessus de la rangée n, à l'abscisse x : [plafond, sol]. n = -1 : tout en bas.
+  function libre(n, x) { const dessous = n < 0 ? null : occupe(n, x); let k = n + 1; let dessus = occupe(k, x); if (!dessus && k <= N) dessus = occupe(++k, x); return [n > N ? crete + 12 : dessus ? dessus[1] : crete, n < 0 ? hauteur + 6 : dessous ? dessous[0] : -1e6]; }
+  // La place entre le bord montagne de la rangée n et le mur de la suivante, à la fraction u de sa longueur.
+  const ouvre = (n, u) => { const q = surRangee(n, u, 1); return n > N ? 999 : q.y - surRangee(n + 1, max(0, min(1, 1 - u + (2 * W * sin(cap)) / L)), -1).y - mur; };
+  return { N, largeur, hauteur, pas, metre, bord, x0, L, W, bande, rampe, saut, mur, crete, cap: cap / RAD, y, sens, lieu, surRangee, surVirage, ligne, courbe, libre, ouvre, largeurCase: Lsol / CASES, Lsol };
 }
 
-// Plusieurs voitures sur la même case se serrent côte à côte. Rend { id: décalage en pixels }.
+// Plusieurs voitures sur la même case se serrent sur deux files, en quinconce. Rend { id: { ecart, voie } }.
 export function ranger(g, places, longueurAuto) {
-  const cases = {}; for (const [id, pos] of places) (cases[Math.min(pos, g.N * CASES + 1)] ||= []).push(id);
+  const cases = {}; for (const [id, pos] of places) (cases[min(pos, g.N * CASES + 1)] ||= []).push(id);
   const r = {};
   for (const [pos, la] of Object.entries(cases)) {
-    const libre = (pos === '0' ? g.L * 1.02 : Number(pos) > g.N * CASES ? g.L * 0.8 : g.largeurCase * 0.94) - longueurAuto; const ecart = la.length > 1 ? Math.min(longueurAuto * 1.06, libre / (la.length - 1)) : 0;
-    const recul = pos === '0' ? 0 : g.largeurCase * (la.length > 1 ? 0.06 : 0.19); // seule sur sa case, une voiture laisse la place au nom peint devant elle
-    la.forEach((id, i) => { r[id] = ((la.length - 1) / 2 - i) * ecart - recul; });
+    const libre = (pos === '0' ? g.Lsol * 1.02 : Number(pos) > g.N * CASES ? g.Lsol * 0.8 : g.largeurCase * 0.96) - longueurAuto; const ecart = la.length > 1 ? min(longueurAuto * (la.length > 2 ? 0.62 : 0.56), libre / (la.length - 1)) : 0;
+    const recul = pos === '0' ? 0 : g.largeurCase * (la.length > 1 ? 0.03 : 0.17); // seule sur sa case, une voiture laisse la place au nom peint devant elle
+    la.forEach((id, i) => { r[id] = { ecart: ((la.length - 1) / 2 - i) * ecart - recul, voie: la.length > 1 ? (i % 2 ? 0.46 : -0.46) : 0 }; });
   }
   return r;
 }

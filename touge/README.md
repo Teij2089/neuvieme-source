@@ -2,6 +2,8 @@
 
 La course de col au tour par tour, en version téléphone. À chaque tour, chacun choisit en secret son allure : Prudent, Normal ou Attaque. Le premier en haut du col gagne. De 2 à 6 joueurs, chacun sur son téléphone, ou seul contre des pilotes fantômes. Gratuit, sans compte, rien à installer.
 
+Le col se regarde de haut et de biais, en relief : la route grimpe en lacets sur ses murs de pierre, les voitures ont du volume et tournent dans les épingles, les montagnes ferment l'horizon.
+
 **Jouer : https://teij2089.github.io/neuvieme-source/touge/**
 
 1. Un joueur touche « Créer une partie », choisit un pseudo et une voiture. Il reçoit un code de 4 lettres et un QR code.
@@ -101,21 +103,30 @@ Dans [`donnees/voitures.js`](donnees/voitures.js), copier une ligne et la change
 - `id` : un mot sans accent ni espace, différent des autres. Ne plus le changer ensuite.
 - `marque` et `modele` : des noms **inventés**. Chercher le nom sur Internet avec le mot « voiture » avant de l'adopter : beaucoup sont déjà pris.
 - Les trois notes vont de 1 à 5 et leur somme fait **9** : c'est ce qui rend toutes les voitures aussi fortes. `npm run equilibre` montre les chances de gagner de chacune.
-- `silhouette` : le dessin à utiliser, ici celui de la Mochi. Sans cette ligne, le jeu cherche un dessin qui porte l'`id` de la voiture dans [`donnees/silhouettes.js`](donnees/silhouettes.js). Pour en créer un, copier celui qui ressemble le plus et déplacer les points. `npm run voitures` affiche toutes les voitures sur une page.
+- `silhouette` : le dessin à utiliser, ici celui de la Mochi. Sans cette ligne, le jeu cherche un dessin qui porte l'`id` de la voiture dans [`donnees/silhouettes.js`](donnees/silhouettes.js).
+
+Un dessin, c'est le profil de la voiture, en mètres : la caisse, les vitres, les roues, puis ce qui lui donne son caractère (aileron, phares, élargisseurs, bandes…). Le jeu l'étire en largeur et en fait une voiture en volume, visible sous tous les angles, de jour comme de nuit. Pour en créer un, copier celui qui ressemble le plus et déplacer les points ; toutes les possibilités sont décrites en haut du fichier. `npm run voitures` montre chaque voiture de face, de dos et sur la piste.
 
 ### Un col
 
 Dans [`donnees/cols.js`](donnees/cols.js), copier un bloc et le changer. L'ordre de la liste est celui où les cols se débloquent :
 
 ```js
-{ id: 'ventoux', nom: 'Mont Ventoux', lieu: 'Provence, 1 910 m', victoires: 6,
+{ id: 'ventoux', nom: 'Mont Ventoux', lieu: 'Provence, 1 910 m', victoires: 6, paysage: 'alpes',
   trace: 'D C S D E C D T C D S E D C D S C E D C', nuit: [15, 18], imprevus: 7, raccourcis: 2 },
 ```
 
 - `trace` : une lettre par tronçon, de 18 à 24. `D` ligne droite, `T` tunnel, `C` courbe, `S` virages, `E` épingle.
 - `victoires` : le nombre de courses à gagner pour l'ouvrir, plus que le col précédent.
+- `paysage` : son décor, `alpage`, `alpes`, `pyrenees`, `nuit` ou `automne`.
 - `nuit` : du tronçon numéro … au tronçon numéro …, ou `null`.
 - `imprevus` et `raccourcis` : combien le jeu en pose au hasard à chaque course.
+
+La route, ses murs, ses tunnels, les arbres et la neige se dessinent tout seuls à partir de `trace` et de `paysage`.
+
+### Un paysage
+
+[`donnees/paysages.js`](donnees/paysages.js) décrit les décors : le ciel, trois plans de montagnes avec leur ligne de crête, la couleur de la pente du bas jusqu'au sommet, les arbres et jusqu'où ils poussent, la neige. Copier un bloc, lui donner un nom, changer les couleurs et les crêtes, puis mettre ce nom dans le `paysage` d'un col.
 
 ### Un imprévu, un pilote fantôme
 
@@ -143,7 +154,7 @@ npm install
 | `npm run build` | Construit le site publié dans `docs/touge/` |
 | `npm start` | Joue sur l'ordinateur avec une base locale ; ouvrir l'adresse affichée dans plusieurs onglets, un par joueur |
 | `npm run equilibre` | Mesure l'équilibre du jeu, en une minute environ |
-| `npm run voitures` | Affiche toutes les voitures sur une page |
+| `npm run voitures` | Affiche toutes les voitures sur une page, de face, de dos, de jour et de nuit |
 | `npm run test:rapide` | Teste le contenu, les règles du jeu et celles de la base, en quelques secondes |
 | `npm test` | Teste tout, avec des courses complètes sur des téléphones simulés, en une à deux minutes |
 | `npm run essai` | Joue une vraie course à deux sur la **vraie** base, puis efface sa salle |
@@ -152,17 +163,21 @@ npm install
 
 | Dossier | Contenu |
 |---|---|
-| `donnees/` | Les voitures, les cols, les imprévus, les fantômes et tous les chiffres du jeu |
+| `donnees/` | Les voitures, les cols, les paysages, les imprévus, les fantômes et tous les chiffres du jeu |
 | `src/jeu.js` | Les règles, sans écran ni réseau |
 | `src/base.js`, `src/partie.js` | Le temps réel, et ce qui fait avancer la course |
 | `src/*.jsx`, `src/style.css` | Les écrans |
-| `src/piste.js`, `src/voiture.js` | Le tracé de la route et le dessin des voitures |
+| `src/piste.js`, `src/terrain.js` | La route en lacets, puis la montagne autour : pente, murs, tunnels, arbres |
+| `src/voiture.js` | Les voitures en volume |
+| `src/horizon.js`, `src/affiche.js`, `src/logo.js` | Les montagnes au loin, l'affiche de l'accueil, la borne du logo |
 | `base/regles.json` | Les règles de la base |
 | `outils/`, `tests/` | Le jeu en local, l'équilibrage, les icônes, les tests |
 
 Aucun téléphone n'est le serveur. L'état de la course tient dans un petit bloc de la base ; quand il est temps de passer à la suite, le premier téléphone qui l'écrit l'emporte, et les autres affichent son résultat. Le solo suit exactement le même chemin, mais sa salle est rangée dans le téléphone.
 
-Toutes les images sont dessinées par le jeu, en SVG. Les marques et les modèles sont inventés ; les noms de cols sont réels, leurs tracés non.
+Toutes les images sont dessinées par le jeu, en SVG : aucune photo, aucun moteur 3D, rien à télécharger. Tout est vu sous le même angle, 22° au-dessus de la route, avec le même soleil en haut à gauche : `voiture.js`, `terrain.js` et `horizon.js` calculent des faces claires et des faces à l'ombre, puis les peignent de la plus lointaine à la plus proche. Le décor d'un col est tiré au hasard, mais toujours le même hasard : il est identique sur tous les téléphones.
+
+Les marques et les modèles sont inventés ; les noms de cols sont réels, leurs tracés non.
 
 ## Vivre à côté des autres jeux
 
