@@ -30,7 +30,7 @@ test('risque : le tronçon et la Tenue de route comptent', () => {
   const s = salle({ a: { pos: lieu('E'), risque: 20 } }, { col: 'irohazaka' }); const auto = J.voitureDe('drei'); assert.equal(J.risque(s.etat, 'a', auto, 'normal'), 20, 'verglas : même en Normal'); assert.equal(J.risque(s.etat, 'a', auto, 'prudent'), 0); assert.equal(J.risque(s.etat, 'a', auto, 'attaque'), e + 20);
 });
 test('élan : l’Accélération en ligne droite, le Freinage ailleurs', () => {
-  const T = R.TRONCONS; assert.equal(J.chancesElan(T.D, J.voitureDe('soprano')), 50); assert.equal(J.chancesElan(T.T, J.voitureDe('soprano')), 50); assert.equal(J.chancesElan(T.E, J.voitureDe('soprano')), 20); assert.equal(J.chancesElan(T.E, J.voitureDe('scarabee')), 50);
+  const T = R.TRONCONS; assert.equal(J.chancesElan(T.D, J.voitureDe('soupape')), 50); assert.equal(J.chancesElan(T.T, J.voitureDe('soupape')), 50); assert.equal(J.chancesElan(T.E, J.voitureDe('soupape')), 20); assert.equal(J.chancesElan(T.E, J.voitureDe('bestiole')), 50);
   const s = salle({ a: { pos: 2 } }); const r = jouer(s, { a: A }, des(0.99, 0)).recit.a; assert.equal(r.elan, true); assert.equal(r.vers, 6, '3 cases et une d’élan');
 });
 test('turbo : deux par course, double en ligne droite', () => {
@@ -61,7 +61,7 @@ test('raccourci : deux tronçons d’un coup, ou un tour perdu une fois sur troi
   const h = graine(7); let n = 0; for (let i = 0; i < 6000; i++) if (jouer(s, c, h).recit.a.issue === 'perdu') n++; assert.ok(Math.abs(n / 6000 - 1 / 3) < 0.03, `perdu ${n} fois sur 6000`); assert.equal(jouer(salle({ a: { pos: 9 } }), c).recit.a.allure, 'normal', 'sans raccourci sur le tronçon, on roule en Normal');
 });
 test('duel : même côté, la meilleure Tenue passe ; côtés différents, c’est l’autre', () => {
-  const s = salle({ a: { pos: 8, voiture: 'tanuki' }, b: { pos: 7, voiture: 'soprano' }, c: { pos: 20 } }); const [d, ...reste] = J.trouverDuels(s, s.etat.pilotes, sans); assert.deepEqual(d, { lieu: 4, fort: 'a', autre: 'b' }); assert.equal(reste.length, 0); const etat = { ...s.etat, duels: [d] };
+  const s = salle({ a: { pos: 8, voiture: 'tanuki' }, b: { pos: 7, voiture: 'soupape' }, c: { pos: 20 } }); const [d, ...reste] = J.trouverDuels(s, s.etat.pilotes, sans); assert.deepEqual(d, { lieu: 4, fort: 'a', autre: 'b' }); assert.equal(reste.length, 0); const etat = { ...s.etat, duels: [d] };
   const meme = J.jouerDuels(etat, { a: 'interieur', b: 'interieur' }); assert.equal(meme.duels[0].gagnant, 'a'); assert.deepEqual([meme.pilotes.a.pos, meme.pilotes.b.pos], [8, 5], 'le perdant recule d’un tronçon'); const autre = J.jouerDuels(etat, { a: 'interieur', b: 'exterieur' }); assert.equal(autre.duels[0].gagnant, 'b'); assert.deepEqual([autre.pilotes.a.pos, autre.pilotes.b.pos], [6, 7]);
   assert.ok(['a', 'b'].includes(J.jouerDuels(etat, {}, des(0.1, 0.9)).duels[0].gagnant), 'sans choix, le hasard décide'); const bas = salle({ a: { pos: 1 }, b: { pos: 2 } }); const x = J.jouerDuels({ ...bas.etat, duels: J.trouverDuels(bas, bas.etat.pilotes, sans) }, { a: 'interieur', b: 'interieur' }).pilotes; assert.ok(Math.min(x.a.pos, x.b.pos) === 0, 'on ne recule pas plus loin que la grille');
 });
@@ -79,11 +79,11 @@ test('le temps passe : sans choix, la voiture roule en Normal ; en solo, on atte
 });
 test('un tour où personne ne choisit laisse le temps de le lire', () => { const s = salle({ a: { pos: 3, stand: true }, b: { pos: 9, stand: true } }); assert.equal(J.suivante(s, T0 + J.PAUSE - 1, 'H'), null); assert.equal(J.suivante(s, T0 + J.PAUSE, 'H').recit.a.issue, 'stand'); });
 test('duel dans le déroulement : récit, duel, verdict, puis le tour suivant', () => {
-  let s = salle({ a: { pos: 3, voiture: 'tanuki' }, b: { pos: 2, voiture: 'soprano' } }); s.choix = { p1t3: { a: P, b: N } }; const e = J.suivante(s, T0, T0, sans); assert.equal(e.duels.length, 1); s = { ...s, etat: e }; const d = J.suivante(s, T0 + e.duree, T0, sans); assert.equal(d.phase, 'duel'); s = { ...s, etat: d }; assert.equal(J.suivante(s, T0 + 100, 'H'), null); s.cotes = { p1t3: { a: 'interieur', b: 'interieur' } };
+  let s = salle({ a: { pos: 3, voiture: 'tanuki' }, b: { pos: 2, voiture: 'soupape' } }); s.choix = { p1t3: { a: P, b: N } }; const e = J.suivante(s, T0, T0, sans); assert.equal(e.duels.length, 1); s = { ...s, etat: e }; const d = J.suivante(s, T0 + e.duree, T0, sans); assert.equal(d.phase, 'duel'); s = { ...s, etat: d }; assert.equal(J.suivante(s, T0 + 100, 'H'), null); s.cotes = { p1t3: { a: 'interieur', b: 'interieur' } };
   const v = J.suivante(s, T0 + 100, T0, sans); assert.equal(v.phase, 'verdict'); assert.equal(v.duels[0].gagnant, 'a'); assert.equal(v.duree, J.VERDICT); assert.equal(J.suivante({ ...s, etat: v }, T0 + v.duree, T0, sans).phase, 'choix');
 });
 test('l’arrivée : la course finit au tour où une voiture passe la ligne', () => {
-  const col = J.colDe('marmottes'); const L = J.ligne(col); assert.equal(L, 37); let s = salle({ a: { pos: 36, voiture: 'scarabee' }, b: { pos: 35, voiture: 'soprano' }, c: { pos: 30 } }); s.choix = { p1t3: { a: P, b: N, c: A } }; const e = J.suivante(s, T0, T0, sans); assert.equal(e.pilotes.a.fini, 3); assert.equal(e.pilotes.b.fini, 3); assert.equal(e.pilotes.c.fini, undefined); assert.deepEqual(e.duels, []); s = { ...s, etat: J.suivante({ ...s, etat: e }, T0 + e.duree, T0) }; assert.equal(s.etat.phase, 'podium');
+  const col = J.colDe('marmottes'); const L = J.ligne(col); assert.equal(L, 37); let s = salle({ a: { pos: 36, voiture: 'bestiole' }, b: { pos: 35, voiture: 'soupape' }, c: { pos: 30 } }); s.choix = { p1t3: { a: P, b: N, c: A } }; const e = J.suivante(s, T0, T0, sans); assert.equal(e.pilotes.a.fini, 3); assert.equal(e.pilotes.b.fini, 3); assert.equal(e.pilotes.c.fini, undefined); assert.deepEqual(e.duels, []); s = { ...s, etat: J.suivante({ ...s, etat: e }, T0 + e.duree, T0) }; assert.equal(s.etat.phase, 'podium');
   assert.deepEqual(J.classement(s).map((j) => [j.id, j.rang]), [['b', 1], ['a', 2], ['c', 3]], 'à égalité sur la ligne, la meilleure Accélération'); assert.equal(J.suivante(s, T0 + 1e9, 'H'), null, 'le podium reste affiché'); const eg = salle({ a: { pos: 37 }, b: { pos: 37 }, c: { pos: 30 } }); assert.deepEqual(J.classement(eg).map((j) => j.rang), [1, 1, 3], 'égalité parfaite : ex æquo');
 });
 test('l’hôte : le premier arrivé parmi les présents, et le relais quand il disparaît', () => {
