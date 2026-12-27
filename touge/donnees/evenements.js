@@ -16,6 +16,7 @@
 //              limite  : au tour suivant, allure la plus rapide permise ('prudent' ou 'normal')
 //   si     : 'attaque' = la carte n'agit que sur une voiture arrivée en Attaque (facultatif)
 //   bon    : true = bonne surprise. Les mauvaises ne touchent pas une voiture qui arrive en Prudent (facultatif)
+//   toutTerrain : true = ne fait rien aux 4x4 et aux pick-ups (facultatif ; leur liste est dans voitures.js, TOUT_TERRAIN)
 //   poids  : plus il est grand, plus la carte sort souvent (1 si absent)
 
 export const EVENEMENTS = [
@@ -23,7 +24,7 @@ export const EVENEMENTS = [
   { id: 'brouillard', nom: 'Brouillard', court: 'Pas d’Attaque', texte: 'Pas d’Attaque au prochain tour.', icone: 'brouillard', effet: { limite: 'normal' }, poids: 2 },
   { id: 'radar', nom: 'Radar', court: 'Recule', texte: 'Flashé en Attaque : recule d’un tronçon.', icone: 'radar', effet: { avance: -2 }, si: 'attaque', poids: 2 },
   { id: 'camion', nom: 'Camion en face', court: 'Recule', texte: 'Gros coup de frein : recule d’un tronçon.', icone: 'camion', effet: { avance: -2 }, poids: 3 },
-  { id: 'gravier', nom: 'Gravier', court: 'Pneus −4', texte: 'Les pneus perdent 4 crans.', icone: 'gravier', effet: { pneus: -4 }, poids: 3 },
+  { id: 'gravier', nom: 'Gravier', court: 'Pneus −4', texte: 'Les pneus perdent 4 crans.', icone: 'gravier', effet: { pneus: -4 }, toutTerrain: true, poids: 3 },
   { id: 'moutons', nom: 'Troupeau', court: 'Prudent forcé', texte: 'Des moutons sur la route : Prudent au prochain tour.', icone: 'mouton', effet: { limite: 'prudent' }, poids: 2 },
   { id: 'detour', nom: 'Travaux', court: 'Essence −4', texte: 'Moteur au ralenti : l’essence perd 4 crans.', icone: 'cone', effet: { essence: -4 }, poids: 2 },
   { id: 'rochers', nom: 'Chute de pierres', court: 'Recule', texte: 'La route est barrée : recule d’un tronçon.', icone: 'rochers', effet: { avance: -2 }, poids: 1 },
@@ -38,8 +39,9 @@ export const EVENEMENTS = [
 //   ciel    : ce qu'on voit tomber à l'écran, 'pluie' ou 'neige'
 //   risque  : chances sur 100 de sortir de la route en plus, en Attaque
 //   duree   : combien de tours elle dure, au moins et au plus
+//   toutTerrain : true = elle ne gêne pas les 4x4 et les pick-ups (facultatif)
 // Chaque col dit le temps qu'il peut y faire (`meteo`, dans cols.js). Les chances qu'il pleuve ou qu'il neige sont dans reglages.js (METEO).
 export const METEOS = [
   { id: 'averse', nom: 'Averse', texte: 'La route glisse : Attaque risque 10 % de plus.', icone: 'pluie', ciel: 'pluie', risque: 10, duree: [4, 6] },
-  { id: 'neige', nom: 'Neige', texte: 'La route glisse : Attaque risque 15 % de plus.', icone: 'flocon', ciel: 'neige', risque: 15, duree: [3, 5] }
+  { id: 'neige', nom: 'Neige', texte: 'La route glisse : Attaque risque 15 % de plus.', icone: 'flocon', ciel: 'neige', risque: 15, duree: [3, 5], toutTerrain: true }
 ];

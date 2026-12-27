@@ -11,15 +11,17 @@ export const FANTOMES = 3; // adversaires automatiques d'une course en solo
 // ---------- La piste ----------
 export const CASES = 2; // cases par tronçon : l'entrée et la sortie. Les voitures avancent de case en case
 
-// ---------- Les trois allures ----------
+// ---------- Les allures ----------
 // avance  : cases parcourues si tout va bien
 // elan    : true = peut avancer d'une case de plus, selon les points de la voiture (voir ELAN)
 // pneus, essence : crans consommés dans les jauges
 // danger  : true = le danger du tronçon peut faire sortir de la route
+// Le Drift ne se tente que dans les épingles (`sur`). risque : ce qu'il ajoute au danger de l'Attaque, en chances sur 100 ; plancher : même la voiture la plus collée à la route ne descend pas plus bas ; turbos : ce que la foule offre à celui qui le réussit.
 export const ALLURES = {
   prudent: { nom: 'Prudent', avance: 1, elan: false, pneus: 0, essence: 0, danger: false },
   normal: { nom: 'Normal', avance: 2, elan: true, pneus: 1, essence: 1, danger: false },
-  attaque: { nom: 'Attaque', avance: 3, elan: true, pneus: 3, essence: 2, danger: true }
+  attaque: { nom: 'Attaque', avance: 3, elan: true, pneus: 3, essence: 2, danger: true },
+  drift: { nom: 'Drift', avance: 4, elan: true, pneus: 4, essence: 2, danger: true, sur: 'epingle', risque: 15, plancher: 50, turbos: 1 }
 };
 
 // ---------- Les types de tronçons ----------
@@ -47,8 +49,8 @@ export const RISQUE_MAX = 90;
 // Le réglage. points : ce qu'il ajoute aux points de la voiture, pour la course ; icone : un dessin de src/icones.js.
 // nom, texte : le bouton du garage, et ce qu'il change en 32 lettres au plus. lettre : une seule, différente dans chaque liste ; elle voyage avec le nom de la voiture, ne plus la changer ensuite.
 export const GOMMES = {
-  tendre: { lettre: 't', bande: '#e5352c', nom: 'Tendres', texte: 'Ils collent, mais s’usent vite', usure: { attaque: 1 }, risque: -8 },
-  dure: { lettre: 'd', bande: '#ffffff', nom: 'Durs', texte: 'Ils durent, mais collent moins', usure: { attaque: -1 }, risque: 7 }
+  tendre: { lettre: 't', bande: '#e5352c', nom: 'Tendres', texte: 'Ils collent, mais s’usent vite', usure: { attaque: 1, drift: 1 }, risque: -8 },
+  dure: { lettre: 'd', bande: '#ffffff', nom: 'Durs', texte: 'Ils durent, mais collent moins', usure: { attaque: -1, drift: -1 }, risque: 7 }
 };
 export const REGLAGES = {
   vitesse: { lettre: 'v', icone: 'droite', nom: 'Vitesse de pointe', texte: 'Plus vite en ligne droite', points: { acceleration: 1 } },
@@ -71,6 +73,11 @@ export const BONUS_TURBO_LANCE = 2; // … et en ligne droite ou en tunnel
 // Le raccourci se prend à la place d'une allure. tronçons gagnés s'il réussit, chances de s'y perdre (le tour est perdu), crans consommés.
 export const RACCOURCI = { nom: 'Raccourci', troncons: 2, perdu: 1 / 3, pneus: 1, essence: 1 };
 export const DUEL_RECUL = 1; // TRONÇONS perdus par le perdant d'un duel
+
+// ---------- Le mode police ----------
+// Un pilote est la police, les autres sont les fuyards. Elle les rattrape en finissant un tour sur leur tronçon, ou plus loin qu'eux.
+// avance : cases d'avance des fuyards au départ, selon leur nombre (un seul, deux, trois…) ; elan : chances sur 100 d'avancer d'une case de plus, en plus de celles de la voiture de police.
+export const POLICE = { avance: [7, 6, 6, 6, 6], elan: 20 };
 
 // ---------- Le rythme, en secondes ----------
 export const TEMPS_CHOIX = 40; // pour choisir son allure ; ensuite la voiture roule en Normal

@@ -21,11 +21,11 @@ export async function telephone(nav, url, { nom, appareil = IPHONE, coupable = f
     texte: async () => (await page.innerText('body')).replace(/\u00a0/g, ' '), titre: async () => (await page.locator('h1').innerText()).replace(/\u00a0/g, ' '),
     ecran: (c, delai = 20000) => page.waitForSelector('.' + c, { timeout: delai }),
     // La voiture, puis les pneus et le réglage (`choix` : « Durs », « Tenue de route »…), puis le bouton de la fin.
-    async garage(action, voiture, choix = []) { await bouton('Choisir ma voiture').click(); await page.waitForSelector('.garage'); if (voiture) await page.locator('.catalogue').getByRole('button', { name: voiture }).click(); await bouton('Prendre celle-ci').click(); await page.waitForSelector('.depart'); for (const c of choix) await page.getByRole('radio', { name: c }).click(); await bouton(action).click(); },
+    async garage(action, voiture, choix = []) { await bouton('Choisir ma voiture').click(); await page.waitForSelector('.garage'); if (voiture) await page.locator('.catalogue').getByRole('button', { name: voiture }).click(); await bouton('Prendre celle-ci').click(); await page.waitForSelector('.deco'); if (T.deco) await T.deco(); await bouton('Continuer').click(); await page.waitForSelector('.depart'); for (const c of choix) await page.getByRole('radio', { name: c }).click(); await bouton(action).click(); },
     async profil(action, voiture, choix) { await page.fill('#pseudo', nom); await T.garage(action, voiture, choix); await page.waitForSelector('.salon, .course, .podium, .annonce p'); },
     async creer(voiture, choix) { await bouton('Créer une partie').click(); await T.profil('Créer la partie', voiture, choix); return page.locator('.salon .plaque > b').innerText(); },
     async rejoindre(code, voiture, choix) { await bouton('Rejoindre').click(); await page.fill('#code', code); await bouton('Rejoindre').click(); await page.waitForSelector('#pseudo'); await T.profil('Entrer dans la partie', voiture, choix); },
-    // Attend que ce soit à lui de jouer, puis choisit : Prudent, Normal, Attaque ou Raccourci, avec ou sans turbo.
+    // Attend que ce soit à lui de jouer, puis choisit : Prudent, Normal, Attaque, Drift ou Raccourci, avec ou sans turbo.
     async jouer(allure, turbo = false) { await page.waitForSelector('.allures', { timeout: 25000 }); if (turbo) await page.locator('.turbo').click(); await page.locator(allure === 'Raccourci' ? 'button.raccourci' : `.allure.${allure.toLowerCase()}`).click(); },
     // Ce que le jeu garde dans le téléphone. `placer` change la course en solo rangée là, puis recharge la page : le jeu la reprend où elle en est.
     garde: (cle) => page.evaluate((k) => JSON.parse(localStorage.getItem('touge-' + k)), cle),

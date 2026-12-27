@@ -32,7 +32,7 @@ export const Logo = ({ taille = 88 }) => (
 );
 
 // Une voiture en volume : `metre` est le nombre de pixels par mètre ; `vue`, l'angle sous lequel on la regarde (de trois quarts avant si on ne dit rien).
-export function autoSVG(voiture, couleur, vue = GARAGE, nuit = false) { const p = peindre(voiture, COULEURS_JOUEURS[couleur]?.fond || '#a9b0b9', vue, nuit); p.svg ||= enSVG(p.traces); return p; }
+export function autoSVG(voiture, couleur, vue = GARAGE, nuit = false, phares = nuit) { const p = peindre(voiture, COULEURS_JOUEURS[couleur]?.fond || couleur || '#a9b0b9', vue, nuit, phares); p.svg ||= enSVG(p.traces); return p; }
 export function Auto({ voiture, couleur, metre, vue, ...p }) {
   const { boite: b, svg } = autoSVG(voiture, couleur, vue); const k = metre / 100;
   return <svg class="auto" width={b.l * k} height={b.h * k} viewBox={`${b.x} ${b.y} ${b.l} ${b.h}`} aria-hidden="true" {...p} dangerouslySetInnerHTML={{ __html: svg }} />;

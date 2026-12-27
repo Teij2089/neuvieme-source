@@ -5,8 +5,9 @@ import { DUEL_RECUL, ESSENCE, JOUEURS_MAX, JOUEURS_MIN, PNEUS, RACCOURCI, TURBOS
 import { RACINE } from './config.js';
 import { Course } from './course.jsx';
 import { Bouton, Feuille, Icone, Lien, Logo, useTic } from './elements.jsx';
-import { Accueil, Code, Depart, Garage, Invitation, ListeCols, Porte, Pseudo, Salon, Solo } from './entree.jsx';
-import { M, chercher, codeAdresse, demarrer, dialogue, quitter, regler, retirer, retourSalon, situation, sortir, useJeu } from './partie.js';
+import { Accueil, Bascule, Code, Deco, Depart, Garage, Invitation, ListeCols, Porte, Pseudo, Salon, Solo } from './entree.jsx';
+import { M, chercher, codeAdresse, demarrer, dialogue, maj, quitter, regler, retirer, retourSalon, situation, sortir, useJeu } from './partie.js';
+import { envies, garderEnvies } from './progression.js';
 import { ImagePodium, Podium } from './podium.jsx';
 import { installer } from './voisins.js';
 
@@ -28,16 +29,27 @@ const Regles = () => (
       <li><Icone nom="lune" taille={20} /><span><b>La nuit.</b> On roule aux phares&nbsp;: un imprévu reste caché tant que personne ne s’est arrêté sur son tronçon.</span></li>
       <li><Icone nom="volant" taille={20} /><span><b>Les duels.</b> Deux voitures finissent sur le même tronçon, dans le même sens&nbsp;? Chacune choisit Intérieur ou Extérieur. Même côté&nbsp;: la meilleure Tenue de route passe. Côtés différents&nbsp;: c’est l’autre. Le perdant recule {DUEL_RECUL > 1 ? `de ${DUEL_RECUL} tronçons` : 'd’un tronçon'}.</span></li>
       <li><Icone nom="turbo" taille={20} /><span><b>Le turbo.</b> {TURBOS} par course, à ajouter à une allure. Il vaut double en ligne droite et en tunnel.</span></li>
+      <li><Icone nom="epingle" taille={20} /><span><b>Le Drift.</b> Une quatrième allure, dans les épingles seulement&nbsp;: plus loin que l’Attaque, bien plus risqué, et le public t’offre un turbo si tu passes.</span></li>
+      <li><Icone nom="montagne" taille={20} /><span><b>Les 4x4 et les pick-ups.</b> Le gravier et la neige ne leur font rien.</span></li>
+      <li><Icone nom="gyro" taille={20} /><span><b>Le mode police.</b> À allumer avant la course. Un pilote tiré au sort est la police et part derrière. Si elle finit un tour sur ton tronçon, ou devant toi, tu es rattrapé. Elle gagne si elle rattrape tout le monde&nbsp;; dès qu’un fuyard passe la ligne, tous ceux qui courent encore gagnent.</span></li>
+      <li><Icone nom="cadenas" taille={20} /><span><b>La voiture mystère.</b> Gagne au moins une fois sur chaque col pour l’ouvrir.</span></li>
       <li><Icone nom="raccourci" taille={20} /><span><b>Les raccourcis.</b> {RACCOURCI.troncons} tronçons gagnés, mais 1 chance sur 3 de se perdre et de rater son tour.</span></li>
     </ul>
     <p class="aide">De {JOUEURS_MIN} à {JOUEURS_MAX} pilotes, ou seul contre les fantômes. Gratuit, sans compte.</p>
     <Bouton onClick={fermer}>Compris</Bouton>
   </Feuille>
 );
+// Ce qu'on peut couper : les effets qui pourraient gêner.
+const Envies = () => { const v = envies(); const change = (cle) => () => { garderEnvies({ [cle]: !v[cle] }); maj(); }; return (
+  <Feuille titre="Réglages" fermer={fermer}><div class="choix">
+    <Bascule oui={v.vibration} change={change('vibration')} titre="Vibration de l’image">Une secousse légère, sur le gravier en Attaque</Bascule>
+    <Bascule oui={v.bulles} change={change('bulles')} titre="Bulles de bruitage">Un «&nbsp;SCRIII&nbsp;» ou un «&nbsp;PSHHH&nbsp;» de temps en temps</Bascule>
+  </div><Bouton onClick={fermer}>Fermer</Bouton></Feuille>); };
 function Menu() {
   const { e, jeSuisHote } = situation();
   return <Feuille titre="Menu" fermer={fermer}><div class="choix">
     <Bouton sorte="clair" icone="livre" onClick={() => dialogue('regles')}>Les règles</Bouton>
+    <Bouton sorte="clair" icone="reglages" onClick={() => dialogue('envies')}>Réglages</Bouton>
     {!M.solo && <Bouton sorte="clair" icone="ajouter" onClick={() => dialogue('inviter')}>Inviter un pilote</Bouton>}
     {!M.solo && jeSuisHote && e.phase !== 'salon' && <Bouton sorte="clair" icone="montagne" onClick={() => dialogue('salon')}>Arrêter la course</Bouton>}
     <Bouton sorte="clair" icone="porte" onClick={() => dialogue('quitter')}>Quitter</Bouton></div></Feuille>;
@@ -46,7 +58,7 @@ const Confirmer = ({ titre, oui, action, children }) => <Feuille titre={titre} f
 
 function Feuilles() {
   const [quoi, id] = (M.dialogue || '').split(':');
-  if (quoi === 'regles') return <Regles />;
+  if (quoi === 'regles') return <Regles />; if (quoi === 'envies') return <Envies />;
   if (!M.salle || !M.id) return null;
   if (quoi === 'menu') return <Menu />;
   if (quoi === 'image') return <ImagePodium />;
@@ -69,7 +81,7 @@ const Panne = () => (
 );
 const Patiente = () => <main class="ecran arret"><Logo taille={110} /><p role="status">On cherche la partie {M.code}…</p><Lien icone="retour" onClick={() => sortir()}>Annuler</Lien></main>;
 
-const VUES = { accueil: Accueil, code: Code, pseudo: Pseudo, solo: Solo, garage: Garage, depart: Depart }; const AVANT = { garage: Garage, depart: Depart };
+const VUES = { accueil: Accueil, code: Code, pseudo: Pseudo, solo: Solo, garage: Garage, deco: Deco, depart: Depart }; const AVANT = { garage: Garage, deco: Deco, depart: Depart };
 function Ecran() {
   if (M.panne) return <Panne />;
   if (M.code && M.salle === undefined) return <Patiente />;

@@ -7,6 +7,7 @@ import {
 import { JOUEURS_MAX } from '../donnees/reglages.js';
 import { BASES, CONFIG, RACINE } from './config.js';
 import { COULEURS_JOUEURS } from './couleurs.js';
+import { depuisJoueurs, depuisSalle, versChoix, versEtat, versJoueur, versJoueurs, versReglages } from './fil.js';
 import { estPresent } from './jeu.js';
 import { memoire } from './memoire.js';
 import { memePseudo } from './textes.js';
@@ -72,27 +73,27 @@ export const fermerBase = () => { if (db) goOffline(db); };
 export const reconnecter = () => { if (db) { goOffline(db); goOnline(db); } };
 
 // ---------- Salles ----------
-const salleNeuve = (id, joueur, col, expire) => ({ cree: HORLOGE, expire, reglages: { col }, etat: { phase: 'salon', partie: 0, tour: 0, debut: HORLOGE }, joueurs: { [id]: joueur } });
+const salleNeuve = (id, joueur, reglages, expire) => ({ cree: HORLOGE, expire, reglages: versReglages(reglages), etat: { phase: 'salon', partie: 0, tour: 0, debut: HORLOGE }, joueurs: { [id]: versJoueur(joueur) } });
 const nouveauCode = () => { for (;;) { const c = auHasard(LETTRES, 4); if (!/FDP|NTM|PTN|KKK|SS|TG|PD/.test(c)) return c; } };
-export async function creerSalle({ nom, couleur, voiture }, col) {
+export async function creerSalle({ nom, couleur, voiture }, reglages) {
   for (let essai = 1; ; essai++) {
     const code = nouveauCode(); const id = nouvelId(); const expire = serveur() + VIE;
     try {
       if ((await get(noeud(`salles/${code}/cree`))).exists()) continue; // déjà pris : un autre
-      await update(ref(db, RACINE), { [`salles/${code}`]: salleNeuve(id, { nom, couleur, voiture, arrivee: HORLOGE }, col, expire), [`activite/${code}`]: expire });
+      await update(ref(db, RACINE), { [`salles/${code}`]: salleNeuve(id, { nom, couleur, voiture, arrivee: HORLOGE }, reglages, expire), [`activite/${code}`]: expire });
       balayer().catch(() => {});
       return { code, id };
     } catch (e) { if (essai >= 4) throw /permission/i.test(e.message) ? new Refus('fermee') : e; }
   }
 }
-export const suivreSalle = (code, f, erreur) => onValue(noeud('salles/' + code), (s) => f(s.val()), erreur);
+export const suivreSalle = (code, f, erreur) => onValue(noeud('salles/' + code), (s) => f(depuisSalle(s.val())), erreur);
 
 // Entrer dans une salle, ou y changer de voiture. `place` : le joueur que ce téléphone est déjà dans cette salle.
 // Un pseudo déjà pris est refusé, sauf si son téléphone a disparu : c'est la même personne qui revient, elle reprend sa place et sa course.
 export async function rejoindre(code, salle, { nom, couleur, voiture, place }) {
   let id = null; let refus = null; const neuf = nouvelId();
-  const r = await runTransaction(noeud(`salles/${code}/joueurs`), (liste) => {
-    id = refus = null; if (!liste) { refus = 'inconnue'; return undefined; }
+  const r = await runTransaction(noeud(`salles/${code}/joueurs`), (brute) => {
+    const liste = depuisJoueurs(brute); id = refus = null; if (!liste) { refus = 'inconnue'; return undefined; }
     const tous = Object.entries(liste); const pris = (x) => !liste[x].parti && estPresent(salle, x, serveur());
     const meme = tous.find(([x, j]) => x !== place && memePseudo(j.nom, nom) && !j.parti) || tous.find(([x, j]) => x !== place && memePseudo(j.nom, nom));
     if (place && liste[place]) { if (meme && !meme[1].parti) { refus = 'pseudo'; return undefined; } id = place; } else if (meme) { if (pris(meme[0])) { refus = 'pseudo'; return undefined; } id = meme[0]; } else id = neuf;
@@ -101,7 +102,7 @@ export async function rejoindre(code, salle, { nom, couleur, voiture, place }) {
     const prises = new Set(autres.map(([, j]) => j.couleur)); const c = prises.has(couleur) ? COULEURS_JOUEURS.findIndex((_, i) => !prises.has(i)) : couleur;
     // En pleine course, on ne change pas de voiture en route.
     const auto = salle.etat.phase !== 'salon' && salle.etat.pilotes?.[id] && liste[id] ? liste[id].voiture : voiture;
-    return { ...liste, [id]: { nom, couleur: c, voiture: auto, arrivee: liste[id]?.arrivee || HORLOGE } };
+    return versJoueurs({ ...liste, [id]: { nom, couleur: c, voiture: auto, arrivee: liste[id]?.arrivee || HORLOGE } });
   }, { applyLocally: false });
   if (refus || !r.committed) throw new Refus(refus || 'inconnue');
   prolonger(code); return id;
@@ -118,7 +119,7 @@ export function seSignaler(code, id) {
   return async () => { fini = true; stop(); if (connexion) { onDisconnect(connexion).cancel(); onDisconnect(child(moi, 'vu')).cancel(); await remove(moi).catch(() => {}); } };
 }
 
-export const regler = (code, reglages) => { prolonger(code); return set(noeud(`salles/${code}/reglages`), reglages); };
+export const regler = (code, reglages) => { prolonger(code); return set(noeud(`salles/${code}/reglages`), versReglages(reglages)); };
 export function prolonger(code, duree = VIE) {
   const expire = serveur() + duree;
   return update(ref(db, RACINE), { [`salles/${code}/expire`]: expire, [`activite/${code}`]: expire }).catch(() => {});
@@ -126,11 +127,11 @@ export function prolonger(code, duree = VIE) {
 
 // Passer à la phase suivante. Tous les téléphones peuvent le demander en même temps : un seul gagne, car la suite ne s'écrit que si la course en est toujours là.
 export async function avancer(code, depuis, suite) {
-  const r = await runTransaction(noeud(`salles/${code}/etat`), (e) => (e && e.phase === depuis.phase && e.partie === depuis.partie && e.tour === depuis.tour ? suite : undefined), { applyLocally: false });
+  const r = await runTransaction(noeud(`salles/${code}/etat`), (e) => (e && e.phase === depuis.phase && e.partie === depuis.partie && e.tour === depuis.tour ? versEtat(suite) : undefined), { applyLocally: false });
   if (r.committed) prolonger(code, suite.phase === 'podium' ? VIE_FIN : VIE);
   return r.committed;
 }
-export const choisir = (code, cle, id, choix) => set(noeud(`salles/${code}/choix/${cle}/${id}`), choix);
+export const choisir = (code, cle, id, choix) => set(noeud(`salles/${code}/choix/${cle}/${id}`), versChoix(choix));
 export const prendreCote = (code, cle, id, cote) => set(noeud(`salles/${code}/cotes/${cle}/${id}`), cote);
 
 // ---------- Partir, nettoyer ----------

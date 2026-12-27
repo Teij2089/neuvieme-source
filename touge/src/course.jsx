@@ -4,7 +4,7 @@ import { paysageDe } from '../donnees/paysages.js';
 import { ALLURES, ESSENCE, PNEUS, RACCOURCI, CASES } from '../donnees/reglages.js';
 import { COULEURS_JOUEURS } from './couleurs.js';
 import { Chrono, Icone, Jeton, Nom, Note, Pneu, classes, useTic } from './elements.jsx';
-import { IMPREVU, attendus, carteAuBout, classement, deNuit, doitChoisir, enDuel, finChrono, ligne, longueur, meteo, meteoArrive, montee, nomDuLieu, numero, options, tronconNumero, voitureDe } from './jeu.js';
+import { IMPREVU, estAttrape, fuyards, attendus, carteAuBout, classement, deNuit, doitChoisir, enDuel, finChrono, ligne, longueur, meteo, meteoArrive, montee, nomDuLieu, numero, options, tronconNumero, voitureDe } from './jeu.js';
 import { M, basculerTurbo, choisir, dialogue, heure, passerRecit, prendreCote, situation } from './partie.js';
 import { DEPART, Piste, ROULE, SURPRISE } from './piste.jsx';
 import { records } from './progression.js';
@@ -30,7 +30,7 @@ function Profil({ sit }) {
     <div class="profil" role="img" aria-label={`Avancée des voitures : ${la.map((j) => `${j.nom} ${Math.round(100 * j.u)} %`).join(', ')}`}>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={sous(0, n)} fill={pente[0]} />{nuits.map(([a, b]) => <path key={a} d={sous(a, b)} fill="#27325c" />)}<path class="crete" d={`M${suite(0, n)}`} vector-effect="non-scaling-stroke" /></svg>
       <i class="fanion" style={{ top: `${Y(0.5)}%` }} /><Icone nom="damier" taille={17} />
-      {la.map((j) => { const c = COULEURS_JOUEURS[j.couleur]; return <span key={j.id} class={classes('point', j.id === M.id && 'moi')} style={{ left: `${X(j.u)}%`, top: `${Y(j.u)}%`, marginLeft: `${j.ecart}px`, background: c.fond, color: c.encre }}>{initiale(j.nom)}</span>; })}
+      {la.map((j) => { const c = COULEURS_JOUEURS[j.couleur]; return <span key={j.id} class={classes('point', j.id === M.id && 'moi', j.id === e.police && 'gendarme', estAttrape(e, j.id) && parties(sit) && 'attrape')} style={{ left: `${X(j.u)}%`, top: `${Y(j.u)}%`, marginLeft: `${j.ecart}px`, background: c.fond, color: c.encre }}>{initiale(j.nom)}</span>; })}
     </div>
   );
 }
@@ -44,16 +44,16 @@ const Jauges = ({ p, voiture }) => <div class="jauges"><Jauge nom="Pneus" icone=
 // ---------- Choisir son allure ----------
 export function calculer({ s, e, cle, moi }) {
   const voiture = voitureDe(moi.voiture); const o = options(e, M.id, voiture); const p = e.pilotes[M.id]; const fait = s.choix?.[cle]?.[M.id] || null; const turbo = fait ? !!fait.turbo : M.turbo;
-  const auBout = (a) => ({ ...a, carte: a.permise ? carteAuBout(e, p.pos, p.pos + a.avance, a.cle) : null, choisie: fait?.allure === a.cle });
+  const auBout = (a) => ({ ...a, carte: a.permise ? carteAuBout(e, p.pos, p.pos + a.avance, a.cle, voiture) : null, choisie: fait?.allure === a.cle });
   const allures = o.allures.map((a) => auBout({ ...a, avance: a.avance + (turbo ? o.turbo.bonus : 0), stand: p.pneus - a.pneus <= 0 || p.essence - a.essence <= 0 }));
   const raccourci = o.raccourci ? auBout({ cle: 'raccourci', nom: RACCOURCI.nom, avance: RACCOURCI.troncons * CASES, permise: true }) : null;
   const cibles = [...allures.filter((a) => a.permise), ...(raccourci ? [raccourci] : [])].map((a) => ({ cle: a.cle, avance: a.avance, pos: p.pos + a.avance, choisie: a.choisie, eteinte: !!fait && !a.choisie }));
   return { voiture, o, p, fait, turbo, allures, raccourci, cibles };
 }
 // Ce qui attend au bout d'un choix : la même étiquette que sur la route, avec l'effet au lieu du nom.
-const Etiquette = ({ carte }) => carte && <span class={classes('carte', carte.bon ? 'bonne' : 'mauvaise')}><Icone nom={carte.icone} taille={14} />{carte.court}</span>;
+const Etiquette = ({ carte }) => carte && <span class={classes('carte', carte.bon ? 'bonne' : 'mauvaise')}><Icone nom={carte.icone} taille={14} /><i>{carte.court}</i></span>;
 function Allures({ sit, k }) {
-  const { s, t, col, moi } = sit; const { voiture, o, p, fait, turbo, allures, raccourci } = k; const reste = attendus(s, t).filter((j) => j.id !== M.id);
+  const { s, t, col, moi } = sit; const { voiture, o, p, fait, turbo, allures, raccourci } = k; const quatre = allures.length > 3; const reste = attendus(s, t).filter((j) => j.id !== M.id);
   const info = fait ? <p class="info attente" role="status">{!reste.length ? 'C’est noté. Tout le monde a choisi\u00a0!' : `C’est noté. On attend ${reste.length > 2 ? `${reste.length} pilotes` : enumerer(reste.map((j) => j.nom))}…`}</p>
     : p.limite ? <p class="info alerte"><Icone nom="panneau" taille={18} /><span>{p.limite === 'prudent' ? 'Route encombrée\u00a0: Prudent obligatoire' : 'On n’y voit rien\u00a0: pas d’Attaque'}</span></p>
       : p.risque ? <p class="info alerte"><Icone nom="flocon" taille={18} /><span>Ça glisse&nbsp;: {pct(p.risque)} de risque en plus</span></p>
@@ -63,9 +63,9 @@ function Allures({ sit, k }) {
     <div class="reserves"><Jauges p={p} voiture={moi.voiture} />
       <button type="button" class="turbo" aria-pressed={turbo} disabled={!!fait || !(p.turbos > 0)} onClick={basculerTurbo}><Icone nom="turbo" taille={22} /><span>Turbo<small>{p.turbos > 0 || turbo ? (turbo ? `+${o.turbo.bonus} case${o.turbo.bonus > 1 ? 's' : ''}` : `reste ${p.turbos}`) : 'épuisé'}</small></span></button></div>
     {raccourci && <button type="button" class={classes('raccourci', raccourci.choisie && 'choisie', fait && !raccourci.choisie && 'eteinte')} onClick={() => choisir('raccourci')}><Icone nom="raccourci" /><span><b>{RACCOURCI.nom} +{raccourci.avance}</b><small>Tu te perds 1 fois sur 3</small></span><Etiquette carte={raccourci.carte} /></button>}
-    <div class="allures">{allures.map((a) => (
+    <div class={classes('allures', quatre && 'quatre')}>{allures.map((a) => (
       <button type="button" key={a.cle} class={classes('allure', a.cle, a.choisie && 'choisie', fait && !a.choisie && 'eteinte')} disabled={!a.permise} onClick={() => choisir(a.cle)}>
-        <Etiquette carte={a.carte} /><b>{a.nom}</b><strong>+{a.avance}{a.choisie && <i class="ok"><Icone nom="coche" taille={16} /></i>}</strong><small>{!a.permise ? 'pas ce tour-ci' : a.cle === 'prudent' ? 'évite les pièges' : `${pct(a.risque)} de sortie`}</small><small class="cout">{!a.permise ? '' : a.stand ? 'puis stand' : <><Icone nom="pneu" taille={13} />{a.pneus ? `−${a.pneus}` : '0'}<Icone nom="pompe" taille={13} />{a.essence ? `−${a.essence}` : '0'}</>}</small></button>
+        <Etiquette carte={a.carte} /><b>{a.nom}</b><strong>+{a.avance}{a.choisie && <i class="ok"><Icone nom="coche" taille={16} /></i>}</strong><small>{!a.permise ? 'pas ce tour-ci' : a.cle === 'prudent' ? (quatre ? 'sans piège' : 'évite les pièges') : quatre ? `${pct(a.risque)} sortie` : `${pct(a.risque)} de sortie`}</small><small class="cout">{!a.permise ? '' : a.stand ? 'puis stand' : <><Icone nom="pneu" taille={13} />{a.pneus ? `−${a.pneus}` : '0'}<Icone nom="pompe" taille={13} />{a.essence ? `−${a.essence}` : '0'}</>}</small></button>
     ))}</div>
   </>;
 }
@@ -81,12 +81,12 @@ export function resumer(r) {
   if (r.issue === 'sortie') return { texte: 'Sortie de route\u00a0!', bon: false };
   if (r.issue === 'perdu') return { texte: 'Perdu, tour raté', bon: false };
   const n = r.vers - r.de; const x = IMPREVU[r.imprevu];
-  return !x ? { texte: `+${cases(n)}` } : r.evite ? { texte: `+${n}, ${x.nom.toLowerCase()}\u00a0: évité` } : { texte: `+${n}`, carte: x };
+  return !x ? { texte: r.allure === 'drift' ? `+${n} et un turbo` : `+${cases(n)}` } : r.evite === 'terrain' ? { texte: `+${n}, ${x.nom.toLowerCase()}\u00a0: même pas mal` } : r.evite ? { texte: `+${n}, ${x.nom.toLowerCase()}\u00a0: évité` } : { texte: `+${n}`, carte: x };
 }
 function Recit({ sit }) {
   useTic(200); const { s, e } = sit; const t = heure() - e.debut; const arrive = t > DEPART + ROULE;
   const l = Object.entries(e.recit || {}).map(([id, r]) => ({ id, r, j: s.joueurs[id] })).filter((x) => x.j).sort((a, b) => (b.id === M.id) - (a.id === M.id) || a.j.arrivee - b.j.arrivee);
-  return <div class="recit"><ul>{l.map(({ id, r, j }) => { const x = resumer(r); return (
+  return <div class="recit"><ul>{l.map(({ id, r, j }) => { const x = estAttrape(e, id) && (e.pilotes[id].fini === e.tour) ? { texte: 'Rattrapé\u00a0!', bon: false } : resumer(r); return (
     <li key={id}><Jeton j={j} taille="mini" /><Nom>{id === M.id ? 'Toi' : j.nom}</Nom>
       {r.issue === 'stand' ? <span class="cible stand"><Icone nom="stand" taille={14} />Stand</span> : <span class={classes('cible', r.allure)}>{LIBELLES[r.allure]}{r.turbo && <Icone nom="turbo" taille={13} />}</span>}
       <span class={classes('issue', arrive && 'visible', x.bon === false && 'mal', x.bon && 'bien')}>{x.texte}{x.carte && <span class={classes('carte', x.carte.bon ? 'bonne' : 'mauvaise')}><Icone nom={x.carte.icone} taille={15} />{x.carte.nom}</span>}</span></li>); })}</ul>
@@ -97,7 +97,7 @@ const quand = (e) => (e.phase === 'duel' || e.phase === 'verdict' || (e.phase ==
 function Annonces({ sit }) {
   useTic(200); const { e, col } = sit; const recit = e.phase === 'recit'; const r = recit ? e.recit?.[M.id] : null; const t = heure() - e.debut; const [de, vers] = r ? [numero(r.de), numero(r.vers)] : []; const N = montee(col);
   const lieu = r && vers !== de && r.vers < ligne(col) ? (de <= N && vers > N ? 'Le sommet\u00a0! On redescend' : nomDuLieu(col, vers)) : null;
-  const x = !r ? null : r.issue === 'sortie' ? { icone: 'virages', nom: 'Sortie de route', texte: 'Tu restes sur place ce tour-ci.', bon: false } : r.issue === 'perdu' ? { icone: 'raccourci', nom: 'Perdu\u00a0!', texte: 'Ce n’était pas le bon chemin. Tu reviens sur la route.', bon: false } : r.imprevu && !r.evite ? IMPREVU[r.imprevu] : null;
+  const x = !r ? null : r.issue === 'sortie' ? { icone: 'virages', nom: 'Sortie de route', texte: 'La dépanneuse te remet sur la route. Tu restes sur place ce tour-ci.', bon: false } : r.issue === 'perdu' ? { icone: 'raccourci', nom: 'Perdu\u00a0!', texte: 'Ce n’était pas le bon chemin. Tu reviens sur la route.', bon: false } : e.pilotes[M.id].fini === e.tour && estAttrape(e, M.id) ? { icone: 'gyro', nom: 'Rattrapé\u00a0!', texte: fuyards(sit.s).length ? 'La police t’a eu. Regarde les autres essayer de lui échapper.' : 'La police t’a eu.', bon: false } : r.imprevu && !r.evite ? IMPREVU[r.imprevu] : null;
   const arrive = recit && meteoArrive(e); const temps = meteo(e, quand(e)); const panneau = (y, sorte) => <div key={y.nom} class={classes('surprise', sorte)} role="status"><Icone nom={y.icone} taille={34} /><div><b>{y.nom}</b><p>{y.texte}</p></div></div>;
   const surprise = lieu ? SURPRISE - 100 : DEPART + ROULE - 100; const ciel = x ? (surprise + e.duree) / 2 : DEPART + ROULE + 900; // à partir de quand : la surprise laisse lire le nom, et partage avec la météo ce qui reste du récit
   return <div class="annonces">{arrive && t > ciel ? panneau(arrive, 'meteo') : x && t > surprise ? panneau(x, x.bon ? 'bonne' : 'mauvaise') : lieu && t > DEPART + ROULE * 0.7 && t < DEPART + ROULE + 1900 ? <p class="lieu-dit grand" role="status">{lieu}</p>
@@ -128,12 +128,17 @@ function Verdict({ sit }) {
   </div>;
 }
 
+// En mode police, ce qui compte n'est pas le rang : combien il en reste à rattraper, ou de combien on la devance.
+function chasse({ s, e }) {
+  if (e.police === M.id) return `${fuyards(s).length} à rattraper`; if (estAttrape(e, M.id)) return 'Rattrapé'; const ecart = e.pilotes[M.id].pos - (e.pilotes[e.police]?.pos || 0); return ecart > 0 ? `Police à ${cases(ecart)}` : 'Police devant';
+}
+
 const DEBUT = /^Col (du |des |de l’|de )/; // sur un petit écran, « Galibier » suffit
 export function Course() {
   const sit = situation(); const { s, e, t, pilote, col } = sit; const choix = e.phase === 'choix'; const intro = choix && t < e.debut + (e.intro || 0); const joue = choix && doitChoisir(s, M.id) && !intro;
   const k = joue ? calculer(sit) : null; const rangs = classement(s); const moi = rangs.find((j) => j.id === M.id); const duel = (e.phase === 'duel' || e.phase === 'verdict') && Object.values(e.duels || {})[0];
-  const suivi = pilote ? M.id : duel ? duel.gagnant || duel.fort : rangs[0]?.id; const record = s.solo === 'chrono' ? records()[col.id]?.tours : null;
-  const temps = !M.solo && (e.phase === 'duel' || choix) && !intro; const place = useRef(''); if (e.phase !== 'recit' || t > e.debut + DEPART + ROULE) place.current = !moi ? 'Spectateur' : e.tour > 1 || !choix ? `${rangEcrit(moi.rang)} sur ${rangs.length}` : '';
+  const pris = estAttrape(e, M.id) && e.phase !== 'recit'; const suivi = pilote && !pris ? M.id : duel ? duel.gagnant || duel.fort : rangs[0]?.id; const record = s.solo === 'chrono' ? records()[col.id]?.tours : null;
+  const temps = !M.solo && (e.phase === 'duel' || choix) && !intro; const place = useRef(''); if (e.phase !== 'recit' || t > e.debut + DEPART + ROULE) place.current = !moi ? 'Spectateur' : e.police ? chasse({ s, e }) : e.tour > 1 || !choix ? `${rangEcrit(moi.rang)} sur ${rangs.length}` : '';
   return (
     <main class="course">
       <header class="barre"><button type="button" class="rond" aria-label="Menu" onClick={() => dialogue('menu')}><Icone nom="menu" /></button>
@@ -144,7 +149,8 @@ export function Course() {
       <section class={classes('tableau', k?.raccourci && 'haut')} onClick={passerRecit}>
         {e.phase === 'recit' ? <Recit sit={sit} /> : e.phase === 'duel' ? <Duel sit={sit} key={e.tour} /> : e.phase === 'verdict' ? <Verdict sit={sit} />
           : !pilote ? <Attente sit={sit} icone="horloge" titre="La course est déjà partie">Tu prendras le départ de la prochaine. En attendant, profite du spectacle.</Attente>
-            : intro ? <Attente sit={sit} icone="volant" titre="Sur la grille">Monte au sommet, puis redescends&nbsp;: le premier revenu en bas gagne.</Attente>
+            : intro ? <Attente sit={sit} icone={e.police ? 'gyro' : 'volant'} titre={!e.police ? 'Sur la grille' : e.police === M.id ? 'Tu es la police' : `La police, c’est ${s.joueurs[e.police]?.nom}`}>{!e.police ? 'Monte au sommet, puis redescends\u00a0: le premier revenu en bas gagne.' : e.police === M.id ? 'Rattrape tous les autres avant qu’un seul ne passe la ligne\u00a0: arrête-toi sur leur tronçon, ou double-les.' : 'Tu as de l’avance\u00a0: garde-la. Si elle finit un tour sur ton tronçon ou devant toi, tu es rattrapé.'}</Attente>
+              : pris ? <Attente sit={{ ...sit, pilote: null }} icone="gyro" titre="Rattrapé">{pluriel(fuyards(s).length, 'pilote')} {fuyards(s).length > 1 ? 'courent' : 'court'} encore. S’il en arrive un seul en bas, la police a perdu.</Attente>
               : pilote.stand ? <Attente sit={sit} icone="stand" titre="Arrêt au stand">Pneus neufs et plein d’essence. Tu repars au prochain tour.</Attente>
                 : <Allures sit={sit} k={k} />}
       </section>
