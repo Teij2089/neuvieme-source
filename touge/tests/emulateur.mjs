@@ -13,7 +13,7 @@ const EMPREINTE = 'b70d99344caf17c98b6f910fa8f6edf32a7c016cb1035e8915f70d38901eb
 const NOM = `firebase-database-emulator-v${VERSION}.jar`;
 const JAR = process.env.EMULATEUR_JAR || path.join(os.homedir(), '.cache/firebase/emulators', NOM);
 export const REGLES = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'base', 'regles.json');
-export const ESPACE = 'liste-courses-867a9-touge'; // même nom que la vraie base, mais tout reste sur cette machine
+export const ESPACE = 'liste-courses-867a9-default-rtdb'; // même nom que la vraie base, mais tout reste sur cette machine
 
 const empreinte = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 async function jar() {

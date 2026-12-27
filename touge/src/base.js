@@ -40,22 +40,22 @@ async function sonder(base) {
     return await demander('no-cors').then(() => 'absente', () => 'reseau');
   } finally { clearTimeout(minuterie); }
 }
-// La première base qui répond ; sinon, la raison la plus parlante : règles pas publiées, base pas créée, ou pas de réseau.
+// La première base ouverte, toujours dans l'ordre de la liste : deux amis ne doivent pas se chercher sur deux bases différentes. C'est aussi pourquoi un réseau qui manque arrête la recherche.
+// Si aucune ne convient, on garde la raison la plus parlante : règles pas publiées, base pas créée, ou pas de réseau.
 export async function trouverBase(bases = BASES) {
-  const avis = [];
-  try { return await Promise.any(bases.map(async (b) => { const r = await sonder(b); avis.push(r); if (r !== 'ok') throw new Refus(r); return b; })); } catch { /* aucune ne convient */ }
+  const avis = []; for (const b of bases) { const r = await sonder(b); if (r === 'ok') return b; avis.push(r); if (r === 'reseau') break; }
   throw new Refus(avis.includes('fermee') ? 'fermee' : avis.includes('absente') ? 'absente' : 'reseau');
 }
 // Sur la machine de développement seulement : ?emulateur=9000
 export function emulateur() {
   if (typeof location === 'undefined' || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return null;
   const port = new URLSearchParams(location.search).get('emulateur');
-  return /^\d{2,5}$/.test(port || '') ? `http://127.0.0.1:${port}?ns=liste-courses-867a9-touge` : null;
+  return /^\d{2,5}$/.test(port || '') ? `http://127.0.0.1:${port}?ns=liste-courses-867a9-default-rtdb` : null;
 }
 
 export async function ouvrirBase(imposee = emulateur()) {
   if (!db) {
-    const connue = memoire.lire('base'); const base = imposee || (BASES.includes(connue) ? connue : await trouverBase());
+    const base = imposee || (memoire.lire('base') === BASES[0] ? BASES[0] : await trouverBase()); // déjà vue ouverte : pas besoin de redemander
     if (!imposee) memoire.ecrire('base', base);
     db = getDatabase(initializeApp({ ...CONFIG, databaseURL: base }), base);
     onValue(ref(db, '.info/serverTimeOffset'), (s) => { decalage = s.val() || 0; });
