@@ -1,0 +1,156 @@
+// Avant la course : l'accueil, le code, le pseudo, le garage, le solo, le salon d'attente.
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { COLS } from '../donnees/cols.js';
+import { FANTOMES, JOUEURS_MAX, JOUEURS_MIN } from '../donnees/reglages.js';
+import { PAYS, VOITURES } from '../donnees/voitures.js';
+import { emulateur, serveur } from './base.js';
+import { COULEURS_JOUEURS } from './couleurs.js';
+import { Auto, Bouton, CodeQR, Entete, Icone, Jeton, Kanji, Lien, Logo, Nom, Notes, Plaque, classes, nomAuto } from './elements.jsx';
+import { actifs, colDe, estPresent, longueur, voitureDe } from './jeu.js';
+import { M, aller, changerVoiture, chercher, creer, dernierePlace, dialogue, dire, garderProfil, lancer, lancerSolo, lienSalle, maj, profil, rejoindre, reprendrePlace, reprendreSolo, retour, situation, soloEnCours, sortir } from './partie.js';
+import { choixSolo, garderCol, garderMode, ouvert, records, victoires } from './progression.js';
+import { MAX_PSEUDO, enumerer, nettoyerPseudo, pluriel } from './textes.js';
+
+export function Accueil() {
+  const place = dernierePlace(); const course = soloEnCours(); const p = profil();
+  return (
+    <main class="ecran accueil">
+      <header class="affiche"><Logo taille={104} /><div><h1>Touge</h1><p>La course de col au tour par tour, chacun sur son téléphone.</p></div></header>
+      <ol class="etapes">
+        <li><span class="vignette"><Auto voiture={p.voiture} couleur={p.couleur} metre={13.5} /></span><p>Choisis ta <b>voiture</b> et mets-toi sur la grille.</p></li>
+        <li><span class="vignette tampons">{['prudent', 'normal', 'attaque'].map((a, i) => <i key={a} class={`cible ${a}`}>{'›'.repeat(i + 1)}</i>)}</span><p>À chaque tour, choisis ton <b>allure</b> en secret&nbsp;: plus vite, plus risqué.</p></li>
+        <li><span class="vignette"><Icone nom="damier" taille={30} /></span><p>Le premier <b>en haut du col</b> gagne la course.</p></li>
+      </ol>
+      <div class="choix">
+        {place && <Bouton sorte="clair" icone="rejouer" disabled={M.occupe} onClick={() => chercher(place.code)}>Revenir dans la partie {place.code}</Bouton>}
+        {!place && course && <Bouton sorte="clair" icone="rejouer" onClick={reprendreSolo}>Reprendre la course en solo</Bouton>}
+        <Bouton onClick={() => aller('pseudo', 'creer')}>Créer une partie</Bouton>
+        <div class="deux"><Bouton sorte="noir" onClick={() => aller('code', 'rejoindre')}>Rejoindre</Bouton><Bouton sorte="clair" onClick={() => aller('solo', 'solo')}>Solo</Bouton></div>
+        <Lien icone="livre" onClick={() => dialogue('regles')}>Toutes les règles</Lien>
+      </div>
+    </main>
+  );
+}
+
+// On peut taper le code, ou coller toute l'invitation reçue.
+export function Code() {
+  const [code, setCode] = useState(''); const champ = useRef(); useEffect(() => { champ.current?.focus(); }, []);
+  const saisir = (ev) => { const v = ev.currentTarget.value.toUpperCase(); const lien = v.match(/#([A-Z]{4})\b/); setCode(lien ? lien[1] : v.replace(/[^A-Z]/g, '').slice(0, 4)); };
+  return (
+    <main class="ecran simple">
+      <Entete retour={retour}>Rejoindre</Entete>
+      <form onSubmit={(ev) => { ev.preventDefault(); if (code.length === 4) chercher(code); }}>
+        <label class="question" for="code">Le code de la partie</label>
+        <div class="saisie-code"><input id="code" ref={champ} value={code} onInput={saisir} autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck={false} enterkeyhint="go" />
+          <div class="plaque" aria-hidden="true"><i><Kanji taille={24} /></i>{[0, 1, 2, 3].map((i) => <b key={i} class={classes(!code[i] && 'vide', i === Math.min(3, code.length) && 'curseur')}>{code[i] || '–'}</b>)}<i /></div></div>
+        <p class="aide">Quatre lettres, sur l’écran de celui qui a créé la partie.</p>
+        <Bouton type="submit" disabled={code.length !== 4 || M.occupe}>{M.occupe ? 'On cherche…' : 'Rejoindre'}</Bouton>
+      </form>
+    </main>
+  );
+}
+
+export function Pseudo() {
+  const [nom, setNom] = useState(profil().nom); const pret = !!nettoyerPseudo(nom); const la = M.code && M.salle ? actifs(M.salle) : []; const champ = useRef(); useEffect(() => { if (!nom) champ.current?.focus(); }, []);
+  return (
+    <main class="ecran simple">
+      <Entete retour={retour}>{M.code ? `Partie ${M.code}` : 'Nouvelle partie'}</Entete>
+      {la.length > 0 && <div class="deja"><span class="grappe">{la.map((j) => <Jeton key={j.id} j={j} />)}</span><p>{enumerer(la.map((j) => j.nom))} {la.length > 1 ? 'sont' : 'est'} déjà là.{M.salle.etat.pilotes && M.salle.etat.phase !== 'podium' && ' Une course est en cours\u00a0: tu prendras le départ de la prochaine.'}</p></div>}
+      <form onSubmit={(ev) => { ev.preventDefault(); if (!pret) return; garderProfil({ nom: nettoyerPseudo(nom) }); aller('garage'); }}>
+        <label class="question" for="pseudo">Ton pseudo</label>
+        <input id="pseudo" class="champ" ref={champ} value={nom} maxLength={MAX_PSEUDO} placeholder="Léa, Papi…" onInput={(ev) => setNom(ev.currentTarget.value)} autocomplete="nickname" autocapitalize="words" autocorrect="off" spellcheck={false} enterkeyhint="next" />
+        <Bouton type="submit" disabled={!pret}>Choisir ma voiture</Bouton>
+      </form>
+    </main>
+  );
+}
+
+// Le garage : la voiture en grand et ses trois notes, qui restent en vue pendant qu'on parcourt le catalogue dessous.
+export function Garage() {
+  const moi = M.but === 'changer' ? M.salle.joueurs[M.id] : null; const p = profil(); const prises = M.salle && !M.solo ? actifs(M.salle).filter((j) => j.id !== M.id).map((j) => j.couleur) : [];
+  const [id, setId] = useState(moi?.voiture || p.voiture); const [voulue, setVoulue] = useState(moi?.couleur ?? p.couleur); const couleur = prises.includes(voulue) ? COULEURS_JOUEURS.findIndex((_, i) => !prises.includes(i)) : voulue; const v = voitureDe(id);
+  const [libelle, action] = { creer: ['Créer la partie', creer], rejoindre: ['Entrer dans la partie', () => rejoindre()], solo: ['Au départ\u00a0!', lancerSolo], changer: ['Prendre celle-ci', changerVoiture] }[M.but] || ['Au départ\u00a0!', lancerSolo];
+  return (
+    <main class="ecran garage">
+      <Entete retour={retour}>Ta voiture</Entete>
+      <section class="vitrine" aria-live="polite">
+        <div class="scene"><Auto key={id} voiture={id} couleur={couleur} metre={62} /></div>
+        <h2><small>{v.marque}</small> {v.modele}</h2><p class="esprit">{v.esprit}</p>
+        <Notes voiture={id} />
+      </section>
+      <section class="nuancier" role="radiogroup" aria-label="Couleur">{COULEURS_JOUEURS.map((c, i) => <button type="button" key={i} role="radio" aria-checked={i === couleur} aria-label={c.nom + (prises.includes(i) ? ', déjà prise' : '')} disabled={prises.includes(i)} style={{ background: c.fond, color: c.encre }} onClick={() => setVoulue(i)}>{i === couleur ? <Icone nom="coche" taille={20} /> : prises.includes(i) && <Icone nom="croix" taille={18} />}</button>)}</section>
+      <section class="catalogue">{Object.entries(PAYS).map(([pays, nom]) => { const l = VOITURES.filter((x) => x.pays === pays); return l.length > 0 && <div key={pays} style={{ '--large-pays': Math.min(3, l.length) }}><h3>{nom}</h3><ul>{l.map((x) => (
+        <li key={x.id}><button type="button" aria-pressed={x.id === id} aria-label={nomAuto(x.id)} onClick={() => setId(x.id)}><Auto voiture={x.id} couleur={x.id === id ? couleur : null} metre={20} /><span>{x.modele}</span></button></li>))}</ul></div>; })}</section>
+      <footer class="pied"><Bouton disabled={M.occupe} onClick={() => { garderProfil({ voiture: id, couleur }); action(); }}>{M.occupe ? 'Un instant…' : libelle}</Bouton></footer>
+    </main>
+  );
+}
+
+// La liste des cols. `choisir` absent : rien à choisir, on regarde.
+export function ListeCols({ valeur, choisir }) {
+  const n = victoires(); const r = records();
+  return <ul class="cols">{COLS.map((c) => { const libre = ouvert(c, n); const manque = c.victoires - n; return (
+    <li key={c.id}><button type="button" aria-pressed={c.id === valeur} disabled={!libre} onClick={() => choisir(c.id)}>
+      <Icone nom={!libre ? 'cadenas' : c.nuit ? 'lune' : 'montagne'} />
+      <span><b>{c.nom}</b><small>{libre ? `${c.lieu} · ${longueur(colDe(c.id))}\u00a0tronçons` : `Gagne encore ${pluriel(manque, 'course')} pour l’ouvrir`}</small></span>
+      {libre && r[c.id] && <em><small>Record</small>{pluriel(r[c.id].tours, 'tour')}</em>}</button></li>
+  ); })}</ul>;
+}
+
+export function Solo() {
+  const { mode, col } = choixSolo(); const change = (f) => (x) => { f(x); maj(); };
+  return (
+    <main class="ecran solo">
+      <Entete retour={retour}>Solo</Entete>
+      <div class="segments" role="group" aria-label="Type de course">{[['course', 'Course'], ['chrono', 'Contre-la-montre']].map(([cle, nom]) => <button type="button" key={cle} aria-pressed={mode === cle} onClick={() => change(garderMode)(cle)}>{nom}</button>)}</div>
+      <p class="aide">{mode === 'course' ? `Contre ${FANTOMES} pilotes fantômes. Gagne des courses pour ouvrir de nouveaux cols.` : 'Seul sur la route\u00a0: arrive en haut en moins de tours que ton record.'}</p>
+      <ListeCols valeur={col} choisir={change(garderCol)} />
+      <footer class="pied"><Bouton onClick={() => aller('garage', 'solo')}>Choisir ma voiture</Bouton></footer>
+    </main>
+  );
+}
+
+// Arrivé par un code ou un QR code dans une partie où l'on ne peut pas entrer tout de suite.
+export function Porte({ entrer }) {
+  if (M.autrePlace) return (
+    <main class="ecran simple"><Entete retour={() => sortir()}>Partie {M.code}</Entete>
+      <div class="deja"><Jeton j={M.autrePlace} taille="grand" /><p>Ce téléphone joue déjà dans cette partie, dans un autre onglet&nbsp;: <b>{M.autrePlace.nom}</b>.</p></div>
+      <Bouton disabled={M.occupe} onClick={reprendrePlace}>Continuer avec {M.autrePlace.nom}</Bouton>
+      <Bouton sorte="clair" onClick={() => { M.autrePlace = null; maj(); }}>Entrer comme un autre joueur</Bouton></main>
+  );
+  const la = actifs(M.salle);
+  if (la.length >= JOUEURS_MAX && la.every((j) => estPresent(M.salle, j.id, serveur()))) return (
+    <main class="ecran arret"><Icone nom="porte" taille={64} /><h1>La partie est pleine</h1><p>{JOUEURS_MAX} pilotes sont déjà dans la partie {M.code}&nbsp;: c’est le maximum. Attends qu’une place se libère, ou crée ta propre partie.</p><Bouton onClick={() => sortir()}>Retour à l’accueil</Bouton></main>
+  );
+  return entrer;
+}
+
+export async function inviter() {
+  const url = lienSalle(); const text = `Viens courir à Touge\u00a0! Code de la partie\u00a0: ${M.code}`;
+  if (navigator.share) { try { await navigator.share({ title: 'Touge', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); dire('Invitation copiée\u00a0: colle-la dans un message.'); } catch { dire(`Donne le code ${M.code} à tes amis.`); }
+}
+const adresse = () => (emulateur() ? lienSalle().split('#')[0] : location.host + location.pathname.replace(/\/$/, '')).replace(/^https?:\/\//, '');
+export const Invitation = () => <div class="invitation"><Plaque code={M.code} /><CodeQR texte={lienSalle()} /><p>Scanne ce QR code avec l’appareil photo de ton téléphone, ou va sur <b class="adresse">{adresse()}</b> et tape le code.</p><Bouton sorte="noir" icone="partager" onClick={inviter}>Envoyer l’invitation</Bouton></div>;
+
+export function Salon() {
+  const { s, t, hote, jeSuisHote, joueurs, presents, col } = situation(); const manque = JOUEURS_MIN - presents.length; const patron = s.joueurs[hote];
+  return (
+    <main class="ecran salon">
+      <header class="entete"><button type="button" class="rond" aria-label="Quitter la partie" onClick={() => dialogue('quitter')}><Icone nom="retour" /></button><h1>Au paddock</h1><button type="button" class="rond" aria-label="Les règles" onClick={() => dialogue('regles')}><Icone nom="livre" /></button></header>
+      <section class="convier"><div><Plaque code={M.code} /><Bouton sorte="noir petit" icone="partager" onClick={inviter}>Inviter</Bouton></div>
+        <button type="button" class="vers-qr" aria-label="Agrandir le QR code" onClick={() => dialogue('inviter')}><CodeQR texte={lienSalle()} /></button></section>
+      <section><h2>Pilotes <small>{joueurs.length} sur {JOUEURS_MAX}</small></h2>
+        <ul class="pilotes">{joueurs.map((j) => { const la = estPresent(s, j.id, t); return (
+          <li key={j.id} class={la ? '' : 'absent'}><span class="place"><Auto voiture={j.voiture} couleur={j.couleur} metre={15} /></span>
+            <span class="qui"><span class="nom">{j.nom}{j.id === hote && <Icone nom="couronne" taille={18} />}</span><small>{la ? nomAuto(j.voiture) : 'Déconnecté'}</small></span>
+            {j.id === M.id ? <button type="button" class="mini-bouton" onClick={() => aller('garage', 'changer')}>Changer</button> : jeSuisHote && <button type="button" class="rond mini" aria-label={`Retirer ${j.nom}`} onClick={() => dialogue('retirer:' + j.id)}><Icone nom="croix" taille={16} /></button>}</li>
+        ); })}{manque > 0 && <li class="libre"><span class="place" /><span class="qui"><Nom>Place libre</Nom><small>Envoie le code à un ami</small></span></li>}</ul></section>
+      <section><h2>Le col {!jeSuisHote && <small>choisi par {patron?.nom}</small>}</h2>
+        <button type="button" class="col-choisi" disabled={!jeSuisHote} onClick={() => dialogue('cols')}><Icone nom={col.nuit ? 'lune' : 'montagne'} /><span><b>{col.nom}</b><small>{col.lieu} · {longueur(col)}&nbsp;tronçons</small></span>{jeSuisHote && <i class="mini-bouton">Changer</i>}</button></section>
+      <footer class="pied">{jeSuisHote
+        ? <Bouton disabled={manque > 0 || M.occupe} onClick={lancer}>{manque > 0 ? 'En attente d’un autre pilote' : 'Au départ\u00a0!'}</Bouton>
+        : <p class="patiente">C’est {patron?.nom} qui donne le départ.</p>}</footer>
+    </main>
+  );
+}
