@@ -42,6 +42,23 @@ export const TENUE = 4; // chaque point de Tenue de route au-dessus de 3 retire 
 export const RISQUE_MIN = 5; // une Attaque n'est jamais tout à fait sûre
 export const RISQUE_MAX = 90;
 
+// ---------- Les deux choix d'avant le départ ----------
+// Les pneus. usure : crans de pneus en plus (ou en moins) pour une allure ; risque : chances sur 100 de sortir de la route en Attaque, en plus ou en moins.
+// Le réglage. points : ce qu'il ajoute aux points de la voiture, pour la course.
+// lettre : une seule, différente dans chaque liste. Elle voyage avec le nom de la voiture ; ne plus la changer ensuite.
+export const GOMMES = {
+  tendre: { lettre: 't', nom: 'Tendres', texte: 'Ils collent, mais s’usent vite', usure: { attaque: 1 }, risque: -8 },
+  dure: { lettre: 'd', nom: 'Durs', texte: 'Ils durent, mais collent moins', usure: { attaque: -1 }, risque: 8 }
+};
+export const REGLAGES = {
+  vitesse: { lettre: 'v', nom: 'Vitesse de pointe', texte: '+1 en Accélération', points: { acceleration: 1 } },
+  tenue: { lettre: 'r', nom: 'Tenue de route', texte: '+1 en Tenue de route', points: { tenue: 1 } }
+};
+
+// ---------- La météo (les averses et la neige sont décrites dans evenements.js) ----------
+// chances : chances sur 100 qu'il pleuve ou qu'il neige pendant une course ; debut : à quel tour, au plus tôt et au plus tard
+export const METEO = { chances: 70, debut: [3, 9] };
+
 // ---------- Les jauges ----------
 export const PNEUS = 10; // crans d'une jauge pleine
 export const ESSENCE = 12;

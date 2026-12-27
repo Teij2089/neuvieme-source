@@ -1,4 +1,4 @@
-// LES IMPRÉVUS : les cartes posées au hasard sur le parcours au début de chaque course.
+// LES IMPRÉVUS : les cartes posées au hasard sur la route au début de chaque course. On les croise en montant, puis en redescendant.
 // La carte agit sur la voiture qui s'arrête sur le tronçon à la fin de son tour (une seule fois, en y arrivant).
 //
 // Pour ajouter un imprévu, copier une ligne et changer :
@@ -31,4 +31,15 @@ export const EVENEMENTS = [
   { id: 'vent', nom: 'Vent dans le dos', court: 'Avance', texte: 'Le vent te porte : avance d’un tronçon.', icone: 'vent', effet: { avance: 2 }, bon: true, poids: 2 },
   { id: 'mecano', nom: 'Mécano', court: 'Pneus +4', texte: 'Un coup de main au bord de la route : 4 crans de pneus.', icone: 'cle', effet: { pneus: 4 }, bon: true, poids: 1 },
   { id: 'station', nom: 'Station-service', court: 'Essence +4', texte: 'Un petit plein : 4 crans d’essence.', icone: 'pompe', effet: { essence: 4 }, bon: true, poids: 1 }
+];
+
+// LA MÉTÉO : un imprévu tombé du ciel, sur tout le col et pour tout le monde. Il commence à un tour tiré au sort et dure quelques tours : la route glisse, une Attaque risque davantage de finir dans le décor.
+//   id, nom, texte, icone : comme ci-dessus
+//   ciel    : ce qu'on voit tomber à l'écran, 'pluie' ou 'neige'
+//   risque  : chances sur 100 de sortir de la route en plus, en Attaque
+//   duree   : combien de tours elle dure, au moins et au plus
+// Chaque col dit le temps qu'il peut y faire (`meteo`, dans cols.js). Les chances qu'il pleuve ou qu'il neige sont dans reglages.js (METEO).
+export const METEOS = [
+  { id: 'averse', nom: 'Averse', texte: 'La route glisse : Attaque risque 10 % de plus.', icone: 'pluie', ciel: 'pluie', risque: 10, duree: [4, 6] },
+  { id: 'neige', nom: 'Neige', texte: 'La route glisse : Attaque risque 15 % de plus.', icone: 'flocon', ciel: 'neige', risque: 15, duree: [3, 5] }
 ];

@@ -3,15 +3,12 @@ import { useMemo, useRef } from 'preact/hooks';
 import { paysageDe } from '../donnees/paysages.js';
 import { ALLURES, ESSENCE, PNEUS, RACCOURCI, CASES } from '../donnees/reglages.js';
 import { COULEURS_JOUEURS } from './couleurs.js';
-import { Chrono, Horizon, Icone, Jeton, Nom, Note, classes, useTic } from './elements.jsx';
-import { IMPREVU, attendus, carteAuBout, classement, deNuit, doitChoisir, enDuel, finChrono, ligne, longueur, numero, options, tronconNumero, voitureDe } from './jeu.js';
+import { Chrono, Icone, Jeton, Nom, Note, classes, useTic } from './elements.jsx';
+import { IMPREVU, attendus, carteAuBout, classement, deNuit, doitChoisir, enDuel, finChrono, ligne, longueur, meteo, meteoArrive, montee, nomDuLieu, numero, options, tronconNumero, voitureDe } from './jeu.js';
 import { M, basculerTurbo, choisir, dialogue, heure, passerRecit, prendreCote, situation } from './partie.js';
 import { DEPART, Piste, ROULE, SURPRISE } from './piste.jsx';
 import { records } from './progression.js';
-import { etape, hasard } from './terrain.js';
 import { enumerer, initiale, pluriel, rangEcrit } from './textes.js';
-import { enSVG } from './trace.js';
-import { eclairer, melange } from './voiture.js';
 
 const pct = (x) => `${Math.round(x)}\u00a0%`;
 const cases = (n) => pluriel(n, 'case');
@@ -19,26 +16,20 @@ const cases = (n) => pluriel(n, 'case');
 // Pendant le récit, rien ne doit dévoiler la suite avant que les voitures roulent.
 const parties = ({ e, t }) => e.phase !== 'recit' || t > e.debut + DEPART;
 
-// Le profil du col : la montagne qu'on gravit, vue de loin, avec tout le parcours sur sa crête et un point par voiture.
-const PENTES = { droite: 1, tunnel: 0.4, courbe: 1.6, virages: 2.6, epingle: 4 }; // plus un tronçon est sinueux, plus il monte
+// Le profil de la course : la montée, le sommet, la descente, et un point par voiture. La nuit y est en bleu sombre.
+const PENTES = { droite: 1, tunnel: 0.6, courbe: 1.4, virages: 2, epingle: 2.8 }; // plus un tronçon est sinueux, plus il monte
 function Profil({ sit }) {
-  const { s, e, col } = sit; const n = longueur(col); const total = ligne(col);
-  const crete = useMemo(() => { const l = Array.from({ length: n }, (_, i) => PENTES[tronconNumero(col, i + 1).cle] || 1); const somme = l.reduce((a, b) => a + b, 0); let h = 0; return [0, ...l.map((x) => (h += x / somme))]; }, [col]);
+  const { s, e, col } = sit; const n = longueur(col); const N = montee(col); const total = ligne(col);
+  const crete = useMemo(() => { const l = Array.from({ length: N }, (_, i) => PENTES[tronconNumero(col, i + 1).cle] || 1); const somme = l.reduce((a, b) => a + b, 0); let h = 0; const monte = [0, ...l.map((x) => (h += x / somme))]; return [...monte, ...monte.slice(0, -1).reverse()]; }, [col]);
   // En pourcentage de la largeur et de la hauteur du bandeau.
-  const X = (u) => 4 + 90 * u; const Y = (u) => { const i = Math.min(n - 1, Math.floor(u * n)); return 70 - 46 * (crete[i] + (crete[i + 1] - crete[i]) * (u * n - i)); };
-  const mont = useMemo(() => {
-    // Des facettes : sous chaque tronçon, une grande face, claire ou sombre selon sa pente, et une petite entre deux.
-    const { pente } = paysageDe(col); const alea = hasard(col.id + 'profil'); const P = (i) => (i < 0 ? [0, Y(0) + 5] : i > n ? [100, Y(1) + 13] : [X(i / n), Y(i / n)]); const pied = Array.from({ length: n + 2 }, (_, i) => [i > n ? 100 : (P(i - 1)[0] + P(i)[0]) / 2 + (alea() - 0.5) * 2.4, 100]); const lots = [];
-    const face = (l, i, clarte) => { const c = eclairer(etape(pente, i / n), clarte); const k = deNuit(col, Math.max(1, Math.min(n, i))) ? melange(c, '#0f1738', 0.62) : c; lots.push({ d: `M${l.map((q) => q.map((v) => Math.round(v * 10) / 10).join(' ')).join('L')}Z`, fond: k, trait: k, large: 0.3 }); };
-    face([[0, 100], P(-1), pied[0]], 0, 1); for (let i = 0; i <= n + 1; i++) { const [a, b] = [P(i - 1), P(i)]; face([a, b, pied[i]], i, a[1] - b[1] > 2.6 ? 0.84 : 1.05); if (i <= n) face([b, pied[i], pied[i + 1]], i, 0.94); } return enSVG(lots);
-  }, [col]);
-  const pt = (i) => `${X(i / n)} ${Y(i / n)}`; const route = `M${Array.from({ length: n + 1 }, (_, i) => pt(i)).join('L')}`;
+  const X = (u) => 6 + 88 * u; const Y = (u) => { const i = Math.min(n - 1, Math.floor(u * n)); return 80 - 50 * (crete[i] + (crete[i + 1] - crete[i]) * (u * n - i)); }; const pt = (i) => `${X(i / n)} ${Y(i / n)}`; const suite = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => pt(a + i)).join('L'); const sous = (a, b) => `M${suite(a, b)}L${X(b / n)} 100L${X(a / n)} 100Z`;
+  const nuits = col.nuit ? (col.nuit[1] === N ? [[col.nuit[0] - 1, n + 1 - col.nuit[0]]] : [[col.nuit[0] - 1, col.nuit[1]], [n - col.nuit[1], n + 1 - col.nuit[0]]]) : []; const { pente } = paysageDe(col);
   const enRoute = !parties(sit) && e.recit; const la = Object.entries(s.joueurs).map(([id, j]) => ({ id, ...j, u: Math.min(enRoute?.[id]?.de ?? e.pilotes?.[id]?.pos ?? 0, total) / total })).filter((j) => e.pilotes?.[j.id] && !j.parti).sort((a, b) => (a.id === M.id) - (b.id === M.id));
   const places = []; for (const j of la) { const x = X(j.u); j.pres = places.filter((q) => Math.abs(q - x) < 3.5).length; places.push(x); }
   return (
     <div class="profil" role="img" aria-label={`Avancée des voitures : ${la.map((j) => `${j.nom} ${Math.round(100 * j.u)} %`).join(', ')}`}>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g dangerouslySetInnerHTML={{ __html: mont }} /><path class="crete-bord" d={route} vector-effect="non-scaling-stroke" /><path class="crete" d={route} vector-effect="non-scaling-stroke" /></svg>
-      <Icone nom="damier" taille={18} />
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={sous(0, n)} fill={pente[0]} />{nuits.map(([a, b]) => <path key={a} d={sous(a, b)} fill="#27325c" />)}<path class="crete" d={`M${suite(0, n)}`} vector-effect="non-scaling-stroke" /></svg>
+      <i class="fanion" style={{ top: `${Y(0.5)}%` }} /><Icone nom="damier" taille={17} />
       {la.map((j) => { const c = COULEURS_JOUEURS[j.couleur]; return <span key={j.id} class={classes('point', j.id === M.id && 'moi')} style={{ left: `${X(j.u)}%`, top: `${Y(j.u)}%`, marginLeft: `${j.pres * 8}px`, background: c.fond, color: c.encre }}>{initiale(j.nom)}</span>; })}
     </div>
   );
@@ -56,17 +47,17 @@ export function calculer({ s, e, cle, moi }) {
   const auBout = (a) => ({ ...a, carte: a.permise ? carteAuBout(e, p.pos, p.pos + a.avance, a.cle) : null, choisie: fait?.allure === a.cle });
   const allures = o.allures.map((a) => auBout({ ...a, avance: a.avance + (turbo ? o.turbo.bonus : 0), stand: p.pneus - a.pneus <= 0 || p.essence - a.essence <= 0 }));
   const raccourci = o.raccourci ? auBout({ cle: 'raccourci', nom: RACCOURCI.nom, avance: RACCOURCI.troncons * CASES, permise: true }) : null;
-  const cibles = [...allures.filter((a) => a.permise), ...(raccourci ? [raccourci] : [])].map((a) => ({ cle: a.cle, nom: a.nom, pos: p.pos + a.avance, choisie: a.choisie, eteinte: !!fait && !a.choisie }));
+  const cibles = [...allures.filter((a) => a.permise), ...(raccourci ? [raccourci] : [])].map((a) => ({ cle: a.cle, avance: a.avance, pos: p.pos + a.avance, choisie: a.choisie, eteinte: !!fait && !a.choisie }));
   return { voiture, o, p, fait, turbo, allures, raccourci, cibles };
 }
 // Ce qui attend au bout d'un choix : la même étiquette que sur la route, avec l'effet au lieu du nom.
 const Etiquette = ({ carte }) => carte && <span class={classes('carte', carte.bon ? 'bonne' : 'mauvaise')}><Icone nom={carte.icone} taille={14} />{carte.court}</span>;
 function Allures({ sit, k }) {
-  const { s, t } = sit; const { voiture, o, p, fait, turbo, allures, raccourci } = k; const reste = attendus(s, t).filter((j) => j.id !== M.id);
+  const { s, t, col } = sit; const { voiture, o, p, fait, turbo, allures, raccourci } = k; const reste = attendus(s, t).filter((j) => j.id !== M.id);
   const info = fait ? <p class="info attente" role="status">{!reste.length ? 'C’est noté. Tout le monde a choisi\u00a0!' : `C’est noté. On attend ${reste.length > 2 ? `${reste.length} pilotes` : enumerer(reste.map((j) => j.nom))}…`}</p>
     : p.limite ? <p class="info alerte"><Icone nom="panneau" taille={18} /><span>{p.limite === 'prudent' ? 'Route encombrée\u00a0: Prudent obligatoire' : 'On n’y voit rien\u00a0: pas d’Attaque'}</span></p>
       : p.risque ? <p class="info alerte"><Icone nom="flocon" taille={18} /><span>Ça glisse&nbsp;: {pct(p.risque)} de risque en plus</span></p>
-        : <p class="info"><Icone nom={o.troncon.cle} taille={18} /><b>{o.troncon.nom}</b><span class="atout">{o.troncon.lance ? 'Accélération' : 'Freinage'} <Note n={o.troncon.lance ? voiture.acceleration : voiture.freinage} /></span></p>;
+        : <p class="info"><Icone nom={o.troncon.cle} taille={18} /><b>{nomDuLieu(col, numero(p.pos)) || o.troncon.nom}</b><span class="atout">{o.troncon.lance ? 'Accélération' : 'Freinage'} <Note n={o.troncon.lance ? voiture.acceleration : voiture.freinage} /></span></p>;
   return <>
     {info}
     <div class="reserves"><Jauges p={p} />
@@ -101,11 +92,14 @@ function Recit({ sit }) {
       <span class={classes('issue', arrive && 'visible', x.bon === false && 'mal', x.bon && 'bien')}>{x.texte}{x.carte && <span class={classes('carte', x.carte.bon ? 'bonne' : 'mauvaise')}><Icone nom={x.carte.icone} taille={15} />{x.carte.nom}</span>}</span></li>); })}</ul>
     {M.solo && <p class="passer">Touche ici pour passer</p>}</div>;
 }
-// Ce qui t'arrive à toi s'affiche en grand sur la piste.
-function Surprise({ sit }) {
-  useTic(200); const { e } = sit; const r = e.phase === 'recit' && e.recit?.[M.id]; if (!r) return null; const t = heure() - e.debut; if (t < DEPART + ROULE - 100) return null;
-  const x = r.issue === 'sortie' ? { icone: 'virages', nom: 'Sortie de route', texte: 'Tu restes sur place ce tour-ci.', bon: false } : r.issue === 'perdu' ? { icone: 'raccourci', nom: 'Perdu\u00a0!', texte: 'Ce n’était pas le bon chemin. Tu reviens sur la route.', bon: false } : r.imprevu && !r.evite ? IMPREVU[r.imprevu] : null;
-  return x && <div class={classes('surprise', x.bon ? 'bonne' : 'mauvaise')} role="status"><Icone nom={x.icone} taille={34} /><div><b>{x.nom}</b><p>{x.texte}</p></div></div>;
+// Ce qui s'affiche en grand sur la piste : l'endroit connu où tu arrives, la surprise qui t'y attend, la météo qui change. Le reste du temps, la météo tient en une étiquette.
+const quand = (e) => (e.phase === 'duel' || e.phase === 'verdict' || (e.phase === 'recit' && heure() > e.debut + DEPART + ROULE + 900) ? e.tour + 1 : e.tour); // une fois les voitures arrivées, c'est déjà le temps du tour suivant
+function Annonces({ sit }) {
+  useTic(200); const { e, col } = sit; const recit = e.phase === 'recit'; const r = recit ? e.recit?.[M.id] : null; const t = heure() - e.debut; const [de, vers] = r ? [numero(r.de), numero(r.vers)] : []; const N = montee(col);
+  const lieu = r && t > DEPART + ROULE * 0.7 && t < DEPART + ROULE + 1900 && vers !== de && r.vers < ligne(col) ? (de <= N && vers > N ? 'Le sommet\u00a0! On redescend' : nomDuLieu(col, vers)) : null;
+  const x = !r || t < DEPART + ROULE - 100 ? null : r.issue === 'sortie' ? { icone: 'virages', nom: 'Sortie de route', texte: 'Tu restes sur place ce tour-ci.', bon: false } : r.issue === 'perdu' ? { icone: 'raccourci', nom: 'Perdu\u00a0!', texte: 'Ce n’était pas le bon chemin. Tu reviens sur la route.', bon: false } : r.imprevu && !r.evite ? IMPREVU[r.imprevu] : null;
+  const arrive = recit && t > DEPART + ROULE + 900 && meteoArrive(e); const temps = meteo(e, quand(e)); const panneau = (y, sorte) => <div key={y.nom} class={classes('surprise', sorte)} role="status"><Icone nom={y.icone} taille={34} /><div><b>{y.nom}</b><p>{y.texte}</p></div></div>;
+  return <div class="annonces">{lieu && <p class="lieu-dit grand" role="status">{lieu}</p>}{x && panneau(x, x.bon ? 'bonne' : 'mauvaise')}{arrive && panneau(arrive, 'meteo')}{!lieu && !x && !arrive && temps && <p class="temps"><Icone nom={temps.icone} taille={18} /><b>{temps.nom}</b> {temps.reste > 1 ? `encore ${temps.reste} tours` : 'dernier tour'}</p>}</div>;
 }
 
 // ---------- Le duel ----------
@@ -136,21 +130,18 @@ export function Course() {
   const sit = situation(); const { s, e, t, pilote, col } = sit; const choix = e.phase === 'choix'; const intro = choix && t < e.debut + (e.intro || 0); const joue = choix && doitChoisir(s, M.id) && !intro;
   const k = joue ? calculer(sit) : null; const rangs = classement(s); const moi = rangs.find((j) => j.id === M.id); const duel = (e.phase === 'duel' || e.phase === 'verdict') && Object.values(e.duels || {})[0];
   const suivi = pilote ? M.id : duel ? duel.gagnant || duel.fort : rangs[0]?.id; const record = s.solo === 'chrono' ? records()[col.id]?.tours : null;
-  // Quand la voiture qu'on suit entre dans la nuit, le ciel s'assombrit avec elle.
-  const paysage = paysageDe(col); const noir = !paysage.nuit && deNuit(col, numero((parties(sit) ? null : e.recit?.[suivi]?.de) ?? s.etat.pilotes?.[suivi]?.pos ?? 0));
   const temps = !M.solo && (e.phase === 'duel' || choix) && !intro; const place = useRef(''); if (e.phase !== 'recit' || t > e.debut + DEPART + ROULE) place.current = !moi ? 'Spectateur' : e.tour > 1 || !choix ? `${rangEcrit(moi.rang)} sur ${rangs.length}` : '';
   return (
-    <main class={classes('course', (noir || paysage.nuit) && 'nocturne')} style={{ '--brume': noir ? '#2b3659' : paysage.brume }}>
-      <Horizon col={col}><i class="tombee" style={{ opacity: noir ? 1 : 0 }} /></Horizon>
+    <main class="course">
       <header class="barre"><button type="button" class="rond" aria-label="Menu" onClick={() => dialogue('menu')}><Icone nom="menu" /></button>
         <p><b>Tour {e.tour}</b><span>{s.solo === 'chrono' ? (record ? `Record\u00a0: ${pluriel(record, 'tour')}` : 'Premier essai') : place.current}</span></p>
         {temps ? <Chrono fin={finChrono(e)} duree={e.duree} /> : <span class="nom-col">{col.nom}</span>}</header>
       <Profil sit={sit} />
-      <div class="scene-piste"><Piste sit={sit} cibles={k ? k.cibles : []} suivi={suivi} /><Surprise sit={sit} />{intro && <Decompte e={e} />}</div>
+      <div class="scene-piste"><Piste sit={sit} cibles={k ? k.cibles : []} suivi={suivi} ciel={meteo(e, quand(e))?.ciel || null} /><Annonces sit={sit} />{intro && <Decompte e={e} />}</div>
       <section class={classes('tableau', k?.raccourci && 'haut')} onClick={passerRecit}>
         {e.phase === 'recit' ? <Recit sit={sit} /> : e.phase === 'duel' ? <Duel sit={sit} key={e.tour} /> : e.phase === 'verdict' ? <Verdict sit={sit} />
           : !pilote ? <Attente sit={sit} icone="horloge" titre="La course est déjà partie">Tu prendras le départ de la prochaine. En attendant, profite du spectacle.</Attente>
-            : intro ? <Attente sit={sit} icone="volant" titre="Sur la grille">Premier en haut du {col.nom.replace(/^Col /, 'col ')}&nbsp;: tu gagnes.</Attente>
+            : intro ? <Attente sit={sit} icone="volant" titre="Sur la grille">Monte au sommet, puis redescends&nbsp;: le premier revenu en bas gagne.</Attente>
               : pilote.stand ? <Attente sit={sit} icone="stand" titre="Arrêt au stand">Pneus neufs et plein d’essence. Tu repars au prochain tour.</Attente>
                 : <Allures sit={sit} k={k} />}
       </section>

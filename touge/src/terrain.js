@@ -1,17 +1,13 @@
 // Le col en relief : la pente en facettes, les murs, la route, les tunnels, les arbres, les rochers, la neige. Rien que des tracés, qui ne changent qu'avec le col.
 // Tout est peint de haut en bas de l'écran, donc du plus loin au plus près. Le soleil est haut, à gauche : ce qui regarde à droite est dans l'ombre.
 import { paysageDe } from '../donnees/paysages.js';
+import { etape, hasard } from './decor.js';
 import { tronconNumero } from './jeu.js';
 import { eclairer, melange } from './voiture.js';
 
 const { abs, cos, sin, min, max, floor, round, ceil, PI } = Math; const RAD = PI / 180;
 const f = (v) => round(v * 10) / 10; const ligne = (l) => `M${l.map((p) => `${f(p.x)} ${f(p.y)}`).join('L')}`; const plein = (l) => ligne(l) + 'Z'; const bouge = (p, x, y) => ({ ...p, x: p.x + x, y: p.y + y }); const xy = (l) => l.map(([x, y]) => ({ x, y }));
 const PIERRE = '#bdb5a6'; const BITUME = '#646a74'; const BLANC = '#ffffff'; const OMBRE = 'rgba(22,38,40,.2)';
-
-// Un hasard toujours pareil pour un même texte : le décor d'un col est identique sur tous les téléphones.
-export function hasard(texte) { let a = 7; for (const c of texte) a = (a * 31 + c.charCodeAt(0)) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-// Une couleur dans un dégradé en plusieurs étapes, à la hauteur k (0 : en bas, 1 : en haut).
-export const etape = (l, k) => { const z = max(0, min(0.9999, k)) * (l.length - 1); const i = floor(z); return l.length < 2 ? l[0] : melange(l[i], l[i + 1], z - i); };
 
 // ---------- Ce qui pousse et ce qui traîne sur la pente : posé en (x, y), de hauteur h ----------
 const ombreRonde = (x, y, h) => `M${f(x - h * 0.12)} ${f(y)}a${f(h * 0.33)} ${f(h * 0.1)} 0 1 0 ${f(h * 0.66)} 0a${f(h * 0.33)} ${f(h * 0.1)} 0 1 0 ${f(-h * 0.66)} 0z`;
