@@ -1,0 +1,27 @@
+{
+  "name": "touge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node construire.mjs",
+    "start": "node outils/jouer.mjs",
+    "essai": "node outils/essai.mjs",
+    "equilibre": "node outils/equilibre.mjs",
+    "voitures": "node outils/voitures.mjs",
+    "test": "node --test --test-concurrency=2 tests/*.test.mjs",
+    "test:rapide": "node --test tests/donnees.test.mjs tests/jeu.test.mjs tests/base.test.mjs"
+  },
+  "description": "Touge — la course de col au tour par tour, chacun sur son téléphone",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@fontsource/barlow": "6.0.1",
+    "@fontsource/barlow-condensed": "6.0.1",
+    "esbuild": "0.28.2",
+    "firebase": "13.5.1",
+    "jsqr": "1.4.0",
+    "pngjs": "7.0.0",
+    "preact": "11.3.0",
+    "qrcode": "1.5.4"
+  }
+}

@@ -1,0 +1,157 @@
+// Mesure l'équilibre du jeu, avec les chiffres de donnees/reglages.js :   npm run equilibre
+//   1. Le jeu parfait : le nombre moyen de tours qu'il faut à chaque voiture quand on choisit toujours le mieux (calcul exact).
+//   2. Des courses entières entre pilotes simulés : durée, duels, stands, sorties, et chances de gagner de chaque voiture.
+// Une minute environ, sur tous les cœurs de la machine.
+import os from 'node:os';
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
+import { COLS } from '../donnees/cols.js';
+import { TEMPERAMENTS } from '../donnees/fantomes.js';
+import * as R from '../donnees/reglages.js';
+import { VOITURES } from '../donnees/voitures.js';
+import * as J from '../src/jeu.js';
+
+// Un hasard qui donne toujours la même suite : deux mesures se comparent.
+export function suite(graine) {
+  let a = graine >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// ---------- 1. Le jeu parfait ----------
+// Pour chaque situation d'un pilote seul en piste (case, jauges, turbos, gêne du tour), le nombre moyen de tours qu'il lui reste en jouant au mieux.
+// Rend { tours } depuis le départ, et { part } : la part de chaque allure dans ces parties parfaites.
+const GENES = [null, 'normal', 'prudent'].flatMap((limite) => [false, true].map((glisse) => ({ limite, risque: glisse ? Math.max(...Object.values(J.IMPREVU).map((x) => x.effet.risque || 0)) : 0 })));
+const numeroGene = (limite, risque) => GENES.findIndex((g) => g.limite === (limite || null) && !!g.risque === !!risque);
+export function parfait(colId, voiture, poses) {
+  const col = J.colDe(colId); const arrivee = J.ligne(col);
+  const NP = R.PNEUS + 1; const NE = R.ESSENCE + 1; const NT = R.TURBOS_MAX + 1; const NG = GENES.length; const taille = NP * NE * NT * NG;
+  const cle = (pneus, essence, turbos, gene) => ((pneus * NE + essence) * NT + turbos) * NG + gene;
+  const V = Array.from({ length: arrivee }, (_, pos) => new Float64Array(taille).fill((arrivee - pos) / 2)); const borne = (x, max) => (x < 0 ? 0 : x > max ? max : x);
+  // Où l'on se retrouve à la fin du tour : [case, situation], ou null si la ligne est franchie.
+  const arriver = (de, pos, pneus, essence, turbos, allure) => {
+    if (pos >= arrivee) return null; const n = J.numero(pos); const x = n === J.numero(de) ? null : J.IMPREVU[poses.imprevus[J.cleT(n)]];
+    if (!x || (!x.bon && allure === 'prudent') || (x.si && x.si !== allure)) return [pos, cle(borne(pneus, R.PNEUS), borne(essence, R.ESSENCE), turbos, 0)];
+    const f = x.effet; const fin = Math.max(0, pos + (f.avance || 0)); if (fin >= arrivee) return null;
+    return [fin, cle(borne(pneus + (f.pneus || 0), R.PNEUS), borne(essence + (f.essence || 0), R.ESSENCE), Math.min(R.TURBOS_MAX, turbos + (f.turbos || 0)), numeroGene(f.limite, f.risque))];
+  };
+  const coupsDe = (pos, turbos, g) => {
+    const o = J.options({ col: colId, raccourcis: poses.raccourcis, pilotes: { x: { pos, turbos, ...GENES[g] } } }, 'x', voiture); const coups = [];
+    for (const a of o.allures) if (a.permise) for (const turbo of turbos ? [0, 1] : [0]) coups.push({ allure: a.cle, n: a.avance + turbo * o.turbo.bonus, pneus: a.pneus, essence: a.essence, turbos: turbos - turbo, rate: a.risque / 100, elan: a.elan ? Math.min(100, o.elan) / 100 : 0 });
+    if (o.raccourci) coups.push({ allure: 'raccourci', n: R.RACCOURCI.troncons * R.CASES, pneus: R.RACCOURCI.pneus, essence: R.RACCOURCI.essence, turbos, rate: R.RACCOURCI.perdu, elan: 0 });
+    return coups;
+  };
+  // Les issues possibles d'un coup : [probabilité, où].
+  const issues = (c, pos, pn, es) => {
+    const p2 = pn - c.pneus; const e2 = es - c.essence; const l = [[(1 - c.rate) * (1 - c.elan), arriver(pos, pos + c.n, p2, e2, c.turbos, c.allure)]];
+    if (c.elan) l.push([(1 - c.rate) * c.elan, arriver(pos, pos + c.n + 1, p2, e2, c.turbos, c.allure)]);
+    if (c.rate) l.push([c.rate, [pos, cle(borne(p2, R.PNEUS), borne(e2, R.ESSENCE), c.turbos, 0)]]);
+    return l;
+  };
+  const valeur = (l) => { let v = 1; for (const [p, ou] of l) if (ou) v += p * V[ou[0]][ou[1]]; return v; };
+  for (let passe = 0, ecart = 1; passe < 60 && ecart > 2e-3; passe++) {
+    ecart = 0;
+    for (let pos = arrivee - 1; pos >= 0; pos--) for (let turbos = 0; turbos < NT; turbos++) for (let g = 0; g < NG; g++) {
+      const coups = coupsDe(pos, turbos, g);
+      for (let pn = 0; pn < NP; pn++) for (let es = 0; es < NE; es++) {
+        let mieux = Infinity;
+        if (!pn || !es) mieux = 1 + V[pos][cle(R.PNEUS, R.ESSENCE, turbos, 0)]; else for (const c of coups) { const v = valeur(issues(c, pos, pn, es)); if (v < mieux) mieux = v; }
+        const k = cle(pn, es, turbos, g); const d = Math.abs(V[pos][k] - mieux); if (d > ecart) ecart = d; V[pos][k] = mieux;
+      }
+    }
+  }
+  // On rejoue depuis le départ, en suivant toutes les issues à la fois, pour savoir quelles allures servent.
+  const part = { prudent: 0, normal: 0, attaque: 0, raccourci: 0 }; const depart = cle(R.PNEUS, R.ESSENCE, R.TURBOS, 0); let ici = new Map([[depart, 1]]);
+  for (let tour = 0; tour < 60 && ici.size; tour++) {
+    const apres = new Map(); const poser = (ou, p) => { if (!ou) return; const k = ou[0] * taille + ou[1]; apres.set(k, (apres.get(k) || 0) + p); };
+    for (const [k, p] of ici) {
+      if (p < 1e-6) continue; const pos = Math.floor(k / taille); const r = k % taille; const g = r % NG; const turbos = Math.floor(r / NG) % NT; const es = Math.floor(r / NG / NT) % NE; const pn = Math.floor(r / NG / NT / NE);
+      if (!pn || !es) { poser([pos, cle(R.PNEUS, R.ESSENCE, turbos, 0)], p); continue; }
+      let mieux = null; for (const c of coupsDe(pos, turbos, g)) { const l = issues(c, pos, pn, es); const v = valeur(l); if (!mieux || v < mieux.v) mieux = { v, l, c }; }
+      part[mieux.c.allure] += p; for (const [q, ou] of mieux.l) poser(ou, p * q);
+    }
+    ici = apres;
+  }
+  const total = Object.values(part).reduce((x, y) => x + y, 0); for (const k of Object.keys(part)) part[k] /= total;
+  return { tours: V[0][depart], part };
+}
+
+// ---------- 2. Des courses entières ----------
+// Ce que coûte ou rapporte une carte, en cases, à vue de nez.
+const prixDe = (f) => (f.avance || 0) + (2.4 * (f.pneus || 0)) / R.PNEUS + (2.4 * (f.essence || 0)) / R.ESSENCE + 1.5 * (f.turbos || 0) - 0.025 * (f.risque || 0) - (f.limite === 'prudent' ? 1.3 : f.limite ? 0.5 : 0);
+// Un joueur « normal » : il regarde où il va tomber, évite ce qu'il voit, attaque quand le risque lui paraît raisonnable, garde ses turbos pour les lignes droites.
+export function joueurMoyen(etat, id, voiture, hasard) {
+  const o = J.options(etat, id, voiture); const p = etat.pilotes[id]; const col = J.colDe(etat.col); const arrivee = J.ligne(col); let mieux = null;
+  const ici = J.numero(p.pos);
+  const gain = (pos, allure) => { // ce que vaut une case d'arrivée, en cases
+    if (pos >= arrivee) return arrivee - p.pos + 1; const n = J.numero(pos); let g = pos - p.pos; if (n === ici) return g;
+    const x = J.carteVisible(etat, n); if (x === 'cachee') g -= allure === 'prudent' ? 0 : 0.4; else if (x && (x.bon || (allure !== 'prudent' && (!x.si || x.si === allure)))) g += prixDe(x.effet);
+    if (etat.raccourcis?.[J.cleT(n)]) g += 0.6; if (J.tronconNumero(col, n).lance) g += 0.3; return g;
+  };
+  const essayer = (choix, n, chance, elan, pneus, essence, prix) => {
+    const v = chance * ((1 - elan) * gain(p.pos + n, choix.allure) + elan * gain(p.pos + n + 1, choix.allure)) - Math.max(pneus / R.PNEUS, essence / R.ESSENCE) * 2.4 - prix + (hasard() - 0.5);
+    if (!mieux || v > mieux.v) mieux = { v, choix };
+  };
+  for (const a of o.allures) if (a.permise) {
+    essayer({ allure: a.cle }, a.avance, 1 - a.risque / 100, a.elan ? o.elan / 100 : 0, a.pneus, a.essence, 0);
+    if (o.turbo.reste && (o.troncon.lance || arrivee - p.pos <= 8)) essayer({ allure: a.cle, turbo: true }, a.avance + o.turbo.bonus, 1 - a.risque / 100, a.elan ? o.elan / 100 : 0, a.pneus, a.essence, 1);
+  }
+  if (o.raccourci) essayer({ allure: 'raccourci' }, R.RACCOURCI.troncons * R.CASES, 1 - R.RACCOURCI.perdu, 0, R.RACCOURCI.pneus, R.RACCOURCI.essence, 0);
+  return mieux.choix;
+}
+// Joue une course jusqu'au podium. pilotes = [{ voiture, humain } ou { voiture, fantome }]. Rend le classement et ce qui s'est passé.
+export function course(colId, pilotes, hasard) {
+  const joueurs = Object.fromEntries(pilotes.map((p, i) => [`j${i}`, { nom: `J${i}`, voiture: p.voiture, arrivee: i, ...(p.fantome ? { fantome: p.fantome } : {}) }]));
+  const salle = { reglages: { col: colId }, joueurs, presence: Object.fromEntries(Object.keys(joueurs).map((id) => [id, { c: { x: true } }])), etat: { phase: 'salon', partie: 0, tour: 0 } };
+  let t = 0; salle.etat = J.nouvelleCourse(salle, t, hasard); const bilan = { duels: 0, imprevus: 0, evites: 0, allures: { prudent: 0, normal: 0, attaque: 0, raccourci: 0 }, mi: null };
+  for (let garde = 0; garde < 1000 && salle.etat.phase !== 'podium'; garde++) {
+    const e = salle.etat; t = J.finChrono(e) + J.GRACE + 1;
+    if (e.phase === 'choix') { const c = {}; for (const [id, j] of Object.entries(joueurs)) if (!j.fantome && J.doitChoisir(salle, id)) c[id] = joueurMoyen(e, id, J.voitureDe(j.voiture), hasard); salle.choix = { [J.cleTour(e)]: c }; }
+    const s = J.suivante(salle, t, t, hasard); if (!s) continue; salle.etat = s;
+    if (!bilan.mi) { const t2 = Object.entries(s.pilotes).sort((a, b) => b[1].pos - a[1].pos); if (t2[0][1].pos >= J.ligne(J.colDe(colId)) / 2) bilan.mi = t2[0][0]; }
+    if (s.phase === 'recit') { bilan.duels += s.duels.length; if (s.duels.length) bilan.toursDuel = (bilan.toursDuel || 0) + 1; for (const r of Object.values(s.recit)) { if (r.imprevu) { bilan.imprevus++; if (r.evite) bilan.evites++; } if (r.allure) bilan.allures[r.allure]++; } }
+  }
+  const l = J.classement(salle); bilan.tours = salle.etat.tour; bilan.rangs = Object.fromEntries(l.map((j) => [j.id, j.rang])); bilan.pilotes = salle.etat.pilotes; bilan.egaux = l.filter((j) => j.rang === 1).length > 1; bilan.ecart = l[0].pos - l[1].pos; bilan.dernier = l[0].pos - l.at(-1).pos; bilan.meneurGagne = bilan.rangs[bilan.mi] === 1; return bilan;
+}
+
+// ---------- Le partage du travail entre les cœurs, et l'affichage ----------
+const POSES = 2; const COURSES = 4000; // tirages d'imprévus par col pour le jeu parfait ; courses simulées par col
+function travail({ quoi, colId, graine }) {
+  const h = suite(graine);
+  if (quoi === 'parfait') { const poses = Array.from({ length: POSES }, () => J.poser(J.colDe(colId), h)); 
+    const faits = {}; const notes = (v) => `${v.acceleration}${v.tenue}${v.freinage}`; // mêmes notes, même résultat : inutile de refaire le calcul
+    for (const v of VOITURES) faits[notes(v)] ||= poses.map((p) => parfait(colId, v, p));
+    const part = {}; for (const l of Object.values(faits)) for (const r of l) for (const [k, x] of Object.entries(r.part)) part[k] = (part[k] || 0) + x / l.length / Object.keys(faits).length;
+    return { quoi, colId, part, tours: Object.fromEntries(VOITURES.map((v) => [v.id, faits[notes(v)].reduce((s, r) => s + r.tours, 0) / POSES])) };
+  }
+  const s = { quoi, colId, n: 0, tours: 0, liste: [], duels: 0, toursDuel: 0, ecart: 0, meneur: 0, stands: 0, sorties: 0, imprevus: 0, evites: 0, allures: { prudent: 0, normal: 0, attaque: 0, raccourci: 0 }, victoires: {}, departs: {}, egaux: 0, solo: 0, soloN: 0, fantomes: {}, fantomesN: {} };
+  for (let i = 0; i < COURSES; i++) {
+    const autos = J.melanger(VOITURES, h).slice(0, 4).map((v) => v.id);
+    const b = course(colId, autos.map((voiture) => ({ voiture })), h); s.n++; s.tours += b.tours; s.liste.push(b.tours); s.duels += b.duels; s.imprevus += b.imprevus; s.evites += b.evites; s.egaux += b.egaux ? 1 : 0; s.toursDuel += b.toursDuel || 0; s.ecart += b.ecart; s.meneur += b.meneurGagne ? 1 : 0;
+    for (const k of Object.keys(s.allures)) s.allures[k] += b.allures[k];
+    autos.forEach((a, k) => { s.departs[a] = (s.departs[a] || 0) + 1; if (b.rangs[`j${k}`] === 1) s.victoires[a] = (s.victoires[a] || 0) + 1; const p = b.pilotes[`j${k}`]; s.stands += p.stands || 0; s.sorties += p.sorties || 0; });
+    if (i % 2) continue; const f = J.tirerFantomes(R.FANTOMES, [autos[0]], h); const c = course(colId, [{ voiture: autos[0] }, ...f], h); s.soloN++; if (c.rangs.j0 === 1) s.solo++;
+    f.forEach((x, k) => { s.fantomesN[x.fantome] = (s.fantomesN[x.fantome] || 0) + 1; if (c.rangs[`j${k + 1}`] === 1) s.fantomes[x.fantome] = (s.fantomes[x.fantome] || 0) + 1; });
+  }
+  s.liste.sort((a, b) => a - b); s.liste = [0.05, 0.5, 0.95].map((q) => s.liste[Math.floor(q * s.liste.length)]); return s;
+}
+if (!isMainThread && workerData?.equilibre) parentPort.on('message', (m) => parentPort.postMessage(travail(m)));
+else if (isMainThread && process.argv[1]?.endsWith('equilibre.mjs')) {
+  const debut = Date.now(); const file = COLS.flatMap((c, i) => [{ quoi: 'parfait', colId: c.id, graine: 7 + i }, { quoi: 'courses', colId: c.id, graine: 70 + i }]).sort((a) => (a.quoi === 'parfait' ? -1 : 1)); const faits = [];
+  await Promise.all(Array.from({ length: Math.min(file.length, os.availableParallelism()) }, () => new Promise((fini, rate) => {
+    const w = new Worker(new URL(import.meta.url), { workerData: { equilibre: true } }); const suivant = () => { const m = file.shift(); if (m) w.postMessage(m); else { w.terminate(); fini(); } };
+    w.on('message', (r) => { faits.push(r); suivant(); }); w.on('error', rate); suivant();
+  })));
+  const parCol = (quoi) => COLS.map((c) => faits.find((f) => f.quoi === quoi && f.colId === c.id)); const P = parCol('parfait'); const C = parCol('courses'); const col = (x) => String(x).padStart(11); const pct = (a, b) => `${((100 * a) / b).toFixed(0)} %`;
+  const total = (f) => C.reduce((s, c) => s + f(c), 0); const lignes = VOITURES.map((v) => ({ v, tours: P.map((p) => p.tours[v.id]), gagne: total((c) => c.victoires[v.id] || 0) / total((c) => c.departs[v.id] || 0) })).map((l) => ({ ...l, moyenne: l.tours.reduce((a, b) => a + b, 0) / P.length })).sort((a, b) => a.moyenne - b.moyenne);
+  console.log('1. Le jeu parfait : tours nécessaires à une voiture seule en piste\n' + 'Voiture (Acc. Tenue Frein.)'.padEnd(30) + COLS.map((c) => col(c.id)).join('') + col('moyenne') + col('gagne*'));
+  for (const { v, tours, moyenne, gagne } of lignes) console.log(`${v.modele.slice(0, 20).padEnd(21)} ${v.acceleration} ${v.tenue} ${v.freinage}   ` + tours.map((x) => col(x.toFixed(2))).join('') + col(moyenne.toFixed(2)) + col(`${(gagne * 100).toFixed(1)} %`));
+  console.log('allures utiles (prudent, normal, attaque, raccourci)'.padEnd(30) + P.map((p) => ['prudent', 'normal', 'attaque', 'raccourci'].map((k) => (100 * p.part[k]).toFixed(0)).join('-')).map((x) => x.padStart(12)).join(''));
+  const g = lignes.map((l) => l.gagne * 100); console.log(`écart de la meilleure à la moins bonne : ${(lignes.at(-1).moyenne - lignes[0].moyenne).toFixed(2)} tour ; * victoires dans des courses à quatre joueurs moyens (25 % = équilibre) : de ${Math.min(...g).toFixed(1)} à ${Math.max(...g).toFixed(1)} %\n`);
+  console.log('2. Des courses à quatre joueurs moyens'.padEnd(44) + COLS.map((c) => col(c.id)).join(''));
+  const ligne = (nom, f) => console.log(nom.padEnd(44) + C.map((c) => col(f(c))).join('')); const parPilote = (c) => c.n * 4;
+  ligne('tours par course', (c) => (c.tours / c.n).toFixed(1)); ligne('  de … à … (9 courses sur 10)', (c) => `${c.liste[0]}–${c.liste[2]}`); ligne('duels par course', (c) => (c.duels / c.n).toFixed(1)); ligne('stands par voiture', (c) => (c.stands / parPilote(c)).toFixed(1)); ligne('sorties de route par voiture', (c) => (c.sorties / parPilote(c)).toFixed(1));
+  ligne('imprévus par voiture (dont évités)', (c) => `${(c.imprevus / parPilote(c)).toFixed(1)} (${(c.evites / parPilote(c)).toFixed(1)})`); const somme = (c) => Object.values(c.allures).reduce((a, b) => a + b, 0); for (const k of ['prudent', 'normal', 'attaque', 'raccourci']) ligne(`choix ${k}`, (c) => pct(c.allures[k], somme(c)));
+  ligne('écart entre les deux premiers, en cases', (c) => (c.ecart / c.n).toFixed(1)); ligne('le meneur à mi-course gagne', (c) => pct(c.meneur, c.n)); ligne('premiers ex æquo', (c) => pct(c.egaux, c.n)); ligne(`un joueur moyen bat ${R.FANTOMES} fantômes`, (c) => pct(c.solo, c.soloN)); for (const t of Object.keys(TEMPERAMENTS)) ligne(`  victoires du fantôme ${t}`, (c) => pct(c.fantomes[t] || 0, c.fantomesN[t]));
+  // Estimation : à quatre, le plus lent met une bonne quinzaine de secondes à choisir, et un duel se choisit en huit secondes.
+  ligne('durée estimée à quatre, en minutes', (c) => (((c.tours / c.n) * (17 + (J.RECIT + 4 * J.RECIT_PILOTE + 2 * J.RECIT_SURPRISE) / 1000) + (c.toursDuel / c.n) * (8 + J.VERDICT / 1000)) / 60).toFixed(1));
+  console.log(`(${((Date.now() - debut) / 1000).toFixed(0)} s)`);
+}
