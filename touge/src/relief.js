@@ -24,7 +24,7 @@ export const ruban = (a, b) => { const d = trait(a, b); return d && d + 'z'; }; 
 const palette = { quand: null, faites: new Map() }; const nuance = (cle, faire) => { let c = palette.faites.get(cle); if (c === undefined) palette.faites.set(cle, (c = faire())); return c; };
 
 // Rend cinq calques, du fond vers nous : `arriere` (les voitures de derrière la montagne passent entre lui et le suivant), `avant`, puis `pic`, le rocher du sommet, `foule`, le public qui se tient devant lui, et `arche`, le portique du départ : on passe dessous.
-// Et aussi `bas`, à quelle hauteur de l'écran s'arrête la vallée, et `cache`, qui dit si un point du monde est caché par la montagne.
+// Et aussi `bas`, à quelle hauteur de l'écran s'arrête la vallée, `cache`, qui dit si un point du monde est caché par la montagne, et `gens`, la place que prend chaque spectateur sur l'écran.
 // V : la vue (cadrer). nuit : de 0 (plein jour) à 1. ciel, force : ce qui tombe ('pluie' ou 'neige'), et avec quelle force, de 0 à 1.
 // cibles : les cases peintes, { de, a, moitie, fond, cadre }, en places de la course (montagne.js, bords).
 // passages : les voitures qui roulent, { x, y, f }, que le public salue ; temps : l'horloge de ses sauts, en secondes.
@@ -37,7 +37,7 @@ export function dessiner(M, V, { nuit = 0, ciel = null, force = 0, passages = []
   const derriere = (x, y, h, marge) => { const F = pres(x, y); if (F > -3) return false; for (let k = 0.3; k < 1.3; k += 0.22) { const d = -F * k; if (M.sol(x + sp * d, y + cp * d) > h + d * MONTE + marge) return true; } return false; };
 
   // Les tracés d'une même tranche et d'une même couleur n'en font qu'un.
-  const lots = new Map(); const poser = (k, couche, d, fond, bord = null, large = 0, rond = false) => { if (!d) return; const cle = k * 100 + couche; const c = fond || bord; let la = lots.get(cle); if (!la) lots.set(cle, (la = [])); for (const t of la) if (t.c === c) { t.d += d; return; } la.push({ c, k, couche, d, fond, bord, large, rond }); };
+  const lots = new Map(); const poser = (k, couche, d, fond, bord = null, large = 0, bouts = '') => { if (!d) return; const cle = k * 100 + couche; const c = fond || bord; let la = lots.get(cle); if (!la) lots.set(cle, (la = [])); for (const t of la) if (t.c === c) { t.d += d; return; } la.push({ c, k, couche, d, fond, bord, large, bouts }); };
   // La nuit assombrit tout, sauf les lumières (une couleur qui commence par « ! »). La pluie ternit, la neige blanchit.
   const h0 = round(V.h0 * 4) / 4; const quand = [col.id, nuit, ciel, force, h0].join(); if (palette.quand !== quand) { palette.quand = quand; palette.faites.clear(); }
   const obscur = nuit * (pay.nuit ? 0.3 : 0.62); const teindre = (c) => (!c || c[0] === 'r' ? c : c[0] === '!' ? c.slice(1) : obscur ? nuance('nuit' + c, () => melange(c, NOIR, obscur)) : c);
@@ -55,10 +55,10 @@ export function dessiner(M, V, { nuit = 0, ciel = null, force = 0, passages = []
   // Un sommet n'est mis sur l'écran que si une facette tournée vers nous s'en sert.
   const nv = M.V.length; const vx = new Float64Array(nv); const vy = new Float64Array(nv); const vus = new Uint8Array(nv); const faces = []; const pente = new Map(); const total = M.H + 1; const seuil = (pay.neige < 1 ? pay.neige : 1.15) - 0.5 * gele;
   for (const t of M.F) {
-    if (face(t.n) < 0.004) continue; let x0 = 1e9; let x1 = -1e9; let y0 = 1e9; let y1 = -1e9;
+    const devant = face(t.n); if (devant < 0.004) continue; let x0 = 1e9; let x1 = -1e9; let y0 = 1e9; let y1 = -1e9;
     for (const k of t.f) { if (!vus[k]) { const q = voir(M.V[k]); vx[k] = q[0]; vy[k] = q[1]; vus[k] = 1; } const x = vx[k]; const y = vy[k]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (x1 < -8 || x0 > V.l + 8 || y1 < -8 || y0 > V.h + 8 || derriere(t.x, t.y, t.h, 1.5)) continue;
-    const F = pres(t.x, t.y); faces.push({ F, f: t.f, x0, x1, y0, y1 }); const z = borner(t.h / total, 0, 0.999); const blanc = z > seuil + t.lisiere ? 1 : 0; const e = round(z * 4); const n = round((clarte(t.n) + (t.d - 0.5) * 0.15) * 3); const teinte = (e * 32 + n + 16) * 2 + blanc; const k = rang(F); const cle = (k + 40) * 1024 + teinte;
+    const F = pres(t.x, t.y); faces.push({ F, f: t.f, x0, x1, y0, y1 }); const z = borner(t.h / total, 0, 0.999); const blanc = z > seuil + t.lisiere ? 1 : 0; const e = round(z * 4); const n = round((clarte(t.n) * min(1, devant * 4) + (t.d - 0.5) * 0.15) * 3); const teinte = (e * 32 + n + 16) * 2 + blanc; const k = rang(F); const cle = (k + 40) * 1024 + teinte;
     let lot = pente.get(cle); if (!lot) { const c = nuance(teinte, () => ternir(eclairer(brumeux(blanc ? NEIGE : etape(pay.pente, e / 4), (e / 4) * total), (blanc ? 0.7 : 0.64) + (n / 3) * (blanc ? 0.42 : 0.52)), 0.8)); pente.set(cle, (lot = { k, couche: 0, d: '', fond: c, bord: c, large: 0.9 })); }
     let x = round(vx[t.f[0]] * FIN); let y = round(vy[t.f[0]] * FIN); let d = 'M' + x + ' ' + y + 'l'; for (let i = 1; i < t.f.length; i++) { const a = round(vx[t.f[i]] * FIN); const b = round(vy[t.f[i]] * FIN); d += (a - x) + ' ' + (b - y) + ' '; x = a; y = b; } lot.d += d + 'z';
   }
@@ -70,21 +70,21 @@ export function dessiner(M, V, { nuit = 0, ciel = null, force = 0, passages = []
   const cachee = (i) => { const p = P[min(M.bout, i)]; return p.a < M.aH && derriere(p.x, p.y, p.h, 0.8); };
   const bouts = []; let bout = null; let vu = true;
   for (let i = 0; i < M.bout; i++) { if (P[i].tiret) { let j = i + 1; while (j < M.bout && !P[j].tiret) j++; vu = !cachee(i) || !cachee(j); } if (!vu) { bout = null; continue; } const q = viser(i); const r = viser(i + 1); const F = rang((q.c[3] + r.c[3]) / 2); const k = q.haut ? max(PLATEAU, F) : F; if (bout?.k !== k) bouts.push((bout = { k, l: [q] })); bout.l.push(r); }
-  const pose = M.tJ - 0.3; const routes = [];
+  const pose = M.tJ - 0.3; const routes = []; const enTravers = ({ p: { t }, li, le }) => (t > -0.01 && t < pose && abs(t - round(t)) < 0.01 ? trait([li, le]) : ''); // la ligne blanche entre deux tronçons
   for (const { k, l } of bouts) {
     if (dehors(l.map((q) => q.c), 5 * m)) continue; const c = k === PLATEAU ? 11 : 1; let lignes = ''; const passe = l.filter((q) => q.p.t < M.tJ + 0.1);
     // Le mur et son ombre au sol, par morceaux de même couleur.
     let mur = null; let ombre = null; const finir = () => { if (mur) poser(k, c + 1, ruban(mur.h, mur.b), mur.c, mur.c, 0.7); mur = null; }; const lever = () => { if (ombre) poser(ombre.k, c, ruban(ombre.h, ombre.b), OMBRE); ombre = null; };
     for (let i = 0; i + 1 < l.length; i++) {
       const q = l[i]; const r = l[i + 1]; const { t } = q.p; routes.push({ F: (q.c[3] + r.c[3]) / 2, q: [q.e, r.e, r.i, q.i], h: q.p.h });
-      if (q.p.tiret && t < pose) { lignes += trait([q.c, voir(q.p.tiret)]); if (q.p.piquet) lignes += `M${f(q.e[0])} ${f(q.e[1])}v${f(-0.5 * q.e[2])}`; if (t > -0.01 && abs(t - round(t)) < 0.01) lignes += trait([q.li, q.le]); }
+      if (q.p.tiret && t < pose) { lignes += trait([q.c, voir(q.p.tiret)]) + enTravers(q); if (q.p.piquet) lignes += `M${f(q.e[0])} ${f(q.e[1])}v${f(-0.5 * q.e[2])}`; }
       if ((q.p.mur < 0.03 && r.p.mur < 0.03) || (r.e[0] - q.e[0]) * (q.b[1] - q.e[1]) - (r.e[1] - q.e[1]) * (q.b[0] - q.e[0]) <= 0) { finir(); lever(); continue; } // pas de mur, ou un mur qui regarde de l'autre côté
       const pierre = peinte(PIERRE, 0.8 + clarte([-q.p.ty, q.p.tx, 0]) * 0.42, 0.6, 6); if (mur?.c !== pierre) { finir(); mur = { c: pierre, h: [q.e], b: [q.b] }; } mur.h.push(r.e); mur.b.push(r.b); routes[routes.length - 1].q = [q.e, q.b, r.b, r.e, r.i, q.i]; // le mur cache, lui aussi
       const au = (z) => { const a = 0.75 * m * min(1, z.p.h / 2); return [z.b[0] + a * 0.4, z.b[1] + a]; }; const kO = k === PLATEAU ? k : rang(pres(q.p.x - q.p.ty * (W + 2.4), q.p.y + q.p.tx * (W + 2.4))); if (ombre?.k !== kO) { lever(); ombre = { k: kO, h: [q.b], b: [au(q)] }; } ombre.h.push(r.b); ombre.b.push(au(r));
     }
-    finir(); lever();
+    finir(); lever(); lignes += enTravers(l[l.length - 1]); // le morceau suivant est peut-être peint avant celui-ci, qui en recouvrirait la moitié
     const dedans = l.filter((q) => q.p.t < M.tJ - 0.05); const bord = passe.map((q) => [q.e[0], q.e[1] + 0.8]); poser(k, c + 2, ruban(l.map((q) => q.e), l.map((q) => q.i)), bitume, bitume, 0.8);
-    if (bord.length > 1) poser(k, c + 3, trait(bord), null, PARAPET, 2.2); if (dedans.length > 1) lignes += trait(dedans.map((q) => q.li)) + trait(dedans.map((q) => q.le)); poser(k, c + 4, lignes, null, LIGNES, 1.2);
+    if (bord.length > 1) poser(k, c + 3, trait(bord), null, PARAPET, 2.2, 'square'); if (dedans.length > 1) lignes += trait(dedans.map((q) => q.li)) + trait(dedans.map((q) => q.le)); poser(k, c + 4, lignes, null, LIGNES, 1.2, 'square');
   }
 
   // Où mènerait chaque choix : la case est peinte sur la route, dans un cadre. Chaque morceau va dans la tranche de la route qui le porte, pour n'être recouvert par aucune autre.
@@ -106,18 +106,18 @@ export function dessiner(M, V, { nuit = 0, ciel = null, force = 0, passages = []
     if (!t.bas && t.h / M.H > pay.arbres) continue; const p = pr(t.x, t.y, t.h); if (dehors([p], 3 * m) || derriere(t.x, t.y, t.h, 2.6)) continue; const formes = arbre(pay.genre, t.haut * p[2]); const i = floor(t.c * pay.feuillage.length); const k = rang(p[3]); const x = f(p[0]); const y = f(p[1]);
     for (let j = 0; j < 2; j++) poser(k, 7 + j / 10, formes[j](x, y), nuance(`arbre${i}${j}`, () => ternir(melange(pay.feuillage[i][j], pay.brume, loin * 0.3), 0.7)));
   }
-  border(M, V, { pr, rang, poser, face, clarte, dehors, derriere, nuit, pay, passages, temps, peinte });
+  const gens = []; border(M, V, { pr, rang, poser, face, clarte, dehors, derriere, nuit, pay, passages, temps, peinte, gens });
 
   // ---------- Du fond vers nous ----------
   const l = [...pente.values()]; for (const la of lots.values()) l.push(...la); for (const t of l) t.ordre = t.k * 100 + t.couche; l.sort((a, b) => a.ordre - b.ordre);
-  const calques = { arriere: [], avant: [], foule: [], arche: [] }; for (const t of l) calques[t.k < 0 ? 'arriere' : t.k < FOULE_SOMMET ? 'avant' : t.k === ARCHE ? 'arche' : 'foule'].push({ ordre: t.ordre, d: t.d, fond: teindre(t.fond), trait: teindre(t.bord), large: t.large && f(t.large), rond: t.rond });
+  const calques = { arriere: [], avant: [], foule: [], arche: [] }; for (const t of l) calques[t.k < 0 ? 'arriere' : t.k < FOULE_SOMMET ? 'avant' : t.k === ARCHE ? 'arche' : 'foule'].push({ ordre: t.ordre, d: t.d, fond: teindre(t.fond), trait: teindre(t.bord), large: t.large && f(t.large), bouts: t.bouts });
   // Un point du monde est-il caché ? Oui, si une pente ou une route plus proche de nous passe devant lui.
   let sommet = null; const auSommet = () => (sommet ||= [rond(M.plateau, M.H, 24), [pr(-PIC * cp, PIC * sp, M.H), pr(PIC * cp, -PIC * sp, M.H), pr(0, 0, M.H + 6.6)]]); // le replat et son rocher
   const cache = (x, y, h) => {
     const [X, Y, , F] = pr(x, y, h); if (h < M.H - 1 && F < 0 && auSommet().some((q) => dansPolygone(X, Y, q))) return true;
     return faces.some((g) => g.F > F + 1.6 && X > g.x0 && X < g.x1 && Y > g.y0 && Y < g.y1 && dansPolygone(X, Y, g.f.map((k) => [vx[k], vy[k]]))) || routes.some((g) => g.F > F + 1.6 && g.h > h + 1 && dansPolygone(X, Y, g.q));
   };
-  return { ...calques, pic: pic(M, V, { pr, face, clarte, pay, peinte }).map((t) => ({ ...t, fond: teindre(t.fond), trait: teindre(t.trait), large: t.large && t.large * FIN })), bas, cache };
+  return { ...calques, pic: pic(M, V, { pr, face, clarte, pay, peinte }).map((t) => ({ ...t, fond: teindre(t.fond), trait: teindre(t.trait), large: t.large && t.large * FIN })), bas, cache, gens };
 }
 function dansPolygone(x, y, l) { let dans = false; for (let i = 0, j = l.length - 1; i < l.length; j = i++) { const [a, b, c, d] = [l[i][0], l[i][1], l[j][0], l[j][1]]; if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) dans = !dans; } return dans; }
 // Les arbres : la moitié au soleil, puis la moitié à l'ombre. Chaque taille n'est dessinée qu'une fois, au demi-pixel près ; il ne reste qu'à la poser à sa place.

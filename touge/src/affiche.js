@@ -10,7 +10,7 @@ const L = 400; const H = 440; const vues = {};
 const arrondi = (x) => Math.round(x * 100) / 100;
 
 // Rend { l, h, svg } : la taille du dessin et ce qu'il contient. `places` : où en est chaque voiture dans la course (montagne.js) ; `phi` : de quel côté on regarde la montagne ; `metre` : son échelle ; `cx`, `cime` : où se dresse le sommet ; `brume` : l'ovale où la vallée se perd dans la brume (son centre, sa largeur, sa hauteur), pour que le titre s'y lise sans rien derrière.
-export function affiche(voiture, couleur, { places = [10.1, 8.7, 12.7], phi = 0.88, metre = 8, cx = 288, cime = 30, brume = [60, 14, 262, 118] } = {}) {
+export function affiche(voiture, couleur, { places = [10.1, 8.7, 12.7], phi = 0.76, metre = 8, cx = 288, cime = 30, brume = [60, 14, 262, 118] } = {}) {
   const M = montagne(LACETS); const V = { phi, h0: M.H, m: metre, cx, cy: cime + 7.6 * metre, l: L, h: H }; const pr = projeter(V);
   const calques = (vues[[phi, metre, cx, cime]] ||= (() => { const D = dessiner(M, V); return Object.fromEntries(['arriere', 'avant', 'pic', 'foule', 'arche'].map((x) => [x, `<g transform="scale(${1 / FIN})">${enSVG(D[x])}</g>`])); })());
   const autos = [[voiture, couleur], [voiture === 'soupape' ? 'kaiju' : 'soupape', couleur === 2 ? 0 : 2], [voiture === 'poneys' ? 'cuppa' : 'poneys', couleur === 4 ? 1 : 4]].map(([v, c], i) => {

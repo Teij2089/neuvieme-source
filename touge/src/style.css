@@ -142,7 +142,7 @@ h2 small { font: 500 1rem var(--texte); color: var(--gris); margin-left: 4px; }
 .depart .vitrine { position: static; flex: 1 0 auto; max-height: 340px; grid-template-rows: 1fr auto; border: 0; padding-bottom: 0; }
 .depart .scene { height: auto; min-height: 132px; }
 .depart .esprit { display: none; }
-.preparatifs { display: grid; gap: 12px; }
+.preparatifs { display: grid; gap: 12px; padding-bottom: 10px; }
 .preparatifs .deux { margin-top: 7px; }
 .preparatifs button { min-height: 72px; padding: 9px 12px 10px; display: flex; flex-direction: column; justify-content: center; gap: 4px; border-radius: 14px; background: var(--blanc); text-align: left; }
 .preparatifs button b { display: flex; align-items: center; gap: 7px; font: 700 1.3rem/1.05 var(--titre); white-space: nowrap; }
@@ -200,13 +200,14 @@ h2 small { font: 500 1rem var(--texte); color: var(--gris); margin-left: 4px; }
 /* La montagne occupe tout l'écran au-dessus du tableau de bord ; la barre et le profil flottent dessus. */
 .course { --haut: env(safe-area-inset-top); --barre: 54px; --profil: 40px; position: fixed; inset: 0; width: var(--large); margin: 0 auto; display: flex; flex-direction: column; background: var(--papier); padding-top: var(--haut); overflow: hidden; }
 .course > * { position: relative; }
-.barre { flex: none; z-index: 3; display: flex; align-items: center; gap: 10px; height: var(--barre); padding: 0 12px; }
+/* Le nom du col s'affiche en entier, ou pas du tout : sans la place, il passe à la ligne, hors de vue. */
+.barre { flex: none; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 24px 10px; height: var(--barre); padding: calc((var(--barre) - 46px) / 2) 12px 0; overflow: hidden; }
 .barre .rond, .barre p, .barre .nom-col, .profil, .temps { background: rgba(255, 255, 255, .92); color: var(--encre); }
 .barre p { display: flex; align-items: baseline; gap: 8px; height: 42px; line-height: 42px; padding: 0 14px; border-radius: 21px; white-space: nowrap; }
 .barre p b { font: 700 1.6rem/42px var(--titre); }
 .barre p span { font-weight: 700; }
 .barre p span:empty { display: none; }
-.barre .nom-col { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 42px; line-height: 42px; padding: 0 14px; border-radius: 21px; font-family: var(--titre); font-weight: 700; font-size: 1.15rem; }
+.barre .nom-col { margin-left: auto; white-space: nowrap; height: 42px; line-height: 42px; padding: 0 14px; border-radius: 21px; font-family: var(--titre); font-weight: 700; font-size: 1.15rem; }
 .barre .nom-col i { font-style: normal; }
 .chrono { position: relative; flex: none; margin-left: auto; width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--encre); }
 .chrono circle { fill: none; stroke: rgba(23, 25, 29, .16); stroke-width: 5; }
@@ -443,12 +444,14 @@ button.raccourci .carte { margin-left: auto; box-shadow: 0 0 0 2px currentColor;
   .vers-qr { width: 100px; } .plaque > b { font-size: 2.1rem; } .cote { gap: 6px; } .cote b { font-size: 1.25rem; } .virage { width: 46px; } .arrivee h1 { font-size: 2.35rem; } .socle { padding: 8px 3px; } .socle .nom { font-size: .92rem; }
 }
 @media (max-height: 600px) { .bouton { min-height: 54px; } .course { --barre: 50px; --profil: 34px; } .allure { min-height: 94px; padding-top: 13px; } .tableau { min-height: calc(206px + env(safe-area-inset-bottom)); } .tableau.haut { min-height: calc(258px + env(safe-area-inset-bottom)); } .etapes li { min-height: 50px; } .scene { height: 144px; } .vitrine { gap: 6px; padding-bottom: 9px; } .notes { gap: 3px; } .esprit { display: none; } .depart { gap: 9px; } .preparatifs { gap: 8px; } .preparatifs h2 { font-size: 1.25rem; } .preparatifs .deux { margin-top: 5px; } .preparatifs button { min-height: 62px; padding-block: 6px 7px; gap: 2px; } }
-@media (max-height: 600px) { .depart .scene { min-height: 92px; justify-content: flex-end; padding-right: 10px; } .depart .scene .auto { transform: scale(.66); transform-origin: 100% 100%; animation: none; } .depart .sol { height: 34px; } }
-@media (max-width: 389px) and (orientation: portrait) { .barre .nom-col i { display: none; } }
-@media (max-width: 374px) and (orientation: portrait) { .barre .nom-col { display: none; } }
+/* La voiture se pose à droite, à côté de son nom, sans pousser le reste : la scène prend la place qui reste. */
+@media (max-height: 700px) { .depart .scene { min-height: 100px; } .depart .scene .auto { position: absolute; right: 12px; bottom: 8px; transform: scale(.82); transform-origin: 100% 100%; animation: none; } }
+@media (max-height: 650px) { .depart .scene .auto { transform: scale(.73); } }
+@media (max-height: 600px) { .depart .scene { min-height: 88px; } .depart .scene h2, .depart .scene h2 small { font-size: 1.5rem; } .depart .scene .auto { transform: scale(.66); } .depart .sol { height: 34px; } }
+@media (max-width: 411px) and (orientation: portrait), (max-width: 799px) and (orientation: landscape) { .barre .nom-col i { display: none; } }
 /* Très peu de hauteur : petit téléphone debout, ou téléphone couché. */
 @media (max-height: 500px) {
-  .course { --barre: 46px; --profil: 30px; } .barre .rond, .chrono { width: 40px; height: 40px; } .barre p, .barre .nom-col { height: 36px; line-height: 36px; } .point { width: 16px; height: 16px; } .point.moi { width: 19px; height: 19px; }
+  .course { --barre: 46px; --profil: 30px; } .barre { padding-top: 3px; } .barre .rond, .chrono { width: 40px; height: 40px; } .barre p, .barre .nom-col { height: 36px; line-height: 36px; } .point { width: 16px; height: 16px; } .point.moi { width: 19px; height: 19px; }
   .tableau, .tableau.haut { min-height: 0; gap: 6px; padding-top: 7px; padding-bottom: calc(7px + env(safe-area-inset-bottom)); }
   .allures { margin-top: 7px; } .allure { min-height: 86px; padding-top: 11px; padding-bottom: 5px; } .turbo, button.raccourci { min-height: 44px; }
   .garage .scene { height: 92px; justify-content: flex-end; padding-right: 10px; } .garage .scene .auto { transform: scale(.66); transform-origin: 100% 100%; animation: none; } .scene h2 { top: 6px; } .sol { height: 34px; } .vitrine h2, .vitrine h2 small { font-size: 1.4rem; } .notes { font-size: .95rem; } .notes i { height: 8px; }
@@ -461,7 +464,7 @@ button.raccourci .carte { margin-left: auto; box-shadow: 0 0 0 2px currentColor;
 }
 /* Téléphone couché : la route à gauche, les commandes à droite. */
 @media (orientation: landscape) and (max-height: 540px) {
-  .course { width: min(100vw, 1000px); display: grid; grid-template: 'piste barre' auto 'piste profil' auto 'piste tableau' 1fr / 1fr 380px; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+  .course { width: min(100vw, 1000px); display: grid; grid-template: 'piste barre' auto 'piste profil' auto 'piste tableau' 1fr / 1fr min(380px, 52vw); padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
   .scene-piste { grid-area: piste; margin: 0; } .annonces { top: calc(var(--haut) + 10px); } .decompte { inset: 0; } .barre { grid-area: barre; } .profil { grid-area: profil; background: var(--sable); }  .barre .rond, .barre p, .barre .nom-col { background: var(--sable); }
   .tableau, .tableau.haut { grid-area: tableau; min-height: 0; } .tableau::before { display: none; }
   .accueil { width: min(100vw, 860px); height: 100dvh; min-height: 0; display: grid; grid-template: 'affiche choix' minmax(0, 1fr) 'etapes choix' auto / 1.2fr 1fr; column-gap: 28px; } .accueil .affiche { grid-area: affiche; margin-right: 0; border-radius: 0 0 16px 0; } .accueil .etapes { grid-area: etapes; } .accueil .choix { grid-area: choix; align-self: center; }
@@ -469,4 +472,5 @@ button.raccourci .carte { margin-left: auto; box-shadow: 0 0 0 2px currentColor;
   .garage .entete { grid-area: tete; min-height: 44px; } .garage .vitrine { grid-area: vitrine; position: static; margin: 0; padding: 0; border: 0; } .garage .scene { height: 84px; margin: 0; border-radius: 14px; padding-right: 26px; } .garage .nuancier { grid-area: couleurs; } .garage .pied { grid-area: pied; margin: 0; padding: 0; background: none; } .garage .catalogue { grid-area: liste; overflow-y: auto; align-content: start; padding: 12px 2px; } .garage .preparatifs { grid-area: liste; align-self: center; }
   .podium { width: min(100vw, 860px); display: grid; grid-template-columns: 1.1fr 1fr; align-content: start; gap: 8px 26px; } .podium > :not(.horizon) { grid-column: 2; } .podium > .horizon { height: 100%; right: 47%; } .podium .plan { height: 130px; } .podium .plan-1 { top: 58px; } .podium .plan-2 { top: 92px; } .podium .plan-3 { top: 130px; } .podium .brume { inset: 100px 0 0; background: linear-gradient(rgba(246, 246, 243, 0), var(--papier) 66%) !important; } .podium > .arrivee { grid-area: 1 / 1; } .podium > .marches { grid-area: 2 / 1 / span 12; align-self: start; } .arrivee + .marches + .bouton { grid-row: 1; align-self: end; } .podium > .pied { margin-inline: 0; padding-inline: 0; }
 }
+@media (orientation: landscape) and (max-width: 740px) { .allure small { font-size: .8rem; } .garage .scene h2, .garage .scene h2 small { font-size: 1.15rem; } .garage .scene .auto { transform: scale(.6); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

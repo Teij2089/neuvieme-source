@@ -40,23 +40,24 @@ const SCENES = {
   arrivee: course({ col: 'galibier', pos: [36, 38, 33, 39], etat: { imprevus: {}, raccourcis: {} } }),
   podium: course({ col: 'galibier', pos: [41, 38, 41, 30], etat: { phase: 'podium', tour: 15 }, pilotes: { moi: { fini: 15 }, f2: { fini: 15 } } })
 };
-test('en solo, chaque écran à chaque taille', async (t) => {
+test('à toutes les tailles', { concurrency: 2 }, (t) => Promise.all([t.test('en solo, chaque écran', seul), t.test('à six, le paddock et la course', aSix)]));
+async function seul(t) {
   const T = await dresser(t, { sansBase: true, vues: 'tailles' }); const file = Object.entries(TAILLES); const fautes = [];
-  await Promise.all([1, 2, 3].map(async () => { for (;;) {
+  await Promise.all([1, 2, 3, 4, 5].map(async () => { for (;;) {
     if (!file.length) return; const [taille, [width, height]] = file.shift(); const x = await T.tel(taille, { viewport: { width, height }, deviceScaleFactor: 1 }); const p = x.page; const voir = async (nom, plein) => { for (const f of await p.evaluate(`(${inspecter})(${!!plein})`)) fautes.push(`${taille}, ${nom} : ${f}`); await T.photo(x, `${taille}-${nom}`); };
     await voir('accueil'); if (!(await p.evaluate(() => [...document.querySelectorAll('.accueil .bouton')].every((b) => b.getBoundingClientRect().bottom <= innerHeight + 1)))) fautes.push(`${taille} : il faut défiler pour voir les trois boutons de l’accueil`); await x.bouton('Toutes les règles').click(); await p.waitForSelector('.feuille'); await voir('regles'); await p.keyboard.press('Escape'); await x.bouton('Rejoindre').click(); await voir('code'); await p.goBack(); await x.bouton('Solo').click(); await voir('solo'); await x.bouton('Choisir ma voiture').click(); await p.waitForSelector('.garage'); await attendre(350); await voir('garage');
     // Tout en bas du catalogue, la voiture choisie et ses notes se voient toujours, comme le bouton pour partir.
     await p.locator('.catalogue button').last().click(); await attendre(350); await voir('garage-en-bas'); for (const c of ['.vitrine .auto', '.vitrine h2', '.notes', '.pied .bouton']) { const b = await p.locator(c).boundingBox(); if (b.y < -1 || b.y + b.height > height + 1) fautes.push(`${taille} : ${c} hors de vue en bas du catalogue`); }
     // Les pneus et le réglage : les quatre réponses et le bouton tiennent sur l'écran, sans défiler.
-    await x.bouton('Prendre celle-ci').click(); await p.waitForSelector('.depart'); await attendre(350); await voir('avant-le-depart'); for (const e of await p.locator('.preparatifs button, .pied .bouton').all()) { const b = await e.boundingBox(); if (b.y < 0 || b.y + b.height > height + 1) fautes.push(`${taille} : il faut défiler pour voir « ${(await e.innerText()).split('\n')[0]} »`); }
+    await p.locator('.catalogue').getByRole('button', { name: 'Brique' }).click(); await x.bouton('Prendre celle-ci').click(); await p.waitForSelector('.depart'); await attendre(350); await voir('avant-le-depart'); const pied = await p.locator('.pied .bouton').boundingBox(); if (pied.y + pied.height > height + 1) fautes.push(`${taille} : il faut défiler pour partir`); for (const e of await p.locator('.preparatifs button').all()) { const b = await e.boundingBox(); if (b.y < 0 || (b.x < pied.x + pied.width && pied.x < b.x + b.width && b.y + b.height > pied.y - 6) || b.y + b.height > height + 1) fautes.push(`${taille} : « ${(await e.innerText()).split('\n')[0]} » ne se voit pas en entier`); }
     for (const [nom, s] of Object.entries(SCENES)) { await p.evaluate((v) => { localStorage.setItem('touge-course', v); }, JSON.stringify(s())); await p.goto(T.url + '#solo'); await p.reload(); await p.waitForSelector(nom === 'podium' ? '.podium' : '.course .tableau'); await attendre(nom === 'recit' ? 3500 : 250); if (nom !== 'podium') await voir(nom, true); else await voir(nom); }
     await x.contexte.close();
   } })); assert.deepEqual(fautes, []); assert.deepEqual(T.erreurs(), []);
-});
-test('à six, le paddock et la course à chaque taille', async (t) => {
+}
+async function aSix(t) {
   const T = await dresser(t, { vues: 'tailles-a-six' }); const { code, hote: lea } = await T.partie(['Léa', 'Tom']); const s = await T.salle(code); const noms = ['Maximilien-Luc', 'Wwwwwwwwwwwwww', 'Zoé', 'Papi'];
   const plus = Object.fromEntries(noms.map((nom, i) => ['jaaaaaa' + i, { nom, couleur: 2 + i, voiture: ['quenotte0tv', 'poneys0dr', 'inconnue', 'zuffen0tr'][i], arrivee: Date.now() + i }])); const prises = new Set(Object.values(s.joueurs).map((j) => j.couleur)); const libres = [0, 1, 2, 3, 4, 5].filter((c) => !prises.has(c)); Object.values(plus).forEach((j, i) => { j.couleur = libres[i]; });
   await T.base.ecrire(`touge/salles/${code}/joueurs`, { ...s.joueurs, ...plus }); await T.base.ecrire(`touge/salles/${code}/presence`, { ...s.presence, ...Object.fromEntries(Object.keys(plus).map((k) => [k, { c: { x: true } }])) }); await jusqua(async () => (await lea.page.locator('.pilotes li').count()) === 6, 'six pilotes'); const fautes = [];
   const tour = async (nom, plein) => { for (const [taille, [width, height]] of Object.entries(TAILLES)) { await lea.page.setViewportSize({ width, height }); await attendre(350); for (const f of await lea.page.evaluate(`(${inspecter})(${!!plein})`)) fautes.push(`${taille}, ${nom} : ${f}`); await T.photo(lea, `${taille}-${nom}`); } };
   await tour('paddock'); await lea.page.getByRole('button', { name: 'Agrandir le QR code' }).click(); await tour('inviter'); await lea.page.keyboard.press('Escape'); await lea.bouton('Au départ').click(); await lea.ecran('course'); await T.placer(code, { Léa: { pos: 9 } }, { intro: 0, duree: 600000, raccourcis: { t5: true } }); await lea.page.waitForSelector('button.raccourci'); await tour('raccourci', true); await lea.jouer('Normal'); await tour('attente', true); assert.match(await lea.page.locator('.info').innerText(), /On attend/); assert.deepEqual(fautes, []); assert.deepEqual(T.erreurs(), []);
-});
+}

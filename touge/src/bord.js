@@ -32,8 +32,9 @@ function installer(M) {
 
 // ---------- Dessiner ce qui se voit ----------
 // `o` : les outils de relief.js. poser(tranche, rang dans la tranche, tracé, couleur, trait, épaisseur, bouts ronds).
+// `gens` reçoit la place que chacun prend sur l'écran, { x, y (ses pieds), l, h }, en pixels.
 export function border(M, V, o) {
-  const { pr, rang, poser, dehors, derriere, passages, temps, nuit } = o; const B = bordDe(M);
+  const { pr, rang, poser, dehors, derriere, passages, temps, nuit, gens } = o; const B = bordDe(M);
   for (const l of B.barrieres) {
     const c = l[l.length >> 1]; if (derriere(...c, 2)) continue; const bas = l.map((q) => pr(q[0], q[1], q[2] + 0.3)); if (dehors(bas, 40)) continue; const haut = l.map((q) => pr(q[0], q[1], q[2] + 0.82));
     for (let i = 0; i + 1 < l.length; i++) poser(rang(bas[i][3]), 6, plein([bas[i], bas[i + 1], haut[i + 1], haut[i]]), BARRIERES[i % BARRIERES.length]);
@@ -41,9 +42,9 @@ export function border(M, V, o) {
   for (const g of B.gens) {
     const p = pr(g.x, g.y, g.h); if (dehors([p], 30) || derriere(g.x, g.y, g.h, 1.8)) continue; const k = g.haut && p[3] > 0 ? FOULE_SOMMET : rang(p[3]); // au sommet, devant le rocher et les voitures
     // Une voiture arrive : ils sautent, bras en l'air ; la nuit, les flashs partent.
-    let joie = 0; for (const v of passages) joie = max(joie, v.f * lisse((VOIT - hypot(v.x - g.x, v.y - g.y)) / 4)); const w = p[2] * g.z; const h = w * 0.88; const x = f(p[0]); const y = f(p[1] - joie * abs(sin(temps * (8 + 2 * g.ph) + g.ph * 6.3)) * 0.42 * h);
+    let joie = 0; for (const v of passages) joie = max(joie, v.f * lisse((VOIT - hypot(v.x - g.x, v.y - g.y)) / 4)); const w = p[2] * g.z; const h = w * 0.88; const x = f(p[0]); const y = f(p[1] - joie * abs(sin(temps * (8 + 2 * g.ph) + g.ph * 6.3)) * 0.42 * h); gens.push({ x: p[0], y: p[1], l: 0.55 * w, h: 1.9 * h });
     // Quelques traits : deux jambes, un corps, un point rond pour la tête, et les bras quand il les lève.
-    const [j, u] = [f(0.75 * h), f(0.11 * w)]; poser(k, 6.4, `M${x - u} ${y}v${-j}m${2 * u} ${j}v${-j}`, null, PANTALONS, 0.13 * p[2]); poser(k, 6.5, `M${x} ${y - f(0.7 * h)}v${f(-0.76 * h)}`, null, MAILLOTS[g.c], 0.48 * p[2]); poser(k, 6.6, `M${x} ${y - f(1.68 * h)}h1`, null, TETES[g.t], 0.38 * p[2], true);
+    const [j, u] = [f(0.75 * h), f(0.11 * w)]; poser(k, 6.4, `M${x - u} ${y}v${-j}m${2 * u} ${j}v${-j}`, null, PANTALONS, 0.13 * p[2]); poser(k, 6.5, `M${x} ${y - f(0.7 * h)}v${f(-0.76 * h)}`, null, MAILLOTS[g.c], 0.48 * p[2]); poser(k, 6.6, `M${x} ${y - f(1.68 * h)}h1`, null, TETES[g.t], 0.38 * p[2], 'round');
     if (joie > 0.2) { const leve = f(0.62 * h * min(1, joie * 1.4)); const [a, b, c] = [f(0.17 * w), f(0.36 * w), y - f(1.4 * h)]; poser(k, 6.55, `M${x - a} ${c}l${a - b} ${-leve}M${x + a} ${c}l${b - a} ${-leve}`, null, MAILLOTS[g.c], 0.14 * p[2]); }
     if (nuit > 0.3 && joie > 0.3 && sin(temps * 13 + g.ph * 60) > 0.86) poser(k, 6.7, `M${x + f(0.3 * w)} ${y + f(-1.7 * h) - 70}l16 54 54 16 -54 16 -16 54 -16 -54 -54 -16 54 -16z`, FLASH);
   }

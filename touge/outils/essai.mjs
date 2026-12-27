@@ -3,7 +3,9 @@
 //   npm run essai -- 6              à six
 //   npm run essai -- --emulateur    la même course sur une base locale, sans rien toucher en ligne
 // Joue la version publiée (docs/touge/), puis vérifie que sa salle est bien effacée et que rien n'a été lu ni écrit en dehors de touge/ : la base est partagée. Compter une à deux minutes à deux, trois à six.
+import { GOMMES, REGLAGES } from '../donnees/reglages.js';
 import { RACINE } from '../src/config.js';
+import * as J from '../src/jeu.js';
 import { lancerEmulateur } from '../tests/emulateur.mjs';
 import { chromium } from '../tests/playwright.mjs';
 import { servir } from '../tests/serveur.mjs';
@@ -11,6 +13,7 @@ import { IPHONE, PIXEL, telephone } from '../tests/telephones.mjs';
 
 const PILOTES = ['Léa', 'Tom', 'Zoé', 'Max', 'Nina', 'Hugo'];
 const noms = PILOTES.slice(0, Math.max(2, process.argv.map(Number).find((n) => n > 0) || 2));
+const PREPARATIONS = [['Tendres', 'Vitesse de pointe'], ['Durs', 'Tenue de route'], ['Tendres', 'Tenue de route'], ['Durs', 'Vitesse de pointe']]; const choix = (nom) => PREPARATIONS[PILOTES.indexOf(nom) % 4]; // à chacun ses pneus et son réglage : la base les voit tous passer
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const locale = process.argv.includes('--emulateur') ? await lancerEmulateur() : null;
@@ -40,7 +43,7 @@ const refus = (x) => x.page.locator('.arret h1, .annonce p').first().waitFor({ t
 async function rouler(x) {
   const [vite, sinon] = ['.allures:not(:has(.choisie)) .allure:not(.prudent):not(:disabled), .cotes:not(:has(.choisie)) .cote', '.allures:not(:has(.choisie)) .allure.prudent'].map((s) => x.page.locator(s));
   for (const fin = Date.now() + 8 * 60e3; !(await x.page.locator('.podium').count()); await attendre(250)) {
-    if (Date.now() > fin) throw new Error(`${x.nom} n’est toujours pas en haut au bout de huit minutes`);
+    if (Date.now() > fin) throw new Error(`${x.nom} n’est toujours pas arrivé au bout de huit minutes`);
     const n = await vite.count(); const bouton = n ? vite.nth(Math.floor(Math.random() * n)) : sinon;
     if (n || await sinon.count()) await bouton.click({ timeout: 1500 }).catch(() => { /* le tour vient de changer */ });
   }
@@ -48,18 +51,20 @@ async function rouler(x) {
 const podium = (x) => x.page.locator('.classement li').evaluateAll((l) => l.map((li) => ['.rang', '.nom', '.fait'].map((c) => li.querySelector(c).textContent.trim()).join(' ')).join(' | ').replaceAll(' (toi)', '').replaceAll('(toi)', ''));
 
 try {
-  const lea = await allumer(noms[0]); const code = await Promise.race([lea.creer(), refus(lea)]);
+  const lea = await allumer(noms[0]); const code = await Promise.race([lea.creer(null, choix(noms[0])), refus(lea)]);
   const base = new URL(locale ? locale.adresse : await lea.page.evaluate(() => JSON.parse(localStorage.getItem('touge-base')))); console.log(`Base : ${base.origin}\nPartie ${code} créée`);
-  for (const nom of noms.slice(1)) { const x = await allumer(nom); await Promise.race([x.rejoindre(code), refus(x)]); await lea.page.locator('.pilotes', { hasText: nom }).waitFor(); console.log(`${nom} est entré avec le code`); }
+  for (const nom of noms.slice(1)) { const x = await allumer(nom); await Promise.race([x.rejoindre(code, null, choix(nom)), refus(x)]); await lea.page.locator('.pilotes', { hasText: nom }).waitFor(); console.log(`${nom} est entré avec le code`); }
 
   await lea.bouton('Au départ').click(); const debut = Date.now(); await Promise.all(tels.map(rouler));
   const vus = await Promise.all(tels.map(podium)); console.log(`Podium après ${Math.round((Date.now() - debut) / 1000)} s : ${vus[0]}`);
   if (!vus[0] || new Set(vus).size > 1) throw new Error(`Les téléphones ne voient pas tous le même podium :\n${vus.join('\n')}`);
+  const lire = () => lea.page.evaluate(async (u) => (await fetch(u)).json(), `${base.origin}/${RACINE}/salles/${code}.json${base.search}`);
+  const { etat, joueurs } = await lire(); const mouilles = Array.from({ length: etat.tour }, (_, i) => i + 1).filter((t) => J.meteo(etat, t)); console.log(`${etat.tour} tours, ${mouilles.length ? `${J.meteo(etat, mouilles[0]).nom.toLowerCase()} du tour ${mouilles[0]} au tour ${mouilles.at(-1)}` : 'temps sec'}`);
+  for (const j of Object.values(joueurs)) { const v = J.voitureDe(j.voiture); console.log(`  ${j.nom} : ${v.marque} ${v.modele}, pneus ${GOMMES[v.gomme].nom.toLowerCase()}, réglage « ${REGLAGES[v.reglage].nom.toLowerCase()} »`); }
   const total = tels.reduce((n, x) => n + x.recu, 0); if (total) console.log(`Données reçues de la base : ${Math.round(total / 1024)} Ko pour tous les téléphones`);
 
   for (const x of tels) { await x.bouton('Quitter').click(); await x.page.waitForSelector('.accueil'); await attendre(1500); }
-  const reste = await lea.page.evaluate(async (u) => (await fetch(u)).json(), `${base.origin}/${RACINE}/salles/${code}.json${base.search}`);
-  if (reste !== null) throw new Error(`La salle ${code} n’a pas été effacée`);
+  if (await lire() !== null) throw new Error(`La salle ${code} n’a pas été effacée`);
   const dehors = [...chemins].filter((c) => !new RegExp(`^/${RACINE}(/|$)`).test(c)); if (dehors.length || !chemins.size) throw new Error(`Demandé en dehors de ${RACINE}/ : ${dehors.join(', ') || 'rien n’a été vu passer'}`);
   const erreurs = tels.flatMap((x) => x.erreurs.map((e) => `${x.nom} : ${e}`)); if (erreurs.length) throw new Error(erreurs.join('\n'));
   console.log(`Salle effacée, rien de lu ni d’écrit en dehors de ${RACINE}/ (${chemins.size} chemins vérifiés), aucune erreur : tout marche.`);

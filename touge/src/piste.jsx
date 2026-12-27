@@ -17,7 +17,7 @@ import { PLONGEE, ROUTE, faisceau, peindre } from './voiture.js';
 
 // Le récit d'un tour, en millisecondes : on lit les choix, les voitures roulent, puis les surprises agissent.
 export const DEPART = 900; export const ROULE = 1500; export const SURPRISE = DEPART + ROULE + 500; const RETOUR = 800;
-const { abs, cos, exp, max, min, round, sin } = Math; const RAD = Math.PI / 180; const PENCHE = cos(PLONGEE * RAD); const ALLONGE = 1.25; // les voitures sont dessinées un peu grandes, pour rester nettes quand elles s'approchent
+const { abs, cos, exp, max, min, round, sin } = Math; const RAD = Math.PI / 180; const PENCHE = cos(PLONGEE * RAD); const COUCHE = sin(PLONGEE * RAD); const ALLONGE = 1.25; // les voitures sont dessinées un peu grandes, pour rester nettes quand elles s'approchent
 const px = (x) => round(x * 10) / 10; const CALQUES = ['arriere', 'avant', 'pic', 'foule', 'arche']; // relief.js
 
 // ---------- Les montagnes au loin ----------
@@ -53,6 +53,7 @@ function Poteaux({ col, e, garder }) {
   });
 }
 const MAT = 38; const MAT_COURT = 22; // la hauteur du mât sous les plaques, en pixels
+const OURLET = 17; // ce que le tableau de bord recouvre du bas de la scène, sur un téléphone debout (style.css)
 // Où ils sont plantés : au bord de la route, côté montagne. Dans une épingle, derrière le public.
 const planter = (R, col, n) => { const a = R.lieu(2 * n - 1); const foule = tronconNumero(col, n).cle === 'epingle'; const [x, y] = R.enTravers(a, -W - (foule ? 2.6 : 0.5)); return { x, y, h: a.h + (foule ? 1.8 : 0) }; };
 
@@ -64,6 +65,16 @@ function peindreCases(cibles, col) {
     const pos = Number(cle); const [debut, large] = pos < arrivee ? [pos - 0.95, 0.9 / l.length] : [pos - 0.8, 0.74]; const moitie = abs(pos - 0.5 - (arrivee - 1) / 2) < 3.6; // près du sommet, on repasse au même endroit dans l'autre sens : seulement la voie où l'on roule
     return l.map((c, i) => ({ cle: c.cle, avance: c.avance, moitie, de: debut + i * large, a: debut + (i + 0.95) * large, ...PEINTURE[c.cle] }));
   });
+}
+// Où s'écrit « +2 » dans sa case : au milieu si rien ne le cache, sinon là où une voiture, un panneau ou le public le gêne le moins. `boite(s, u)` : la place qu'il prendrait à l'écran, s le long de la case (0 à 1), u en travers ; null si on ne peut pas l'y voir.
+const EN_LONG = [0.5, 0.36, 0.64, 0.25, 0.75, 0.16, 0.84]; const EN_TRAVERS = [0, 0.34, -0.34];
+function ouEcrire(boite, genes, travers, avant) {
+  let mieux = null;
+  for (const s of EN_LONG) for (const u of travers) {
+    const b = boite(s, u); if (!b) continue; let cout = 0.5 * abs(s - 0.5) + 0.3 * abs(u - travers[0]) - (avant && avant.s === s && avant.u === u ? 0.12 : 0);
+    for (const g of genes) { const x = min(b.x + b.l / 2, g.x + g.l / 2) - max(b.x - b.l / 2, g.x - g.l / 2); const y = min(b.y, g.y) - max(b.y - b.h, g.y - g.h); if (x > 0 && y > 0) cout += (x * y) / (b.l * b.h); } if (!mieux || cout < mieux.cout) mieux = { s, u, cout };
+  }
+  return mieux || avant || { s: 0.5, u: travers[0] };
 }
 
 // ---------- Les voitures ----------
@@ -94,7 +105,7 @@ export function Piste({ sit, cibles, suivi, ciel }) {
   }, [modeles]);
 
   // ---------- L'animation : elle ne tourne que lorsque quelque chose bouge ----------
-  const memoire = useRef({ vues: {}, tailles: {}, montes: {}, cam: { p: null, tourne: 0, leve: 0, nuit: null, force: 0, ciel: null }, doigt: { tourne: 0, leve: 0 } }).current; const etat = useRef(); etat.current = { e, joueurs, suivi, peintes, ciel }; const relancer = useRef(() => {});
+  const memoire = useRef({ vues: {}, tailles: {}, montes: {}, marques: {}, cam: { p: null, tourne: 0, leve: 0, nuit: null, force: 0, ciel: null }, doigt: { tourne: 0, leve: 0 } }).current; const etat = useRef(); etat.current = { e, joueurs, suivi, peintes, ciel }; const relancer = useRef(() => {});
   useEffect(() => {
     if (!dim) return undefined; const { l, h, haut, m } = dim; const { vues, cam, doigt } = memoire; el.calques ||= Object.fromEntries(CALQUES.map((x) => [x, calque(el[x])])); const metre = round(m * ALLONGE); const total = 2 * R.fin; const plantes = {}; let im = 0; let avant = 0;
     const ici = (id) => etat.current.e.pilotes[id].pos; const serrer = (pos) => ranger(R, [...etat.current.joueurs].sort((a, b) => a.arrivee - b.arrivee).map((j) => [j.id, pos(j.id)]));
@@ -137,20 +148,26 @@ export function Piste({ sit, cibles, suivi, ciel }) {
       for (const j of la) {
         const v = vues[j.id]; const auto = el.autos[j.id]; if (!v?.lieu || !auto) continue; const c = v.lieu; const q = pr(c.x, c.y, c.h); const cap = capDe(V, c); const F = q[3]; const nom = el.noms[j.id];
         const cachee = q[0] < -40 || q[0] > l + 40 || (F < 0 && !c.haut && [-1.5, 0, 1.5].filter((d) => D.cache(c.x + c.tx * d, c.y + c.ty * d, c.h + 0.7)).length > 1); auto.style.transform = `translate(${px(q[0])}px, ${px(q[1])}px) skewY(${round(-Math.atan(c.pente * PENCHE * cos(cap * RAD)) * 1000) / 1000}rad) scale(${round((q[2] / metre) * 1000) / 1000})`;
-        auto.style.zIndex = round((c.haut ? 1000 : F >= 0 ? 1100 : 500) + F * 10); auto.classList.toggle('loin', cachee); tourner(auto.firstChild, j, cap + v.travers * (abs(cap) > 90 ? -1 : 1), metre, nuit > 0.5); const y = q[1] - hautDe(j) * q[2] * 0.94; v.nom = cachee ? null : { x: q[0], y, l: j.id === M.id ? 34 : 18, h: 19 }; if (nom) { nom.style.transform = `translate(${px(q[0])}px, ${px(y)}px)`; nom.classList.toggle('loin', cachee); }
+        auto.style.zIndex = round((c.haut ? 1000 : F >= 0 ? 1100 : 500) + F * 10); auto.classList.toggle('loin', cachee); tourner(auto.firstChild, j, cap + v.travers * (abs(cap) > 90 ? -1 : 1), metre, nuit > 0.5); const y = q[1] - hautDe(j) * q[2] * 0.94; v.nom = cachee ? null : { x: q[0], y, l: j.id === M.id ? 34 : 18, h: 19 }; const [co, si] = [abs(cos(cap * RAD)), abs(sin(cap * RAD))]; const creux = (0.85 * co + 2.05 * si) * COUCHE * q[2]; v.boite = cachee ? null : { x: q[0], y: q[1] + creux, l: (4.1 * co + 1.7 * si) * q[2], h: 2 * creux + 1.1 * q[2] }; if (nom) { nom.style.transform = `translate(${px(q[0])}px, ${px(y)}px)`; nom.classList.toggle('loin', cachee); }
       }
       // Les panneaux tremblent quand une voiture passe. Aucun ne sort de l'écran, et celui qui en gênerait un autre monte au-dessus.
       const ou = Math.ceil(p / CASES); const proches = [-1, 0, 1, 2, 3].map((d) => borne(col, borner(ou + d, 1, 2 * R.N))); const poses = sale ? [] : la.filter((j) => vues[j.id]?.nom).map((j) => vues[j.id].nom); const { tailles, montes } = memoire;
       const plantesDevant = Object.entries(el.poteaux).map(([cle, poteau]) => { const n = Number(cle); const lieu = (plantes[n] ||= planter(R, col, n)); return { n, poteau, ...lieu, q: pr(lieu.x, lieu.y, lieu.h) }; }).sort((a, b) => b.q[3] - a.q[3]);
       for (const { n, poteau, x, y, h: z, q } of plantesDevant) {
-        const [mat, plaques] = poteau.children; const court = !proches.includes(n) || (!nomDuLieu(col, n) && carteVisible(e, n) === 'cachee'); const cachee = q[3] < 1 || q[0] < 0 || q[0] > l || q[1] < haut || D.cache(x, y, z + 1); poteau.classList.toggle('court', court); poteau.classList.toggle('loin', cachee); if (cachee) { delete montes[n]; continue; }
+        const [mat, plaques] = poteau.children; const court = !proches.includes(n) || (!nomDuLieu(col, n) && carteVisible(e, n) === 'cachee'); const cachee = q[3] < 1 || q[0] < 0 || q[0] > l || q[1] < haut || q[1] - (court ? MAT_COURT : MAT) > h - (haut ? OURLET : 2) || D.cache(x, y, z + 1); poteau.classList.toggle('court', court); poteau.classList.toggle('loin', cachee); if (cachee) { delete montes[n]; continue; }
         const [lp, hp] = (tailles[n + (court ? 'c' : '')] ||= [plaques.offsetWidth, plaques.offsetHeight]); const X = borner(q[0], lp / 2 + 5, l - lp / 2 - 5); const bas = q[1] - (court ? MAT_COURT : MAT); let but = 0;
         for (let k = 0; k < 4; k++) { const g = poses.find((b) => abs(b.x - X) < (b.l + lp) / 2 + 4 && bas - but > b.y - b.h - 4 && bas - but - hp < b.y + 4); if (!g) break; but = bas - g.y + g.h + 5; } poses.push({ x: X, y: bas - but, l: lp, h: hp });
         const m0 = montes[n] ?? but; const monte = (montes[n] = calme() || abs(but - m0) < 0.6 ? but : m0 + (but - m0) * (1 - exp(-dt / 70))); if (monte !== but) bouge = true;
         const f = passe(x, y, passages); poteau.style.transform = `translate(${px(q[0])}px, ${px(q[1])}px) rotate(${f ? px(sin(maintenant / 45 + n) * 5 * f) : 0}deg)`; plaques.style.transform = `translate(-50%, 0) translate(${px(X - q[0])}px, ${px(bas - q[1] - monte)}px)`; mat.style.height = `${px(q[1] - bas + monte + 4)}px`;
       }
       // Ce qui est peint sur la route : couché, à l'échelle de l'endroit.
-      for (const c of cases) { const marque = el.marques[c.cle]; if (!marque) continue; const b = place(R, (c.de + c.a) / 2, c.moitie ? 0.5 : 0); const q = pr(b.x, b.y, b.h); const k = (q[2] / 11) * (c.moitie ? 0.62 : 1); marque.classList.toggle('loin', q[3] < -1 && !b.haut); marque.style.transform = `translate(${px(q[0])}px, ${px(q[1])}px) translate(-50%, -50%) scale(${px(k * 100) / 100}, ${px(k * 62) / 100})`; }
+      const genes = cases.length ? [...poses, ...la.map((j) => vues[j.id]?.boite).filter(Boolean), ...D.gens] : [];
+      for (const c of cases) {
+        const marque = el.marques[c.cle]; if (!marque) continue; const au = (s, u) => { const b = place(R, c.de + (c.a - c.de) * s, u); const q = pr(b.x, b.y, b.h); return { b, q, k: (q[2] / 11) * (c.moitie ? 0.62 : 1) }; };
+        const boite = (s, u) => { const { b, q: [x, y, , F], k } = au(s, u); const g = { x, y: y + 8 * k, l: 30 * k, h: 16 * k }; return x < g.l / 2 + 2 || x > l - g.l / 2 - 2 || g.y - g.h < haut || g.y > h - (haut ? OURLET : 2) || (F < 0 && D.cache(b.x, b.y, b.h + 0.2)) ? null : g; };
+        const deja = memoire.marques[c.cle]?.de === c.de ? memoire.marques[c.cle] : null; const vise = ouEcrire(boite, genes, c.moitie ? [0.5] : EN_TRAVERS, deja?.vise); const va = deja && !calme() ? 1 - exp(-dt / 80) : 1; const [s, u] = ['s', 'u'].map((x) => (deja || vise)[x] + (vise[x] - (deja || vise)[x]) * va); memoire.marques[c.cle] = { de: c.de, vise, s, u }; if (abs(s - vise.s) + abs(u - vise.u) > 0.01) bouge = true;
+        const { b, q, k } = au(s, u); marque.classList.toggle('loin', q[3] < -1 && !b.haut); marque.style.transform = `translate(${px(q[0])}px, ${px(q[1])}px) translate(-50%, -50%) scale(${px(k * 100) / 100}, ${px(k * 62) / 100})`;
+      }
       if (bouge) im = requestAnimationFrame(image); else for (const v of Object.values(vues)) v.depart = null;
     };
     relancer.current = () => { if (!im) { avant = 0; im = requestAnimationFrame(image); } }; for (const v of Object.values(vues)) v.depart = null; image(performance.now()); relancer.current();
