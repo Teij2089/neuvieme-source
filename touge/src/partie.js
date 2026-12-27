@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { COLS } from '../donnees/cols.js';
 import { FANTOMES, GOMMES, JOUEURS_MAX, JOUEURS_MIN, REGLAGES } from '../donnees/reglages.js';
-import { VOITURES } from '../donnees/voitures.js';
+import { MYSTERE, VOITURES } from '../donnees/voitures.js';
+import { AUTOCOLLANTS } from '../donnees/autocollants.js';
 import * as B from './base.js';
 import { COULEURS_JOUEURS } from './couleurs.js';
 import * as J from './jeu.js';
@@ -12,10 +13,11 @@ import * as P from './progression.js';
 import { nettoyerPseudo } from './textes.js';
 
 // L'état de ce téléphone.
-//   vue, but : l'écran hors course (accueil, code, pseudo, solo, garage, depart) et ce qu'on est en train de faire (creer, rejoindre, solo, changer)
+//   vue, but : l'écran hors course (accueil, code, pseudo, solo, garage, deco, depart) et ce qu'on est en train de faire (creer, rejoindre, solo, changer)
 //   code, id : la salle et le joueur de ce téléphone ; salle : undefined tant qu'elle charge ; solo : true si la salle est dans le téléphone
+//   police   : le mode police est-il demandé pour la partie qu'on prépare ? Non, tant qu'on ne l'a pas allumé
 //   coupure  : depuis quand la connexion est perdue (0 : tout va bien)
-export const M = { vue: 'accueil', but: null, code: null, id: null, salle: undefined, solo: false, occupe: false, coupure: 0, panne: null, message: null, dialogue: null, autrePlace: null, turbo: false };
+export const M = { vue: 'accueil', but: null, code: null, id: null, salle: undefined, solo: false, occupe: false, coupure: 0, panne: null, message: null, dialogue: null, autrePlace: null, turbo: false, police: false };
 const noter = (e) => console.warn('Touge :', e?.message || e); // un refus de la base (le tour vient de finir, la salle vient de fermer) ne dérange pas le joueur
 const abonnes = new Set(); export const maj = () => abonnes.forEach((f) => f({}));
 export function useJeu() { const [, f] = useState(); useEffect(() => { abonnes.add(f); return () => abonnes.delete(f); }, []); return M; }
@@ -55,7 +57,7 @@ const auHasard = (l) => l[Math.floor(Math.random() * l.length)];
 const tirage = { couleur: Math.floor(Math.random() * COULEURS_JOUEURS.length), voiture: auHasard(VOITURES).id };
 export function profil() {
   const p = memoire.lire('profil') || {}; const parmi = (liste, x) => (Object.keys(liste).includes(x) ? x : Object.keys(liste)[0]);
-  return { nom: p.nom || '', couleur: COULEURS_JOUEURS[p.couleur] ? p.couleur : tirage.couleur, voiture: VOITURES.some((v) => v.id === p.voiture) ? p.voiture : tirage.voiture, gomme: parmi(GOMMES, p.gomme), reglage: parmi(REGLAGES, p.reglage) };
+  return { nom: p.nom || '', couleur: COULEURS_JOUEURS[p.couleur] ? p.couleur : tirage.couleur, autocollant: AUTOCOLLANTS.some((a) => a.id === p.autocollant) ? p.autocollant : null, plaque: J.nettoyerPlaque(p.plaque), voiture: VOITURES.some((v) => v.id === p.voiture) || (p.voiture === MYSTERE.id && P.mystereOuvert()) ? p.voiture : tirage.voiture, gomme: parmi(GOMMES, p.gomme), reglage: parmi(REGLAGES, p.reglage) };
 }
 export const garderProfil = (plus) => memoire.ecrire('profil', { ...profil(), ...plus });
 // Le pilote tel qu'il entre dans une salle : sa voiture y est déjà chaussée et réglée.
@@ -72,7 +74,7 @@ export const soloEnCours = () => { const s = soloRange(); return s?.etat.phase =
 let couper = null; let signal = null; let premier = true; let fermeture = 0;
 const ouvrir = () => { clearTimeout(fermeture); return B.ouvrirBase(); };
 export const creer = () => tenter(async () => {
-  await ouvrir(); const { code, id } = await B.creerSalle(pilote(), P.colChoisi()); suivre(code); prendrePlace(id);
+  await ouvrir(); const { code, id } = await B.creerSalle(pilote(), { col: P.colChoisi(), police: M.police }); suivre(code); prendrePlace(id);
 });
 export const chercher = (code) => tenter(async () => {
   await ouvrir(); suivre(code); Object.assign(M, { vue: 'pseudo', but: 'rejoindre' }); if (codeAdresse() !== code) history.pushState({ vue: 'pseudo', but: 'rejoindre' }, '', ici(code));
@@ -80,8 +82,8 @@ export const chercher = (code) => tenter(async () => {
 export const rejoindre = (place = null) => tenter(async () => { prendrePlace(await B.rejoindre(M.code, M.salle, { ...pilote(), place })); });
 export const reprendrePlace = () => tenter(async () => { const { id, ...j } = M.autrePlace; prendrePlace(await B.rejoindre(M.code, M.salle, { ...j, place: id })); });
 // Au salon : une autre voiture, une autre couleur, d'autres pneus. On part de ce qu'on a choisi pour cette partie.
-export function retourGarage() { const { couleur, voiture } = M.salle.joueurs[M.id]; const { id, gomme, reglage } = J.voitureDe(voiture); garderProfil({ couleur, voiture: id, gomme, reglage }); aller('garage', 'changer'); }
-export const changerVoiture = () => tenter(async () => { await B.rejoindre(M.code, M.salle, { ...pilote(), nom: M.salle.joueurs[M.id].nom, place: M.id }); history.go(-2); }); // retour au salon, par-dessus le garage
+export function retourGarage() { const { couleur, voiture } = M.salle.joueurs[M.id]; const { id, gomme, reglage, autocollant, plaque } = J.voitureDe(voiture); garderProfil({ couleur, voiture: id, gomme, reglage, autocollant, plaque }); aller('garage', 'changer'); }
+export const changerVoiture = () => tenter(async () => { await B.rejoindre(M.code, M.salle, { ...pilote(), nom: M.salle.joueurs[M.id].nom, place: M.id }); history.go(-3); }); // retour au salon, par-dessus le garage et la décoration
 
 function suivre(code) { oublier(); M.code = code; premier = true; couper = B.suivreSalle(code, surSalle, () => sortir(RAISONS.inconnue)); maj(); }
 function prendrePlace(id) {
@@ -105,8 +107,8 @@ function surSalle(s) {
 export const cleEcran = (e) => `${e.phase}-${e.partie}-${e.tour}`;
 function surEtat(avant, e) {
   if (avant && cleEcran(avant) === cleEcran(e)) return;
-  M.turbo = false; if (avant && M.dialogue && !/^(quitter|menu|regles)/.test(M.dialogue)) M.dialogue = null;
-  if ((M.vue === 'garage' || M.vue === 'depart') && e.phase !== 'salon') M.vue = null;
+  M.turbo = false; if (avant && M.dialogue && !/^(quitter|menu|regles|envies)/.test(M.dialogue)) M.dialogue = null;
+  if (['garage', 'deco', 'depart'].includes(M.vue) && e.phase !== 'salon') M.vue = null;
   if (e.phase === 'podium' && M.id) P.retenirCourse(M.salle, M.id, `${M.code || 'solo'}-${M.salle.cree}-${e.partie}`);
   if (avant && avant.phase !== e.phase && (e.phase === 'podium' || e.phase === 'salon')) enHaut();
 }
@@ -132,7 +134,7 @@ export function lancerSolo() {
     const couleurs = J.melanger(COULEURS_JOUEURS.map((_, i) => i).filter((i) => i !== p.couleur));
     J.tirerFantomes(FANTOMES, [p.voiture]).forEach((f, i) => { joueurs[`f${i + 1}`] = { ...f, couleur: couleurs[i], arrivee: 2 + i }; });
   }
-  const s = { solo: mode, cree: Date.now(), reglages: { col }, joueurs, presence: { moi: { c: { ici: true } } }, etat: { phase: 'salon', partie: 0, tour: 0, debut: 0 }, choix: {}, cotes: {} };
+  const s = { solo: mode, cree: Date.now(), reglages: { col, police: mode === 'course' && M.police }, joueurs, presence: { moi: { c: { ici: true } } }, etat: { phase: 'salon', partie: 0, tour: 0, debut: 0 }, choix: {}, cotes: {} };
   s.etat = J.nouvelleCourse(s, Date.now()); jouerSolo(s);
 }
 export const reprendreSolo = () => { const s = soloRange(); if (s) jouerSolo({ ...s, etat: { ...s.etat, debut: Date.now() - (s.etat.intro || 0) - (s.etat.phase === 'recit' ? s.etat.duree : 0) } }); };

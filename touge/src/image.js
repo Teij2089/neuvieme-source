@@ -3,7 +3,7 @@ import { paysageDe } from '../donnees/paysages.js';
 import { COULEURS_JOUEURS } from './couleurs.js';
 import { nomAuto } from './elements.jsx';
 import { montagnes } from './horizon.js';
-import { ligne, numero } from './jeu.js';
+import { estAttrape, ligne, longueur, numero } from './jeu.js';
 import { CONTOUR, ENCRE, LOGO } from './logo.js';
 import { initiale, pluriel, rangEcrit } from './textes.js';
 import { surCanevas } from './trace.js';
@@ -12,7 +12,10 @@ import { eclairer, peindre } from './voiture.js';
 const L = 1080; const MARGE = 64; const TITRE = '"Barlow Condensed"'; const TEXTE = 'Barlow'; const PAPIER = '#f6f6f3'; const GRIS = '#565c65'; const ROUGE = '#d42a22'; const TRAIT = '#d3d6d0';
 const SOCLES = [300, 236, 196]; const SOL = 850; const DESSUS = [44, 62]; // les marches ; leur pied ; de combien le dessus d'une marche file vers le fond
 
-export async function imagePodium({ rangs, col, solo }, date = new Date()) {
+// Ce qu'a fait un pilote, en deux mots : ses tours s'il est arrivé, sinon où il s'est arrêté.
+export const resultat = (j, e, col) => (estAttrape(e, j.id) ? `rattrapé au tour ${j.fini}` : j.id === e.police ? 'police' : j.fini ? pluriel(j.fini, 'tour') : `tronçon ${numero(Math.min(j.pos, ligne(col) - 1))} sur ${longueur(col)}`);
+
+export async function imagePodium({ rangs, col, solo, e }, date = new Date()) {
   await Promise.all([document.fonts.load(`700 60px ${TITRE}`), document.fonts.load(`500 30px ${TEXTE}`), document.fonts.load(`700 30px ${TEXTE}`)]).catch(() => {});
   const seul = solo === 'chrono'; const rang = 84; const H = Math.max(1350, SOL + 60 + (seul ? 0 : rangs.length * rang) + 130); const p = paysageDe(col); const encre = p.nuit ? '#ffffff' : ENCRE;
   const toile = document.createElement('canvas'); toile.width = L; toile.height = H; const c = toile.getContext('2d'); c.lineJoin = 'round';
@@ -55,7 +58,7 @@ export async function imagePodium({ rangs, col, solo }, date = new Date()) {
   else rangs.forEach((j, i) => {
     const y = SOL + 54 + i * rang; const k = COULEURS_JOUEURS[j.couleur]; ecrire(rangEcrit(j.rang), MARGE, y + 48, { taille: 48, police: TITRE });
     c.beginPath(); c.arc(MARGE + 118, y + 32, 28, 0, 7); c.fillStyle = k.fond; c.fill(); ecrire(initiale(j.nom), MARGE + 118, y + 45, { taille: 38, police: TITRE, couleur: k.encre, aligne: 'center' });
-    const fait = j.fini ? pluriel(j.fini, 'tour') : `tronçon ${numero(Math.min(j.pos, ligne(col) - 1))}`; const lf = ecrire(fait, L - MARGE, y + 45, { taille: 34, gras: 500, couleur: GRIS, aligne: 'right' });
+    const fait = resultat(j, e, col); const lf = ecrire(fait, L - MARGE, y + 45, { taille: 34, gras: 500, couleur: GRIS, aligne: 'right' });
     const ln = ecrire(j.nom, MARGE + 166, y + 46, { taille: 40, max: 330 }); ecrire(nomAuto(j.voiture), MARGE + 166 + ln + 18, y + 45, { taille: 32, gras: 500, couleur: GRIS, max: L - 2 * MARGE - 166 - ln - lf - 50 });
     if (i < rangs.length - 1) { c.fillStyle = TRAIT; c.fillRect(MARGE, y + rang - 16, L - 2 * MARGE, 3); }
   });

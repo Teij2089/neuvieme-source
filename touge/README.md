@@ -1,12 +1,12 @@
 # Touge
 
-La course de col au tour par tour, en version téléphone. À chaque tour, chacun choisit en secret son allure : Prudent, Normal ou Attaque. On monte au sommet, puis on redescend par la même route : le premier revenu en bas gagne. De 2 à 6 joueurs, chacun sur son téléphone, ou seul contre des pilotes fantômes. Gratuit, sans compte, rien à installer.
+La course de col au tour par tour, en version téléphone. À chaque tour, chacun choisit en secret son allure : Prudent, Normal ou Attaque, et Drift dans les épingles. On monte au sommet, puis on redescend par la même route : le premier revenu en bas gagne. De 2 à 6 joueurs, chacun sur son téléphone, ou seul contre des pilotes fantômes. Gratuit, sans compte, rien à installer.
 
 Chaque col est une montagne en relief. Une seule route l'entoure et grimpe en spirale, du pied au sommet. La vue tourne autour de la montagne avec la voiture ; un doigt qui glisse permet d'aller voir de l'autre côté.
 
 **Jouer : https://teij2089.github.io/neuvieme-source/touge/**
 
-1. Un joueur touche « Créer une partie », choisit un pseudo, une voiture, ses pneus et son réglage. Il reçoit un code de 4 lettres et un QR code.
+1. Un joueur touche « Créer une partie », choisit un pseudo, une voiture, sa décoration, ses pneus et son réglage. Il reçoit un code de 4 lettres et un QR code.
 2. Les autres scannent le QR code avec l'appareil photo, ou touchent « Rejoindre » et tapent le code.
 3. À deux joueurs ou plus, l'hôte touche « Au départ ! ».
 
@@ -49,6 +49,7 @@ Une course compte de 18 à 24 tronçons : lignes droites, tunnels, courbes, vira
 | Prudent | 1 case | 0 | 0 | Aucun, et les pièges sont évités |
 | Normal | 2 cases | −1 | −1 | Aucun, sauf après du verglas |
 | Attaque | 3 cases | −2 ou −4, selon les pneus | −2 | Sortie de route : de 10 % en ligne droite à 45 % en épingle, à corriger selon la voiture, les pneus et la météo. La voiture reste alors sur place |
+| Drift, dans une épingle seulement | 4 cases | −5 ou −3, selon les pneus | −2 | Bien plus que l'Attaque : la moitié du temps, on sort. Mais si l'on passe, le public offre un turbo |
 
 - **Les points de la voiture** : 9 en tout, de 1 à 5 par note. Chaque point donne 10 % de chances d'avancer d'une case de plus, en Normal et en Attaque : l'**Accélération** en ligne droite et en tunnel, le **Freinage** partout ailleurs. Chaque point de **Tenue de route** retire 5 % de risque de sortie, et elle départage les duels.
 - **Les pneus**, choisis avant le départ. Tendres : 8 % de risque en moins, mais une Attaque les use de 4 crans. Durs : 7 % de risque en plus, et 2 crans seulement.
@@ -60,12 +61,27 @@ Une course compte de 18 à 24 tronçons : lignes droites, tunnels, courbes, vira
 - **La nuit** : on roule aux phares. Un imprévu reste caché tant qu'aucune voiture ne s'est arrêtée sur son tronçon.
 - **Le duel** : deux voitures qui roulent dans le même sens finissent le tour sur le même tronçon ? Chacune choisit Intérieur ou Extérieur. Même côté : la meilleure Tenue de route passe. Côtés différents : c'est l'autre. Le perdant recule d'un tronçon.
 - **Le raccourci** : proposé sur un tronçon du col, à la montée et à la descente, à la place d'une allure. Il fait gagner 2 tronçons, mais une fois sur trois on se perd et le tour est raté.
-- **Les endroits connus** : certains virages ont un nom, affiché quand on y arrive. Le public s'y masse et salue les voitures. C'est de l'ambiance, sans effet sur la course.
+- **Les 4x4 et les pick-ups** (Montagnard, Baroudeur, Gardien, Tonnerre) : le gravier ne leur fait rien, et la neige n'ajoute aucun risque.
+- **Les endroits connus** : chaque épingle a un nom, et quelques virages aussi, affiché quand on y arrive. Le public s'y masse et salue les voitures. C'est de l'ambiance, sans effet sur la course.
 - **L'arrivée** : la course finit au tour où une voiture revenue en bas franchit la ligne. La plus avancée gagne ; à égalité, la meilleure Accélération, puis les jauges les mieux remplies.
 - **Les cols** : un seul est ouvert au début. Chaque course gagnée, en solo ou à plusieurs, ouvre le suivant.
+- **La voiture mystère** : cachée dans le garage, elle s'ouvre quand on a gagné au moins une fois sur chaque col. Ses notes font 12 au lieu de 9.
 - **Le contre-la-montre** : en solo, seul sur la route, pour battre son record en nombre de tours.
 
-Les cols débloqués et les records restent dans le téléphone du joueur. Rien de tout cela ne part dans la base.
+### Le mode police
+
+Un interrupteur, éteint au départ, le propose à la création d'une partie, au paddock et en solo. Un pilote tiré au sort est la police ; à la revanche, c'est quelqu'un d'autre.
+
+- Les fuyards partent 6 ou 7 cases devant. La police a 20 % de chances de plus d'avancer d'une case.
+- **Rattrapé** : la police finit un tour sur le même tronçon qu'un fuyard, ou plus loin que lui. Sa course s'arrête là, et il regarde la suite.
+- **La police gagne** si elle rattrape tout le monde. Dès qu'un fuyard passe la ligne, tous ceux qui courent encore gagnent.
+- Pas de duel avec la police : la toucher, c'est être rattrapé. Une poursuite ne compte pas pour les records.
+
+### Ce qui se voit et ne change rien
+
+Flammes, fumée, traces de pneus, saleté, essuie-glaces, parapluies, neige qui tombe des sapins, bottes de paille, pancartes, dépanneuse, donut du vainqueur… : aucun effet n'agit sur la course. L'écran « Réglages », depuis l'accueil ou le menu, coupe la vibration sur le gravier et les bulles de bruitage. Un téléphone réglé pour réduire les animations n'en montre presque aucun.
+
+Les cols débloqués, la voiture mystère, les réglages et les records restent dans le téléphone du joueur. Rien de tout cela ne part dans la base.
 
 Les cas particuliers :
 
@@ -112,6 +128,8 @@ Dans [`donnees/voitures.js`](donnees/voitures.js), copier une ligne et la change
 - Les trois notes vont de 1 à 5 et leur somme fait **9** : c'est ce qui rend toutes les voitures aussi fortes. `npm run equilibre` montre les chances de gagner de chacune.
 - `silhouette` : le dessin à utiliser, ici celui de la Mochi. Sans cette ligne, le jeu cherche un dessin qui porte l'`id` de la voiture dans [`donnees/silhouettes.js`](donnees/silhouettes.js).
 
+Deux listes, dans le même fichier : `ESCAMOTABLES`, les voitures dont les phares se lèvent la nuit et dans les tunnels, et `TOUT_TERRAIN`, celles que le gravier et la neige ne gênent pas.
+
 Un dessin, c'est le profil de la voiture, en mètres : la caisse, les vitres, les roues, puis ce qui lui donne son caractère (aileron, phares, élargisseurs, bandes…). Le jeu l'étire en largeur et en fait une voiture en volume, visible sous tous les angles, de jour comme de nuit. Pour en créer un, copier celui qui ressemble le plus et déplacer les points ; toutes les possibilités sont décrites en haut du fichier. `npm run voitures` montre chaque voiture de face, de dos et sur la piste.
 
 ### Un col
@@ -120,12 +138,12 @@ Dans [`donnees/cols.js`](donnees/cols.js), copier un bloc et le changer. L'ordre
 
 ```js
 { id: 'ventoux', nom: 'Mont Ventoux', lieu: 'Provence, 1 910 m', victoires: 6, paysage: 'alpes',
-  trace: 'D C S E D T C E D C', noms: { 4: 'Épingle du Mistral', 7: 'Coude des Cigales' },
+  trace: 'D C S E D T C E D C', noms: { 4: 'Épingle du Mistral', 7: 'Coude des Cigales', 8: 'Lacet du Chalet' },
   nuit: [8, 10], imprevus: 4, raccourcis: 1, meteo: ['averse', 'neige'] },
 ```
 
 - `trace` : la montée, une lettre par tronçon, de 9 à 12. `D` ligne droite, `T` tunnel, `C` courbe, `S` virages, `E` épingle. Elle commence par `D` et ne finit pas par `T`. La descente s'en déduit.
-- `noms` : les endroits connus, avec le numéro de leur tronçon et un nom de 22 lettres au plus. Au moins deux par col, et pas dans un tunnel. Le panneau et le public s'installent tout seuls.
+- `noms` : les endroits connus, avec le numéro de leur tronçon et un nom de 24 lettres au plus. Toutes les épingles en ont un ; jamais dans un tunnel. Le panneau et le public s'installent tout seuls.
 - `victoires` : le nombre de courses à gagner pour l'ouvrir, plus que le col précédent.
 - `paysage` : son décor, `alpage`, `alpes`, `pyrenees`, `nuit` ou `automne`.
 - `nuit` : du tronçon numéro … au tronçon numéro …, ou `null`.
@@ -141,6 +159,9 @@ La montagne, la route en spirale, ses murs, ses tunnels, les arbres et la neige 
 ### Un imprévu, une météo, un pilote fantôme, le public
 
 - [`donnees/evenements.js`](donnees/evenements.js) : une ligne par carte. Un effet peut faire avancer ou reculer, changer les jauges, donner un turbo, ajouter du risque ou limiter l'allure au tour suivant. L'icône se choisit dans [`src/icones.js`](src/icones.js). En bas du même fichier, la liste `METEOS` : ce qui tombe, le risque ajouté, la durée.
+- [`donnees/pancartes.js`](donnees/pancartes.js) : ce que brandit le public. Une ligne par pancarte.
+- [`donnees/autocollants.js`](donnees/autocollants.js) : les autocollants au choix, chacun en quelques tracés dans un carré de 24 sur 24.
+- [`donnees/engins.js`](donnees/engins.js) : le camion et la dépanneuse, dessinés comme les voitures.
 - [`donnees/fantomes.js`](donnees/fantomes.js) : les pilotes du mode solo et leurs trois tempéraments (sage, malin, fonceur).
 - [`donnees/public.js`](donnees/public.js) : les couleurs des spectateurs et des barrières, et combien ils sont à chaque endroit.
 
@@ -167,27 +188,29 @@ npm install
 | `npm run equilibre` | Mesure l'équilibre du jeu, en une minute environ |
 | `npm run voitures` | Affiche toutes les voitures sur une page, de face, de dos, de jour et de nuit |
 | `npm run test:rapide` | Teste le contenu, les règles du jeu, la montagne et les règles de la base, en une demi-minute |
-| `npm test` | Teste tout, avec des courses complètes sur des téléphones simulés, en une à deux minutes |
-| `npm run essai` | Joue une vraie course à deux sur la **vraie** base, puis efface sa salle |
+| `npm test` | Teste tout, avec des courses complètes sur des téléphones simulés, en trois minutes environ |
+| `npm run essai` | Joue une vraie course à deux sur la **vraie** base, puis efface sa salle ; `-- --police` pour une poursuite |
 
 `npm start` et les tests ont besoin de Java 11 ou plus, pour l'émulateur officiel de Firebase, téléchargé au premier lancement. `npm test` et `npm run essai` ont aussi besoin de Playwright et de son navigateur (`npm i --no-save playwright && npx playwright install chromium`). `npm run essai` est la seule commande qui touche à la vraie base, et seulement sous `touge/`.
 
 | Dossier | Contenu |
 |---|---|
-| `donnees/` | Les voitures, les cols, les paysages, les imprévus et la météo, le public, les fantômes et tous les chiffres du jeu |
+| `donnees/` | Les voitures, les cols, les paysages, les imprévus et la météo, le public et ses pancartes, les autocollants, les fantômes et tous les chiffres du jeu |
 | `src/jeu.js` | Les règles, sans écran ni réseau |
+| `src/fil.js` | Comment une salle s'écrit dans la base, dans les formes que ses règles acceptent |
 | `src/base.js`, `src/partie.js` | Le temps réel, et ce qui fait avancer la course |
 | `src/*.jsx`, `src/style.css` | Les écrans |
 | `src/montagne.js` | La montagne et sa route en spirale, la place des voitures, la caméra : rien que des calculs |
 | `src/relief.js`, `src/bord.js`, `src/trace.js` | Le dessin de la montagne, puis ce qui borde la route : public, tunnels, portique, village |
-| `src/voiture.js` | Les voitures en volume |
+| `src/voiture.js`, `src/lettres.js` | Les voitures en volume, et les lettres de leur plaque |
+| `src/effets.js` | Les effets : flammes, fumée, saleté, gyrophare, bulles, dépanneuse… et quand ils se montrent |
 | `src/horizon.js`, `src/affiche.js`, `src/logo.js` | Les montagnes au loin, l'affiche de l'accueil, la borne du logo |
 | `base/regles.json` | Les règles de la base |
 | `outils/`, `tests/` | Le jeu en local, l'équilibrage, les icônes, les tests |
 
 Aucun téléphone n'est le serveur. L'état de la course tient dans un petit bloc de la base ; quand il est temps de passer à la suite, le premier téléphone qui l'écrit l'emporte, et les autres affichent son résultat. Le solo suit exactement le même chemin, mais sa salle est rangée dans le téléphone.
 
-La voiture, ses pneus et son réglage voyagent dans la base en un seul mot (`tanuki0tv` : la Tanuki, pneus tendres, réglage vitesse), et la météo est rangée avec les imprévus, au tronçon `t0` qui n'existe pas (`averse5a9` : une averse du tour 5 au tour 9). Les règles publiées acceptent tout cela telles quelles.
+La voiture, ses pneus et son réglage voyagent dans la base en un seul mot (`tanuki0tv` : la Tanuki, pneus tendres, réglage vitesse), et la météo est rangée avec les imprévus, au tronçon `t0` qui n'existe pas (`averse5a9` : une averse du tour 5 au tour 9). Un autocollant et une plaque allongent le mot (`tanuki0tvdtofu86`). Le mode police, le Drift et les six dernières couleurs n'étaient pas prévus par les règles publiées : [`src/fil.js`](src/fil.js) les range dans des formes qu'elles acceptent déjà. Il n'y a donc rien à republier.
 
 Toutes les images sont dessinées par le jeu, en SVG : aucune photo, aucun moteur 3D, rien à télécharger. La montagne est un vrai volume : quand la vue tourne, `relief.js` la redessine à chaque image. En course, tout est vu sous le même angle, 28° au-dessus de la route, avec le même soleil en haut à gauche : `voiture.js`, `relief.js` et `horizon.js` calculent des faces claires et des faces à l'ombre, puis les peignent de la plus lointaine à la plus proche. Le décor d'un col est tiré au hasard, mais toujours le même hasard : il est identique sur tous les téléphones.
 

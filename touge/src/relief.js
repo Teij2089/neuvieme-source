@@ -27,8 +27,9 @@ const palette = { quand: null, faites: new Map() }; const nuance = (cle, faire) 
 // Et aussi `bas`, à quelle hauteur de l'écran s'arrête la vallée, `cache`, qui dit si un point du monde est caché par la montagne, et `gens`, la place que prend chaque spectateur sur l'écran.
 // V : la vue (cadrer). nuit : de 0 (plein jour) à 1. ciel, force : ce qui tombe ('pluie' ou 'neige'), et avec quelle force, de 0 à 1.
 // cibles : les cases peintes, { de, a, moitie, fond, cadre }, en places de la course (montagne.js, bords).
+// plus : les effets posés dans le décor (piste.jsx) : traces, des lignes de gomme { l, k } ; feux, les flammes qui éclairent les tunnels ; bottes, celles qui volent ; secoues, les sapins qui ont lâché leur neige ; radars et eclairs.
 // passages : les voitures qui roulent, { x, y, f }, que le public salue ; temps : l'horloge de ses sauts, en secondes.
-export function dessiner(M, V, { nuit = 0, ciel = null, force = 0, passages = [], temps = 0, cibles = [] } = {}) {
+export function dessiner(M, V, { nuit = 0, ciel = null, force = 0, passages = [], temps = 0, cibles = [], plus = {} } = {}) {
   const { P, col } = M; const pay = paysageDe(col); const pr = projeter(V); const face = regarder(V); const cp = cos(V.phi); const sp = sin(V.phi); const { m } = V;
   const clarte = ([x, y, z]) => (x * cp - y * sp) * SOLEIL[0] + (y * cp + x * sp) * SOLEIL[1] + z * SOLEIL[2]; const voir = (q) => pr(q[0], q[1], q[2]); const pres = (x, y) => y * cp + x * sp; // la proximité d'un point (montagne.js, projeter)
   const dehors = (l, marge = 8) => { let a = 1e9; let b = -1e9; let c = 1e9; let d = -1e9; for (const q of l) { a = min(a, q[0]); b = max(b, q[0]); c = min(c, q[1]); d = max(d, q[1]); } return b < -marge || a > V.l + marge || d < -marge || c > V.h + marge; };
@@ -87,6 +88,9 @@ export function dessiner(M, V, { nuit = 0, ciel = null, force = 0, passages = []
     if (bord.length > 1) poser(k, c + 3, trait(bord), null, PARAPET, 2.2, 'square'); if (dedans.length > 1) lignes += trait(dedans.map((q) => q.li)) + trait(dedans.map((q) => q.le)); poser(k, c + 4, lignes, null, LIGNES, 1.2, 'square');
   }
 
+  // Les traces de gomme : chaque bout va dans la tranche de la route qui le porte. Elles pâlissent de cran en cran.
+  for (const { l, k } of plus.traces || []) for (let i = 0; i + 1 < l.length; i++) { const [a, b] = [l[i], l[i + 1]]; if (derriere(a[0], a[1], a[2], 0.8)) continue; const q = voir(a); const F = rang(q[3] + 0.8); poser(a[2] > M.H - 0.05 ? max(PLATEAU, F) : F, a[2] > M.H - 0.05 ? 17.4 : 5.2, trait([q, voir(b)]), null, `rgba(18,20,26,${k * 0.15})`, 0.2 * q[2], 'round'); }
+
   // Où mènerait chaque choix : la case est peinte sur la route, dans un cadre. Chaque morceau va dans la tranche de la route qui le porte, pour n'être recouvert par aucune autre.
   const axe = (p) => { const q = M.lieu(p <= M.fin ? p : 2 * M.fin - p); return pres(q.x, q.y); };
   for (const c of cibles) {
@@ -102,11 +106,12 @@ export function dessiner(M, V, { nuit = 0, ciel = null, force = 0, passages = []
   { const j = M.lieu(M.tJ); const l = Array.from({ length: 60 }, (_, i) => { const a = (i * TOUR) / 60; return [PLACE * 0.95 * sin(a), PLACE * 0.95 * cos(a)]; }); const libre = (q) => hypot(q[0] - j.x, q[1] - j.y) > W + 0.2; const d = l.findIndex((q, i) => libre(q) && !libre(l[(i + 59) % 60])); poser(PLATEAU, 17, trait([...l.slice(d), ...l.slice(0, d)].filter(libre).map(([x, y]) => pr(x, y, M.H))), null, LIGNES, 1.2); }
 
   // ---------- Les arbres, et tout ce qui borde la route ----------
-  for (const t of M.arbres) {
+  for (const [n, t] of M.arbres.entries()) {
     if (!t.bas && t.h / M.H > pay.arbres) continue; const p = pr(t.x, t.y, t.h); if (dehors([p], 3 * m) || derriere(t.x, t.y, t.h, 2.6)) continue; const formes = arbre(pay.genre, t.haut * p[2]); const i = floor(t.c * pay.feuillage.length); const k = rang(p[3]); const x = f(p[0]); const y = f(p[1]);
     for (let j = 0; j < 2; j++) poser(k, 7 + j / 10, formes[j](x, y), nuance(`arbre${i}${j}`, () => ternir(melange(pay.feuillage[i][j], pay.brume, loin * 0.3), 0.7)));
+    if (enneige(M, t, gele) && !plus.secoues?.has(n)) poser(k, 7.3, BONNET(t.haut * p[2])(x, y), '#f7fafd');
   }
-  const gens = []; border(M, V, { pr, rang, poser, face, clarte, dehors, derriere, nuit, pay, passages, temps, peinte, gens });
+  const gens = []; border(M, V, { pr, rang, poser, face, clarte, dehors, derriere, nuit, pay, passages, temps, peinte, gens, plus, tombe: mouille || gele });
 
   // ---------- Du fond vers nous ----------
   const l = [...pente.values()]; for (const la of lots.values()) l.push(...la); for (const t of l) t.ordre = t.k * 100 + t.couche; l.sort((a, b) => a.ordre - b.ordre);
@@ -125,6 +130,9 @@ const ARBRES = {
   sapin: (h) => [-1, 1].map((s) => { const l = [[0, 0.065], [0.27, 0.1], [0.12, 0.33], [0.22, 0.33], [0.09, 0.56], [0.16, 0.56], [0, 1]].map(([u, v]) => [f(s * u * h), f(-v * h)]); const suite = l.slice(1).map((q, i) => `${q[0] - l[i][0]} ${q[1] - l[i][1]}`).join(' '); return (x, y) => `M${x} ${y + l[0][1]}l${suite}z`; }),
   erable: (h) => [[[-0.1, 0.62, 0.24], [-0.16, 0.42, 0.16]], [[0.1, 0.42, 0.27], [-0.05, 0.54, 0.29]]].map((boules) => { const l = boules.map(([u, v, r]) => { const [R, r2] = [f(r * h), f(r * h * 0.86)]; return [f(u * h - r * h), f(-v * h), `a${R} ${r2} 0 1 0 ${2 * R} 0a${R} ${r2} 0 1 0 ${-2 * R} 0z`]; }); return (x, y) => l.map(([u, v, d]) => `M${x + u} ${y + v}${d}`).join(''); })
 };
+// Un sapin garde de la neige près des sommets enneigés, et partout tant qu'il neige.
+export const enneige = (M, t, gele = 0) => { const pay = paysageDe(M.col); return pay.genre === 'sapin' && (gele > 0.5 || (pay.neige < 1 && !t.bas && t.h / M.H > pay.neige - 0.34 && t.h / M.H <= pay.arbres)); };
+const bonnets = {}; const BONNET = (h) => (bonnets[round(h * 2)] ||= (() => { const z = round(h * 2) / 2; const bout = (l) => { const q = l.map(([u, v]) => [f(u * z), f(-v * z)]); return (x, y) => `M${x + q[0][0]} ${y + q[0][1]}l${q.slice(1).map((c, i) => `${c[0] - q[i][0]} ${c[1] - q[i][1]}`).join(' ')}z`; }; const l = [[[0, 1.01], [-0.1, 0.72], [-0.03, 0.77], [0.04, 0.7], [0.1, 0.75]], [[-0.1, 0.56], [-0.2, 0.38], [-0.1, 0.43], [0, 0.36], [0.09, 0.44], [0.2, 0.38], [0.1, 0.56], [0, 0.5]]].map(bout); return (x, y) => l.map((g) => g(x, y)).join(''); })());
 const plantes = {}; const arbre = (genre, h) => { const z = round(h * 2); return ((plantes[genre] ||= [])[z] ||= ARBRES[genre](z / 2)); };
 
 // Le rocher du sommet et son drapeau : les voitures passent derrière.

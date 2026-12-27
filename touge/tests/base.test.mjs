@@ -7,6 +7,8 @@ import { EVENEMENTS, METEOS } from '../donnees/evenements.js';
 import { GOMMES, REGLAGES } from '../donnees/reglages.js';
 import { VOITURES } from '../donnees/voitures.js';
 import * as B from '../src/base.js';
+import { AUTOCOLLANTS } from '../donnees/autocollants.js';
+import { depuisSalle, versChoix, versEtat, versJoueur, versReglages } from '../src/fil.js';
 import * as J from '../src/jeu.js';
 import { lancerEmulateur } from './emulateur.mjs';
 
@@ -46,18 +48,26 @@ test('règles : le ménage ne montre qu’une salle à la fois, la plus vieille'
   await E.vider(); await ouvrir('BBBB'); await ouvrir('CCCC'); await E.modifier('touge', { 'activite/CCCC': Date.now() - 1000 }); const q = (x) => oui('GET', 'touge/activite', undefined, x); const r = (x) => non('GET', 'touge/activite', undefined, x);
   assert.deepEqual(Object.keys(await q('&orderBy="$value"&limitToFirst=1')), ['CCCC']); await r('&orderBy="$value"&limitToFirst=2'); await r('&orderBy="$value"&limitToLast=1'); await r('&orderBy="$key"&limitToFirst=1');
 });
-test('règles : tout ce qu’une course écrit est accepté, sur tous les cols, du départ au podium', async () => {
-  let g = 11; const h = () => (g = (g * 48271) % 2147483647) / 2147483647; const ids = [L, T, 'jccccccc', 'jddddddd'];
-  await Promise.all(COLS.map(async (c, n) => {
-    const code = 'BCD' + 'FGHJKL'[n]; let s = { ...salle(), cree: 1, reglages: { col: c.id }, joueurs: Object.fromEntries(ids.map((id, i) => [id, { nom: 'J' + i, couleur: i, voiture: J.preparer({ voiture: VOITURES[(n * 4 + i) % VOITURES.length].id, gomme: i % 2 ? 'tendre' : 'dure', reglage: i < 2 ? 'vitesse' : 'tenue' }), arrivee: i + 1, fantome: ['sage', 'malin', 'fonceur'][i % 3] }])), presence: {} }; await E.ecrire(`touge/salles/${code}`, { cree: 1, expire: Date.now() + VIE, reglages: s.reglages, etat: { phase: 'salon', partie: 0, tour: 0, debut: 1 } });
-    let t = Date.now(); s.etat = J.nouvelleCourse(s, t, h); const vues = new Set(); for (let i = 0; i < 300; i++) { await oui('PUT', `touge/salles/${code}/etat`, { ...s.etat, debut: TS }); vues.add(s.etat.phase); if (s.etat.phase === 'podium') break; t += 1e6; s = { ...s, etat: { ...J.suivante(s, t, t, h) } }; } assert.ok(vues.has('podium') && vues.has('recit'), [...vues].join());
-  }));
+// Le mode police, le Drift, les douze couleurs, l'autocollant et la plaque passent par les règles déjà publiées (voir src/fil.js) : ce qui est écrit doit être accepté, et ce qui revient doit être ce qu'on a envoyé.
+test('règles : tout ce qu’une course écrit est accepté et revient intact, sur tous les cols, avec et sans police', async () => {
+  let g = 11; const h = () => (g = (g * 48271) % 2147483647) / 2147483647; const ids = [L, T, 'jccccccc', 'jddddddd']; const vu = new Set(); const net = (x) => { const y = JSON.parse(JSON.stringify(x ?? {}), (k, v) => (v === null || (typeof v === 'object' && !Object.keys(v).length) ? undefined : v)); if (y) delete y.debut; return y; };
+  await Promise.all(COLS.flatMap((c, n) => [false, true].map(async (police) => {
+    const code = (police ? 'BCF' : 'BCD') + 'FGHJKL'[n]; const chemin = `touge/salles/${code}`; let s = { cree: 1, reglages: { col: c.id, ...(police ? { police } : {}) }, joueurs: Object.fromEntries(ids.map((id, i) => [id, { nom: 'J' + i, couleur: (n * 4 + i) % 12, voiture: J.preparer({ voiture: VOITURES[(n * 4 + i + (police ? 24 : 0)) % VOITURES.length].id, gomme: i % 2 ? 'tendre' : 'dure', reglage: i < 2 ? 'vitesse' : 'tenue', autocollant: i ? AUTOCOLLANTS[(n + i) % AUTOCOLLANTS.length].id : null, plaque: ['', 'AB1', 'WWWWWW', '86'][i] }), arrivee: i + 1 }])), presence: {}, etat: { phase: 'salon', partie: 0, tour: 0 } };
+    await E.ecrire(chemin, { cree: 1, expire: Date.now() + VIE, reglages: { col: 'marmottes' }, etat: { phase: 'salon', partie: 0, tour: 0, debut: 1 } }); await oui('PUT', `${chemin}/reglages`, versReglages(s.reglages)); for (const id of ids) await oui('PUT', `${chemin}/joueurs/${id}`, versJoueur(s.joueurs[id]));
+    let t = Date.now(); s.etat = J.nouvelleCourse(s, t, h);
+    for (let i = 0; i < 300; i++) {
+      await oui('PUT', `${chemin}/etat`, { ...versEtat(s.etat), debut: TS }); const cle = J.cleTour(s.etat);
+      if (s.etat.phase === 'choix') { s.choix = { [cle]: {} }; for (const id of ids) if (J.doitChoisir(s, id)) { const p = s.etat.pilotes[id]; const drift = J.tronconDe(J.colDe(c.id), p.pos).cle === 'epingle' && h() < 0.7; s.choix[cle][id] = { allure: drift ? 'drift' : ['prudent', 'normal', 'attaque'][Math.floor(h() * 3)] }; await oui('PUT', `${chemin}/choix/${cle}/${id}`, versChoix(s.choix[cle][id])); } }
+      const revenu = depuisSalle(await E.lire(chemin)); assert.deepEqual(net(revenu.etat), net(s.etat), `${code}, ${cle}, ${s.etat.phase}`); if (s.etat.phase === 'choix') assert.deepEqual(net(revenu.choix?.[cle]), net(s.choix[cle])); assert.deepEqual([revenu.joueurs, revenu.reglages], [s.joueurs, s.reglages]);
+      vu.add(s.etat.phase); for (const r of Object.values(s.etat.recit || {})) { vu.add(r.allure); vu.add(r.evite); } if (s.etat.phase === 'podium') break; t += 1e6; s = { ...s, etat: { ...J.suivante(s, t, t, h) } };
+    } assert.equal(s.etat.phase, 'podium', code);
+  }))); for (const x of ['recit', 'drift', 'terrain', 'allure']) assert.ok(vu.has(x), `${x} n’est jamais passé`);
 });
 
 test('une salle, de la création à la fermeture', async () => {
   await E.vider(); const t0 = Date.now(); await E.ecrire('touge', { activite: { BBBB: t0 - 9e6, CCCC: t0 - 5e6, DDDD: t0 + 5e6 }, salles: Object.fromEntries([['BBBB', -9e6], ['CCCC', -5e6], ['DDDD', 5e6]].map(([c, d]) => [c, { cree: 1, expire: t0 + d, joueurs: { [L]: { nom: 'X', couleur: 0, voiture: 'wasabi', arrivee: 1 } } }])) });
-  await B.ouvrirBase(E.adresse); const { code, id } = await B.creerSalle({ nom: 'Léa', couleur: 0, voiture: 'tanuki' }, 'galibier'); assert.match(code, /^[BCDFGHJKLMNPRSTVXZ]{4}$/); let s; const stop = B.suivreSalle(code, (x) => { s = x; }); await attendre(300);
-  assert.deepEqual(Object.keys(await E.lire('touge/salles')).sort(), [code, 'DDDD'].sort(), 'créer une salle efface les salles périmées, pas les autres'); assert.deepEqual(s.reglages, { col: 'galibier' });
+  await B.ouvrirBase(E.adresse); const { code, id } = await B.creerSalle({ nom: 'Léa', couleur: 0, voiture: 'tanuki' }, { col: 'galibier', police: true }); assert.match(code, /^[BCDFGHJKLMNPRSTVXZ]{4}$/); let s; const stop = B.suivreSalle(code, (x) => { s = x; }); await attendre(300);
+  assert.deepEqual(Object.keys(await E.lire('touge/salles')).sort(), [code, 'DDDD'].sort(), 'créer une salle efface les salles périmées, pas les autres'); assert.deepEqual(s.reglages, { col: 'galibier', police: true }); await B.regler(code, { col: 'turini', police: false }); await attendre(100); assert.deepEqual(s.reglages, { col: 'turini' }, 'l’interrupteur se rabaisse');
   const arreter = B.seSignaler(code, id); const id2 = await B.rejoindre(code, s, { nom: 'Tom', couleur: 0, voiture: 'mochi' }); await attendre(200); assert.equal(s.joueurs[id2].couleur, 1, 'couleur prise : la suivante'); assert.ok(J.estPresent(s, id, B.serveur()));
   await assert.rejects(B.rejoindre(code, s, { nom: ' léa ', couleur: 3, voiture: 'wasabi' }), { code: 'pseudo' }); await B.rejoindre(code, s, { nom: 'Tom', couleur: 4, voiture: 'rainette', place: id2 }); await attendre(100); assert.deepEqual([s.joueurs[id2].voiture, s.joueurs[id2].couleur], ['rainette', 4], 'au paddock, on peut changer de voiture'); await B.rejoindre(code, s, { nom: 'Tom', couleur: 4, voiture: 'rainette0dr', place: id2 }); await attendre(100); assert.equal(s.joueurs[id2].voiture, 'rainette0dr', 'ou de pneus');
   for (const [i, nom] of ['A', 'B', 'C', 'D'].entries()) await B.rejoindre(code, s, { nom, couleur: i, voiture: 'wasabi' }); await attendre(100); await assert.rejects(B.rejoindre(code, s, { nom: 'Sept', couleur: 0, voiture: 'wasabi' }), { code: 'pleine' }); assert.equal(new Set(Object.values(s.joueurs).map((j) => j.couleur)).size, 6, 'six joueurs, six couleurs'); for (const j of J.listeJoueurs(s).slice(2)) await B.retirer(code, j.id, false); await attendre(100);

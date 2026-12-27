@@ -3,7 +3,10 @@
 // Le résultat est une liste de tracés. Les mêmes servent à l'écran (SVG), à l'image du podium (canevas) et aux icônes.
 // Repère des tracés : 100 unités par mètre ; (0, 0) est le point du sol au milieu de la voiture ; vers le haut en négatif.
 import { SILHOUETTES } from '../donnees/silhouettes.js';
+import { AUTOCOLLANTS } from '../donnees/autocollants.js';
+import { ENGINS } from '../donnees/engins.js';
 import { voitureDe } from './jeu.js';
+import { ecrire } from './lettres.js';
 
 const { abs, atan2, cos, hypot, max, min, sin, PI } = Math; const RAD = PI / 180; const U = 100;
 
@@ -37,6 +40,8 @@ function garder(points, f) {
   points.forEach((p, i) => { const q = points[(i + 1) % points.length]; const [a, b] = [f(...p), f(...q)]; if (a <= 0) l.push(p); if (a * b < 0) { const t = a / (a - b); l.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } });
   return l;
 }
+// Pose un dessin plat (des M, L, C et Z, en coordonnées absolues) sur la voiture : `f` dit où va chaque point.
+const decalquer = (d, f) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, u, v) => f(Number(u), Number(v)).map((z) => Math.round(z * 10) / 10).join(' '));
 const bornes = (l, i) => { const v = l.map((p) => p[i]); return [min(...v), max(...v)]; };
 
 // ---------- La caméra ----------
@@ -44,7 +49,8 @@ function camera(cap, plongee) {
   // Une voiture qui roule vers la gauche est le reflet d'une voiture qui roule vers la droite ; seule la lumière ne se retourne pas.
   const miroir = cos(cap * RAD) < 0 ? -1 : 1; const c = (miroir < 0 ? 180 - cap : cap) * RAD; const [sc, cc, sp, cp] = [sin(c), cos(c), sin(plongee * RAD), cos(plongee * RAD)];
   return {
-    arriere: sc > 0, // on voit l'arrière ; sinon, l'avant
+    arriere: sc > 0, miroir, // on voit l'arrière ; sinon, l'avant
+    lire: sc * miroir > 0 ? -1 : 1, // dans quel sens va y quand on lit de gauche à droite
     point: (x, y, h) => [miroir * (x * cc - y * sc) * U, -((x * sc + y * cc) * sp + h * cp) * U],
     loin: (x) => x * sc,
     vue: (nx, ny, nh) => nh * sp - (nx * sc + ny * cc) * cp,
@@ -55,10 +61,13 @@ function camera(cap, plongee) {
 
 // { boite: { x, y, l, h }, ombre, pieces } ; une pièce : { d, c, b } une face, c 'caisse' ou une couleur, b sa clarté ; { d, v } un voile ; { d, t, l } un trait.
 const faits = {};
-function dessin(id, [cap, plongee]) {
-  const v = voitureDe(id); const modele = v.silhouette || v.id; const cle = `${modele}|${cap}|${plongee}`; return (faits[cle] ||= construire(SILHOUETTES[modele], cap, plongee));
+// Ce qu'une voiture porte : son autocollant, sa plaque, et ses phares, levés ou non quand ils sont escamotables.
+function dessin(id, [cap, plongee], phares) {
+  if (ENGINS[id]) return (faits[`${id}|${cap}|${plongee}`] ||= construire(ENGINS[id], cap, plongee, {}));
+  const v = voitureDe(id); const modele = v.silhouette || v.id; const leves = !v.escamotables || phares; const cle = `${modele}|${cap}|${plongee}|${v.autocollant}|${v.plaque}|${leves}`;
+  return (faits[cle] ||= construire(SILHOUETTES[modele], cap, plongee, { autocollant: AUTOCOLLANTS.find((a) => a.id === v.autocollant), texte: v.plaque, leves }));
 }
-function construire(s, cap, plongee) {
+function construire(s, cap, plongee, { autocollant, texte, leves }) {
   const cam = camera(cap, plongee); const boite = [1e9, 1e9, -1e9, -1e9]; const pieces = []; const poser = (...l) => pieces.push(...l);
   const caisse = aplatir(s.caisse); const [x0, x1] = bornes(caisse, 0); const centre = (x0 + x1) / 2;
   const P = (x, y, h) => { const p = cam.point(x - centre, y, h); boite[0] = min(boite[0], p[0]); boite[1] = min(boite[1], p[1]); boite[2] = max(boite[2], p[0]); boite[3] = max(boite[3], p[1]); return p; };
@@ -101,10 +110,11 @@ function construire(s, cap, plongee) {
   // Pose quelque chose sur la carrosserie, à l'endroit x : juste après la bande qui le porte.
   function surLeDessus(l, x) { let i = -1; let h = -1; couches.forEach((b, k) => { if (b.x[0] <= x && b.x[1] >= x && b.h >= h) { i = k; h = b.h; } }); if (i < 0) i = cam.arriere === x < centre ? couches.length - 1 : 0; couches[i].pieces.push(...l); }
   // Le pare-brise et la lunette : la partie en pente du contour, de chaque côté du toit.
+  const glaces = {};
   function verre(sens) {
     const reglage = sens > 0 ? s.parebrise : s.lunette; const [bas, haut] = reglage || [ceinture + 0.05, faite - 0.07]; const bords = sens > 0 ? [...habitacle].reverse() : habitacle; const l = [];
     for (let i = 0; i < bords.length - 1; i++) { const [p, q] = [bords[i], bords[i + 1]]; if (abs(q[1] - p[1]) < abs(q[0] - p[0]) * 0.2 && p[1] > bas) break; const g = garder(garder([p, q, q], (x, h) => bas - h), (x, h) => h - haut); if (g.length > 1) l.push(g[0], g[1]); if (q[1] > haut) break; }
-    if (l.length < 2) return; const [a, b] = [l[0], l[l.length - 1]]; const d = hypot(b[0] - a[0], b[1] - a[1]); const [nx, nh] = [(sens * (b[1] - a[1])) / d, abs(b[0] - a[0]) / d]; if (cam.vue(nx, 0, nh) < 0.03) return;
+    if (l.length < 2) return; const [a, b] = [l[0], l[l.length - 1]]; glaces[sens] = [a, b]; const d = hypot(b[0] - a[0], b[1] - a[1]); const [nx, nh] = [(sens * (b[1] - a[1])) / d, abs(b[0] - a[0]) / d]; if (cam.vue(nx, 0, nh) < 0.03) { glaces[sens] = null; return; }
     const bord = ([x, h]) => cabine(x, h) - 0.09; const eclat = (y) => plein([P(a[0], y, a[1]), P(a[0], y + 0.17, a[1]), P(b[0], y + 0.42, b[1]), P(b[0], y + 0.25, b[1])]);
     const posees = [{ d: plein([...l.map((p) => P(p[0], -bord(p), p[1])), ...[...l].reverse().map((p) => P(p[0], bord(p), p[1]))]), c: melange(VITRE, CIEL, 0.08 + 0.42 * nh), b: 1 }, { d: eclat(-0.42) + eclat(-0.12), v: 'rgba(255,255,255,.26)' }];
     // À poser après toutes les bandes de l'habitacle qu'il recouvre.
@@ -118,7 +128,13 @@ function construire(s, cap, plongee) {
   // La face avant d'une pièce du capot : la bouche de la prise d'air, ou le phare qui se lève.
   const devantDe = (f, y0, y1, c) => { const [a, b] = f.slice(-2); return cam.arriere ? [] : [{ d: plein([P(a[0] + 0.01, y0, a[1] - 0.03), P(a[0] + 0.01, y1, a[1] - 0.03), P(b[0] + 0.01, y1, b[1] + 0.03), P(b[0] + 0.01, y0, b[1] + 0.03)]), c, b: 1 }]; };
   if (s.prise) surLeDessus([...bloc(s.prise, -0.3, 0.3, 'caisse'), ...devantDe(s.prise, -0.26, 0.26, NOIR)], milieuDe(s.prise));
-  if (s.escamotables) for (const y of [0.32, -0.64]) surLeDessus([...bloc(s.escamotables, y, y + 0.32, 'caisse'), ...devantDe(s.escamotables, y + 0.03, y + 0.29, '#fff3cf')], milieuDe(s.escamotables));
+  if (s.escamotables && !leves) for (const y of [0.34, -0.62]) { const [a, b] = bornes(s.escamotables, 0); surLeDessus([{ d: plein([[a, y], [b, y], [b, y + 0.28], [a, y + 0.28]].map(([x, z]) => P(x, z, dessusEn(x) + 0.004))), t: 'rgba(10,12,24,.5)', l: 2 }], (a + b) / 2); }
+  if (s.escamotables && leves) for (const y of [0.32, -0.64]) surLeDessus([...bloc(s.escamotables, y, y + 0.32, 'caisse'), ...devantDe(s.escamotables, y + 0.03, y + 0.29, '#fff3cf')], milieuDe(s.escamotables));
+  if (s.benne) { const [a, b] = s.benne; const l = W - 0.13; const fond = (x, y, h = 0) => P(x, y, dessusEn(x) + 0.004 - h); const la = (a + b) / 2; surLeDessus([{ d: plein([fond(a, -l), fond(b, -l), fond(b, l), fond(a, l)]), c: '#22252c', b: 1 }, { d: plein([fond(a, l), fond(b, l), fond(b, l, 0.1), fond(a, l, 0.1)]), c: '#3a3f49', b: 1 }], la); }
+  if (autocollant) { // sur le capot : le haut du dessin est toujours loin de nous
+    const debut = Math.max(...habitacle.map((p) => p[0]), s.cabriolet ? s.cabriolet.parebrise[0][0] : 0); const T = min(0.72, x1 - debut - 0.42); const la = (debut + x1) / 2 - 0.04;
+    if (T > 0.2) surLeDessus(autocollant.traces.map((t) => ({ d: decalquer(t.d, (u, v) => { const x = la + (cam.arriere ? -1 : 1) * (v - 12) * (T / 24); return P(x, cam.lire * (u - 12) * (T / 24), dessusEn(x) + 0.012); }), c: t.fond, b: 1, l: 0.4 })), la);
+  }
   if (s.cabriolet) {
     const { parebrise: [bas, haut], capote, siege, casque } = s.cabriolet; const fond = [bornes(capote, 0)[1] - 0.05, bas[0] - 0.04]; surLeDessus([{ d: plein([[fond[0], -W * 0.74], [fond[1], -W * 0.74], [fond[1], W * 0.74], [fond[0], W * 0.74]].map(([x, y]) => P(x, y, dessusEn(x) + 0.004))), c: '#2a2e36', b: 1 }], milieuDe(siege)); surLeDessus(bloc(capote, -W * 0.78, W * 0.78, NOIR, 0.1), milieuDe(capote));
     const pilote = [{ d: rond(P(casque[0], -0.36, casque[1]), P(casque[0] + casque[2] * cos(cap * RAD), -0.36, casque[1]), P(casque[0], -0.36, casque[1] + casque[2])), c: '#f2f3f4', b: 1 }, { d: plein([[-0.04, 0.06], [0.14, 0.05], [0.15, -0.05], [-0.02, -0.05]].map(([a, h]) => P(casque[0] + a, -0.46, casque[1] + h))), c: NOIR, b: 1 }];
@@ -163,9 +179,14 @@ function construire(s, cap, plongee) {
   const arche = (x, r, y, large2) => plein(garder(Array.from({ length: 25 }, (_, i) => { const a = (PI * (i - 3)) / 18; return [x + large2 * cos(a), r + large2 * sin(a)]; }), (_, h) => 0.2 - h).map(([a, h]) => P(a, y - 0.004, h)));
   for (const [x, r] of s.roues) {
     const y = -(deborde(x) ? W + saillie : large(x, r)); if (s.arches) poser({ d: arche(x, r, y, r + 0.05 + s.arches), c: NOIR, b: 1.06 }); poser({ d: arche(x, r, y, r + 0.045), c: '#0d0f12', b: 1 });
-    poser({ d: disque(x, y + 0.2, r, r) + disque(x, y + 0.03, r, r), c: '#1a1c21', b: 1 }, { d: disque(x, y + 0.03, r, r * 0.68), c: s.jantes === 'or' ? TEINTES.or : '#cfd4d9', b: s.jantes === 'or' ? 1 : flanc() + 0.12 });
+    poser({ d: disque(x, y + 0.2, r, r) + disque(x, y + 0.03, r, r), c: '#1a1c21', b: 1 }, { d: disque(x, y + 0.03, r, r * 0.68), c: s.jantes === 'or' ? TEINTES.or : s.jantes === 'chrome' ? '#eef1f4' : '#cfd4d9', b: s.jantes === 'or' ? 1 : flanc() + 0.12 });
     if (s.jantes === 'tole') poser({ d: disque(x, y + 0.02, r, r * 0.36), c: '#ffffff', b: flanc() + 0.14 }); // un enjoliveur
     else poser({ d: Array.from({ length: 5 }, (_, i) => { const a = (i * 72 + 18) * RAD; const p = (k, da) => P(x + r * k * cos(a + da), y + 0.028, r + r * k * sin(a + da)); return plein([p(0.2, 0), p(0.58, 0.42), p(0.62, 0), p(0.58, -0.42)]); }).join(''), c: '#23262c', b: 1 });
+  }
+
+  if (autocollant) { // sur la portière, entre les deux roues
+    const [[a, r], [b]] = s.roues; const haut = min(ceinture, dessusEn((a + b) / 2)) - 0.09; const T = min(0.62, haut - 0.34); const [la, h] = [(a + r + b) / 2 - 0.05, haut - T / 2];
+    poser(...autocollant.traces.map((t) => ({ d: decalquer(t.d, (u, v) => cote(la + cam.miroir * (u - 12) * (T / 24), h - (v - 12) * (T / 24), 0.008)), c: t.fond, b: 1, l: 0.4 })));
   }
 
   // ---------- Le visage, ou le dos ----------
@@ -187,9 +208,13 @@ function construire(s, cap, plongee) {
   }
   for (const [y, h, r, c = '#ffffff'] of f.ronds || []) poser({ d: deuxRonds(y, h, r * 1.15, 0.01), c: '#23262c', b: 1 }, { d: deuxRonds(y, h, r, 0.016), c, b: 1 });
   if (f.badge) { const [h, c] = f.badge; poser({ d: surFace([[-0.055, h - 0.035], [-0.055, h + 0.035], [0.055, h + 0.035], [0.055, h - 0.035]], 0.014), c: TEINTES[c], b: 1 }); }
-  if (f.plaque !== null) {
-    const h = f.plaque ?? (cam.arriere ? 0.5 : 0.36); const devant = parechoc && h < bornes(parechoc, 1)[1] ? bornes(parechoc, 0)[cam.arriere ? 0 : 1] : null; // sur le pare-chocs s'il est à cette hauteur
-    const plaque = (y, d, e) => plein([[-y, h - d], [-y, h + d], [y, h + d], [y, h - d]].map(([a, b]) => P((devant ?? xFace(sens, b)) + sens * e, a, b))); poser({ d: plaque(0.25, 0.055, 0.01), c: '#f4f5f2', b: 1 }, { d: plaque(0.18, 0.02, 0.014), c: '#3a3f47', b: 1 });
+  if (s.secours && cam.arriere) { const r = s.roues[0][1] * 0.92; const x = xFace(-1, 0.95) - 0.1; const roue = (e, k) => rond(P(x - e, 0, 0.95), P(x - e, r * k, 0.95), P(x - e, 0, 0.95 + r * k)); poser({ d: roue(-0.1, 1) + roue(0, 1), c: '#1a1c21', b: 1 }, { d: roue(0.004, 0.62), c: '#cfd4d9', b: 1 }, { d: roue(0.008, 0.2), c: '#23262c', b: 1 }); }
+  if (f.plaque !== null || texte) {
+    const h = max(f.plaque ?? (cam.arriere ? 0.5 : 0.36), pied[sens] + (texte ? 0.1 : 0)); const devant = parechoc && h < bornes(parechoc, 1)[1] ? bornes(parechoc, 0)[cam.arriere ? 0 : 1] : null; // sur le pare-chocs s'il est à cette hauteur
+    const plaque = (y, d, e) => plein([[-y, h - d], [-y, h + d], [y, h + d], [y, h - d]].map(([a, b]) => P((devant ?? xFace(sens, b)) + sens * e, a, b))); if (texte) { // la plaque du pilote, un peu plus grande que les autres
+      const T = 0.018; const n0 = texte.length * 5 - 1; const x = devant ?? xFace(sens, h); poser({ d: plein([[-0.31, -0.08], [-0.31, 0.08], [0.31, 0.08], [0.31, -0.08]].map(([y, z]) => P(x + sens * 0.02, y, h + z))), c: '#f4f5f2', b: 1 });
+      poser({ d: ecrire(texte).map((l) => ligne(l.map(([u, v]) => P(x + sens * 0.024, cam.lire * (u - n0 / 2) * T, h + (3 - v) * T)))).join(''), t: '#17191d', l: 2.1 });
+    } else poser({ d: plaque(0.25, 0.055, 0.01), c: '#f4f5f2', b: 1 }, { d: plaque(0.18, 0.02, 0.014), c: '#3a3f47', b: 1 });
   }
   if (cam.arriere && f.pots !== null) for (const y of f.pots || [-0.5]) for (const [r, e, c] of [[0.055, 0.03, TEINTES.chrome], [0.035, 0.034, '#0d0f12']]) { const x = xFace(-1, 0.25) - e; poser({ d: rond(P(x, y, 0.25), P(x, y + r, 0.25), P(x, y, 0.25 + r)), c, b: 1 }); }
   // Le rétroviseur, tout devant.
@@ -197,17 +222,34 @@ function construire(s, cap, plongee) {
 
   // L'ombre au sol, vers la droite : le soleil est à gauche.
   const sol = (k, e) => plein([[x0 - e, -W - e], [x1 + e, -W - e], [x1 + e, W + e], [x0 - e, W + e]].map(([x, y]) => { const p = cam.point((x - centre) * 0.97, y, 0); return [p[0] + k * U, p[1] + k * 12]; }));
-  const ombre = [{ d: sol(0.2, 0.06), v: 'rgba(10,14,30,.16)' }, { d: sol(0.1, -0.02), v: 'rgba(10,14,30,.26)' }];
-  return { boite: { x: n(boite[0]) - 6, y: n(boite[1]) - 6, l: n(boite[2] - boite[0]) + 12, h: n(boite[3] - boite[1]) + 12 }, ombre, pieces };
+  // ---------- Ce qui bouge pendant la course ----------
+  // Des repères pour les effets de la piste (effets.js) : la sortie d'échappement, les roues, le toit, les vitres à essuyer, et la saleté qui monte sur la carrosserie.
+  const bord0 = (x) => -(deborde(x) ? W + saillie : W) - 0.02; const r1 = (p) => p.map(Math.round); const vitre = (sens) => {
+    const l = s.cabriolet ? (sens > 0 ? s.cabriolet.parebrise : null) : glaces[sens]; if (!l) return null; const [[xa, ha], [xb, hb]] = l; const lg = (x, h) => (s.cabriolet ? W * 0.7 : cabine(x, h) - 0.12);
+    const pt = (t, y) => { const [x, h] = [xa + (xb - xa) * t, ha + (hb - ha) * t]; return r1(P(x + sens * 0.02, y * lg(x, h), h + 0.02)); }; return [-0.75, 0.12].map((y) => ({ pivot: pt(0.02, y), bouts: [pt(0.12, y + 0.72), pt(0.85, y + 0.5), pt(0.92, y + 0.1)] }));
+  };
+  const flaque = (k) => { const xs2 = Array.from({ length: 23 }, (_, i) => x0 + 0.06 + ((x1 - x0 - 0.12) * i) / 22); return plein([...xs2.map((x) => cote(x, 0.2, 0.012)), ...[...xs2].reverse().map((x, i) => cote(x, 0.2 + min(k * (0.62 + 0.38 * sin(i * 2.3) * cos(i * 0.9)), max(0.02, dessusEn(x) - 0.3)), 0.012))]); };
+  const face = (k) => surFace([[-bord(0.3) + 0.03, 0.2], ...Array.from({ length: 9 }, (_, i) => { const y = -1 + i / 4; return [y * (bord(0.4) - 0.04), 0.2 + k * (0.7 + 0.3 * sin(i * 2.7))]; }), [bord(0.3) - 0.03, 0.2]], 0.02);
+  const eclats = Array.from({ length: 16 }, (_, i) => { const x = x0 + 0.35 + ((i * 0.618) % 1) * (x1 - x0 - 0.7); const h = 0.34 + ((i * 0.377) % 1) * max(0.05, dessusEn(x) - 0.46); const t = 0.025 + 0.02 * ((i * 0.71) % 1); return plein([[x - t * 1.6, h], [x, h + t], [x + t * 1.3, h + t * 0.3], [x + t * 0.4, h - t]].map(([a, b]) => cote(a, b, 0.012))); }).join('');
+  const sommet = [...caisse].sort((a, b) => b[1] - a[1])[0]; const xt = s.cabriolet ? s.cabriolet.parebrise[1][0] : habitacle.filter((p) => p[1] > faite - 0.06).reduce((t, p, _, l) => t + p[0] / l.length, 0) || sommet[0]; const ht = s.cabriolet ? s.cabriolet.parebrise[1][1] : faite;
+  const barre = (y0, y1, h0, h1) => bloc([[xt - 0.13, ht + h0, 0.02], [xt - 0.11, ht + h1, 0.03], [xt + 0.11, ht + h1, 0.03], [xt + 0.13, ht + h0, 0.02]], y0, y1, NOIR).map((x) => x.d).join('');
+  const pots = (s.arriere?.pots || [-0.5]).map((y) => r1(P(xFace(-1, 0.25) - 0.05, y, 0.25)));
+  const reperes = {
+    pots, recul: [0, 1].map((i) => Math.round(P(x0 - 1, 0, 0.3)[i] - P(x0, 0, 0.3)[i])), courant: !!s.courant, roues: s.roues.map(([x, r]) => r1(P(x, bord0(x), r * 0.3))), traces: [-1, 1].map((k) => r1(P(s.roues[0][0], k * (W - 0.12), 0))), moyeux: s.roues.map(([x, r]) => [...r1(P(x, bord0(x), r)), Math.round(r * U)]), toit: r1(P(xt, 0, ht + 0.1)),
+    essuie: vitre(cam.arriere ? -1 : 1), boue: [0.16, 0.34, 0.55].map((k) => flaque(k) + face(k * 0.9)), eclats, gyro: { socle: barre(-toit * 0.72, toit * 0.72, 0, 0.05), a: barre(0.03, toit * 0.68, 0.05, 0.17), b: barre(-toit * 0.68, -0.03, 0.05, 0.17) }
+  };
+  const ombre = [...(s.lueur ? [{ d: sol(0, 0.34), v: `${s.lueur}44` }, { d: sol(0, 0.16), v: `${s.lueur}88` }] : []), { d: sol(0.2, 0.06), v: 'rgba(10,14,30,.16)' }, { d: sol(0.1, -0.02), v: 'rgba(10,14,30,.26)' }];
+  return { boite: { x: n(boite[0]) - 6, y: n(boite[1]) - 6, l: n(boite[2] - boite[0]) + 12, h: n(boite[3] - boite[1]) + 12 }, ombre, pieces, reperes };
 }
 
 // Une voiture prête à peindre : { boite, traces }. Un tracé : { d, fond } à remplir, { d, trait, large } à suivre, ou les deux : un fin trait de la même couleur cache les jointures entre deux faces.
 // nuit : la carrosserie s'assombrit, les feux restent allumés.
 const peintes = {};
-export function peindre(id, couleur, vue = GARAGE, nuit = false) {
-  const cle = `${id}|${couleur}|${vue}|${nuit}`; if (peintes[cle]) return peintes[cle]; const { boite, ombre, pieces } = dessin(id, vue); const teinter = (c, feu) => (nuit && !feu ? melange(c, '#0d1430', 0.46) : c);
+// phares : allumés. Ils le sont toujours la nuit ; dans un tunnel aussi. Les phares escamotables ne se lèvent qu'à ce moment-là.
+export function peindre(id, couleur, vue = GARAGE, nuit = false, phares = nuit) {
+  const cle = `${id}|${couleur}|${vue}|${nuit}|${phares}`; if (peintes[cle]) return peintes[cle]; const { boite, ombre, pieces, reperes } = dessin(id, vue, phares); const teinter = (c, feu) => (nuit && !feu ? melange(c, '#0d1430', 0.46) : c);
   const finir = (x) => { if (x.t) return { d: x.d, trait: x.t[0] === '#' ? teinter(x.t) : x.t, large: x.l }; if (x.v) return { d: x.d, fond: x.v }; const c = teinter(eclairer(x.c === 'caisse' ? couleur : x.c, x.b), x.feu); return { d: x.d, fond: c, trait: c, large: x.l || 1.6 }; };
-  return (peintes[cle] = { boite, traces: [...ombre, ...pieces].map(finir) });
+  return (peintes[cle] = { boite, reperes, traces: [...ombre, ...pieces].map(finir) });
 }
 // Les phares sur la route, la nuit : un cône de lumière posé au sol devant la voiture, dans le même repère que ses tracés.
 export function faisceau(cap) {
