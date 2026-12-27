@@ -68,12 +68,11 @@ h2 small { font: 500 1rem var(--texte); color: var(--gris); margin-left: 4px; }
 .affiche .plan-2 { top: calc(70px + env(safe-area-inset-top)); }
 .affiche .plan-3 { top: calc(84px + env(safe-area-inset-top)); }
 .affiche .brume { inset: calc(60px + env(safe-area-inset-top)) 0 0; }
-/* La crête : le haut du dessin est découpé en ligne brisée. */
-.colline { position: absolute; left: 0; top: calc(118px + env(safe-area-inset-top)); width: 100%; height: calc(100% - 118px - env(safe-area-inset-top)); clip-path: polygon(0 14px, 9% 6px, 21% 17px, 38% 9px, 52% 20px, 67% 8px, 81% 13px, 92% 0, 100% 7px, 100% 100%, 0 100%); }
-.titre { position: relative; display: flex; align-items: flex-start; gap: 14px; padding: calc(14px + env(safe-area-inset-top)) 16px 0; }
+.colline { position: absolute; left: 0; top: env(safe-area-inset-top); width: 100%; height: calc(100% - env(safe-area-inset-top)); stroke-linejoin: round; }
+.titre { position: relative; display: flex; align-items: center; gap: 13px; padding: calc(14px + env(safe-area-inset-top)) 16px 0; }
 .titre .logo { flex: none; }
 .titre h1 { font-size: 4.2rem; line-height: .86; letter-spacing: -.01em; }
-.titre p { margin-top: 8px; line-height: 1.2; font-weight: 700; text-wrap: balance; }
+.accroche { line-height: 1.25; font-weight: 700; text-wrap: balance; }
 .etapes { display: flex; flex-direction: column; gap: 4px; }
 .etapes li { display: flex; align-items: center; gap: 14px; min-height: 56px; border-top: 1.5px solid var(--trait); }
 .etapes li:last-child { border-bottom: 1.5px solid var(--trait); }
@@ -122,9 +121,12 @@ h2 small { font: 500 1rem var(--texte); color: var(--gris); margin-left: 4px; }
 .notes { display: grid; gap: 5px; }
 .notes div { display: flex; align-items: center; justify-content: space-between; }
 .notes dt { font-weight: 700; }
+.notes .note { width: 146px; }
+.notes .note i { flex: 1; width: auto; }
 .note { display: inline-flex; gap: 4px; vertical-align: middle; }
 .note i { width: 26px; height: 10px; border-radius: 3px; background: var(--trait); }
 .note i.oui { background: var(--encre); }
+.note i.plus { background: var(--rouge); }
 .nuancier { display: flex; justify-content: space-between; margin: 4px 0; }
 .nuancier button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
 .nuancier button[aria-checked=true] { box-shadow: 0 0 0 3px var(--papier), 0 0 0 5.5px var(--encre); }
@@ -135,6 +137,21 @@ h2 small { font: 500 1rem var(--texte); color: var(--gris); margin-left: 4px; }
 .catalogue .auto { max-width: 100%; height: auto; }
 .catalogue button { scroll-margin: 300px 0 100px; width: 100%; height: 76px; padding: 0 2px 7px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; border-radius: 12px; background: var(--blanc); font: 700 1.05rem/1 var(--titre); white-space: nowrap; }
 .catalogue button[aria-pressed=true] { box-shadow: inset 0 0 0 2.5px var(--encre); }
+
+/* ---------- Avant le départ : les pneus, le réglage ---------- */
+.depart .vitrine { position: static; flex: 1 0 auto; max-height: 340px; grid-template-rows: 1fr auto; border: 0; padding-bottom: 0; }
+.depart .scene { height: auto; min-height: 132px; }
+.depart .esprit { display: none; }
+.preparatifs { display: grid; gap: 12px; }
+.preparatifs .deux { margin-top: 7px; }
+.preparatifs button { min-height: 72px; padding: 9px 12px 10px; display: flex; flex-direction: column; justify-content: center; gap: 4px; border-radius: 14px; background: var(--blanc); text-align: left; }
+.preparatifs button b { display: flex; align-items: center; gap: 7px; font: 700 1.3rem/1.05 var(--titre); white-space: nowrap; }
+.preparatifs button small { display: flex; gap: 6px; font-size: .95rem; line-height: 1.18; color: var(--gris); text-wrap: balance; }
+.preparatifs button[aria-checked=true] { background: var(--encre); color: #fff; }
+.preparatifs button[aria-checked=true] small { color: #d5d8dc; }
+.pneu { flex: none; display: block; }
+[aria-checked=true] .pneu circle:first-child { stroke: #fff; stroke-width: 1; }
+.atouts { display: inline-flex; gap: 3px; margin-right: 6px; vertical-align: -2px; }
 
 /* ---------- Solo, cols ---------- */
 .segments { display: flex; padding: 4px; border-radius: 14px; background: var(--sable); }
@@ -251,9 +268,9 @@ h2 small { font: 500 1rem var(--texte); color: var(--gris); margin-left: 4px; }
 /* La pluie et la neige : deux voiles qui glissent sans fin. */
 .tombe { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; transform: skewX(-9deg) scale(1.2); }
 .tombe svg { position: absolute; left: 0; top: 0; width: 100%; min-width: 400px; height: 200%; min-height: 800px; animation: tomber 1s linear infinite; will-change: transform; }
-.tombe path { fill: none; stroke: #eaf1f8; stroke-width: 1.5; stroke-linecap: round; opacity: .75; }
+.tombe path { fill: none; stroke: #f2f7fc; stroke-width: 1; opacity: .72; }
 .tombe svg + svg { animation-duration: .74s; }
-.tombe.neige path { fill: #fff; stroke: none; opacity: .92; }
+.tombe.neige path { fill: #fff; stroke: rgba(66, 84, 112, .42); stroke-width: .7; opacity: 1; }
 .tombe.neige svg { animation-duration: 9s; }
 .tombe.neige svg + svg { animation-duration: 6.5s; }
 @keyframes tomber { from { transform: translateY(-50%); } }
@@ -266,7 +283,7 @@ h2 small { font: 500 1rem var(--texte); color: var(--gris); margin-left: 4px; }
 .surprise.bonne { background: var(--vert); }
 .surprise.meteo { background: #34507e; }
 .surprise b { font: 700 1.4rem/1.1 var(--titre); }
-.surprise p { line-height: 1.25; }
+.surprise p { line-height: 1.25; text-wrap: balance; }
 @keyframes tombe { from { transform: translateY(-20px); opacity: 0; } }
 .decompte { position: absolute; inset: calc(var(--barre) + var(--profil)) 0 0; display: grid; place-items: center; pointer-events: none; }
 .decompte b { display: grid; place-items: center; width: 108px; height: 108px; border-radius: 50%; background: var(--rouge); color: #fff; font: 700 5rem/1 var(--titre); animation: tombe .2s ease-out; }
@@ -416,15 +433,16 @@ button.raccourci .carte { margin-left: auto; box-shadow: 0 0 0 2px currentColor;
 .arret a { color: inherit; font-weight: 700; }
 
 @media (max-width: 350px) {
-  .titre h1 { font-size: 3.6rem; } .titre p { font-size: 1rem; }
+  .titre h1 { font-size: 3.6rem; }
   .etapes li { min-height: 50px; } .etapes p { font-size: 1rem; }
   .carte { font-size: .9rem; padding: 0 5px 0 4px; gap: 3px; }
   .allure b { font-size: 1.2rem; } .allure small { font-size: .76rem; } .allure > .carte { font-size: .86rem; } button.raccourci { padding: 4px 10px; gap: 8px; } button.raccourci small { font-size: .85rem; } .turbo { width: 98px; font-size: 1.15rem; }
-  .nuancier button { width: 40px; height: 40px; } .catalogue ul { gap: 6px; }
+  .nuancier button { width: 40px; height: 40px; } .catalogue ul { gap: 6px; } .preparatifs button { padding-inline: 9px; } .preparatifs button b { font-size: 1.14rem; } .preparatifs button small { font-size: .88rem; }
   .recit li { grid-template-columns: 24px minmax(40px, 4.2em) 72px 1fr; gap: 6px; font-size: .95rem; }
   .vers-qr { width: 100px; } .plaque > b { font-size: 2.1rem; } .barre .nom-col { display: none; } .cote { gap: 6px; } .cote b { font-size: 1.25rem; } .virage { width: 46px; } .arrivee h1 { font-size: 2.35rem; } .socle { padding: 8px 3px; } .socle .nom { font-size: .92rem; }
 }
-@media (max-height: 600px) { .bouton { min-height: 54px; } .course { --barre: 50px; --profil: 34px; } .allure { min-height: 94px; padding-top: 13px; } .tableau { min-height: calc(206px + env(safe-area-inset-bottom)); } .tableau.haut { min-height: calc(258px + env(safe-area-inset-bottom)); } .etapes li { min-height: 50px; } .scene { height: 144px; } .vitrine { gap: 6px; padding-bottom: 9px; } .notes { gap: 3px; } .esprit { display: none; } }
+@media (max-height: 600px) { .bouton { min-height: 54px; } .course { --barre: 50px; --profil: 34px; } .allure { min-height: 94px; padding-top: 13px; } .tableau { min-height: calc(206px + env(safe-area-inset-bottom)); } .tableau.haut { min-height: calc(258px + env(safe-area-inset-bottom)); } .etapes li { min-height: 50px; } .scene { height: 144px; } .vitrine { gap: 6px; padding-bottom: 9px; } .notes { gap: 3px; } .esprit { display: none; } .depart { gap: 9px; } .preparatifs { gap: 8px; } .preparatifs h2 { font-size: 1.25rem; } .preparatifs .deux { margin-top: 5px; } .preparatifs button { min-height: 62px; padding-block: 6px 7px; gap: 2px; } }
+@media (max-height: 600px) { .depart .scene { min-height: 92px; justify-content: flex-end; padding-right: 10px; } .depart .scene .auto { transform: scale(.66); transform-origin: 100% 100%; animation: none; } .depart .sol { height: 34px; } }
 /* Très peu de hauteur : petit téléphone debout, ou téléphone couché. */
 @media (max-height: 500px) {
   .course { --barre: 46px; --profil: 30px; } .barre .rond, .chrono { width: 40px; height: 40px; } .barre p, .barre .nom-col { height: 36px; line-height: 36px; } .point { width: 16px; height: 16px; } .point.moi { width: 19px; height: 19px; }
@@ -432,9 +450,9 @@ button.raccourci .carte { margin-left: auto; box-shadow: 0 0 0 2px currentColor;
   .allures { margin-top: 7px; } .allure { min-height: 86px; padding-top: 11px; padding-bottom: 5px; } .turbo, button.raccourci { min-height: 44px; }
   .garage .scene { height: 92px; justify-content: flex-end; padding-right: 10px; } .garage .scene .auto { transform: scale(.66); transform-origin: 100% 100%; animation: none; } .scene h2 { top: 6px; } .sol { height: 34px; } .vitrine h2, .vitrine h2 small { font-size: 1.4rem; } .notes { font-size: .95rem; } .notes i { height: 8px; }
   .duel { gap: 6px; } .duel h2 { font-size: 1.4rem; } .duel p { font-size: 1rem; } .cote { min-height: 60px; } .surprise { padding: 7px 12px; }
-  .accueil { gap: 8px; } .titre { align-items: center; padding-top: calc(8px + env(safe-area-inset-top)); } .titre .logo { height: 50px; width: 41px; } .titre h1 { font-size: 3rem; } .titre p { display: none; } .colline { top: 52px; height: calc(100% - 52px); } .affiche .plan-1 { top: 0; } .affiche .plan-2 { top: 22px; } .affiche .plan-3 { top: 34px; } .affiche .brume { inset: 30px 0 0; } .etapes li { min-height: 44px; }
+  .accueil { gap: 8px; } .titre { padding-top: calc(8px + env(safe-area-inset-top)); } .titre .logo { height: 50px; width: 41px; } .titre h1 { font-size: 3rem; } .accroche { display: none; } .affiche .plan-1 { top: 0; } .affiche .plan-2 { top: 22px; } .affiche .plan-3 { top: 34px; } .affiche .brume { inset: 30px 0 0; } .etapes li { min-height: 44px; }
 }
-@media (max-height: 500px) and (orientation: portrait) { /* un raccourci sur un tout petit écran : une ligne de trop */
+@media (max-height: 500px) and (orientation: portrait) { .depart .scene { display: none; } /* un raccourci sur un tout petit écran : une ligne de trop */
   .tableau.haut .info:not(.alerte):not(.attente) { display: none; } /* la route dit déjà quel est ce tronçon… */
   .tableau.haut .attente { min-height: 44px; } .tableau.haut .attente ~ .reserves { display: none; } /* … et, le choix fait, « On attend… » prend la place des jauges : la piste ne bouge pas */
 }
@@ -442,10 +460,10 @@ button.raccourci .carte { margin-left: auto; box-shadow: 0 0 0 2px currentColor;
 @media (orientation: landscape) and (max-height: 540px) {
   .course { width: min(100vw, 1000px); display: grid; grid-template: 'piste barre' auto 'piste profil' auto 'piste tableau' 1fr / 1fr 380px; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
   .scene-piste { grid-area: piste; margin: 0; } .annonces { top: calc(var(--haut) + 10px); } .decompte { inset: 0; } .barre { grid-area: barre; } .profil { grid-area: profil; background: var(--sable); }  .barre .rond, .barre p, .barre .nom-col { background: var(--sable); }
-  .tableau, .tableau.haut { grid-area: tableau; min-height: 0; } .tableau::before { box-shadow: none; }
+  .tableau, .tableau.haut { grid-area: tableau; min-height: 0; } .tableau::before { display: none; }
   .accueil { width: min(100vw, 860px); height: 100dvh; min-height: 0; display: grid; grid-template: 'affiche choix' minmax(0, 1fr) 'etapes choix' auto / 1.2fr 1fr; column-gap: 28px; } .accueil .affiche { grid-area: affiche; margin-right: 0; border-radius: 0 0 16px 0; } .accueil .etapes { grid-area: etapes; } .accueil .choix { grid-area: choix; align-self: center; }
   .garage { width: min(100vw, 860px); display: grid; grid-template: 'tete liste' auto 'vitrine liste' auto 'couleurs liste' auto 'pied liste' 1fr / 1fr 1.15fr; gap: 8px 24px; height: 100dvh; padding-bottom: 0; }
-  .garage .entete { grid-area: tete; min-height: 44px; } .garage .vitrine { grid-area: vitrine; position: static; margin: 0; padding: 0; border: 0; } .garage .scene { height: 84px; margin: 0; border-radius: 14px; padding-right: 26px; } .garage .nuancier { grid-area: couleurs; } .garage .pied { grid-area: pied; margin: 0; padding: 0; background: none; } .garage .catalogue { grid-area: liste; overflow-y: auto; align-content: start; padding: 12px 2px; }
+  .garage .entete { grid-area: tete; min-height: 44px; } .garage .vitrine { grid-area: vitrine; position: static; margin: 0; padding: 0; border: 0; } .garage .scene { height: 84px; margin: 0; border-radius: 14px; padding-right: 26px; } .garage .nuancier { grid-area: couleurs; } .garage .pied { grid-area: pied; margin: 0; padding: 0; background: none; } .garage .catalogue { grid-area: liste; overflow-y: auto; align-content: start; padding: 12px 2px; } .garage .preparatifs { grid-area: liste; align-self: center; }
   .podium { width: min(100vw, 860px); display: grid; grid-template-columns: 1.1fr 1fr; align-content: start; gap: 8px 26px; } .podium > :not(.horizon) { grid-column: 2; } .podium > .horizon { height: 100%; right: 47%; } .podium .plan { height: 130px; } .podium .plan-1 { top: 58px; } .podium .plan-2 { top: 92px; } .podium .plan-3 { top: 130px; } .podium .brume { inset: 100px 0 0; background: linear-gradient(rgba(246, 246, 243, 0), var(--papier) 66%) !important; } .podium > .arrivee { grid-area: 1 / 1; } .podium > .marches { grid-area: 2 / 1 / span 12; align-self: start; } .arrivee + .marches + .bouton { grid-row: 1; align-self: end; } .podium > .pied { margin-inline: 0; padding-inline: 0; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

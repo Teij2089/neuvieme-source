@@ -1,14 +1,14 @@
 // Avant la course : l'accueil, le code, le pseudo, le garage, le solo, le salon d'attente.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { COLS } from '../donnees/cols.js';
-import { FANTOMES, JOUEURS_MAX, JOUEURS_MIN } from '../donnees/reglages.js';
+import { FANTOMES, GOMMES, JOUEURS_MAX, JOUEURS_MIN, REGLAGES } from '../donnees/reglages.js';
 import { PAYS, VOITURES } from '../donnees/voitures.js';
 import { LACETS, affiche } from './affiche.js';
 import { emulateur, serveur } from './base.js';
 import { COULEURS_JOUEURS } from './couleurs.js';
-import { Auto, Bouton, CodeQR, Entete, Horizon, Icone, Jeton, Kanji, Lien, Logo, Nom, Notes, Plaque, classes, nomAuto } from './elements.jsx';
-import { actifs, colDe, estPresent, longueur, voitureDe } from './jeu.js';
-import { M, aller, changerVoiture, chercher, creer, dernierePlace, dialogue, dire, garderProfil, lancer, lancerSolo, lienSalle, maj, profil, rejoindre, reprendrePlace, reprendreSolo, retour, situation, soloEnCours, sortir } from './partie.js';
+import { Atouts, Auto, Bouton, CodeQR, Entete, Horizon, Icone, Jeton, Kanji, Lien, Logo, Nom, Notes, Plaque, Pneu, classes, nomAuto } from './elements.jsx';
+import { actifs, colDe, estPresent, longueur, preparer, voitureDe } from './jeu.js';
+import { M, aller, changerVoiture, chercher, creer, dernierePlace, dialogue, dire, garderProfil, lancer, lancerSolo, lienSalle, maj, profil, rejoindre, reprendrePlace, reprendreSolo, retour, retourGarage, situation, soloEnCours, sortir } from './partie.js';
 import { choixSolo, garderCol, garderMode, ouvert, records, victoires } from './progression.js';
 import { MAX_PSEUDO, enumerer, nettoyerPseudo, pluriel } from './textes.js';
 
@@ -16,11 +16,12 @@ export function Accueil() {
   const place = dernierePlace(); const course = soloEnCours(); const p = profil(); const { l, h, svg } = useMemo(() => affiche(p.voiture, p.couleur), [p.voiture, p.couleur]);
   return (
     <main class="ecran accueil">
-      <header class="affiche"><Horizon col={LACETS} /><svg class="colline" viewBox={`0 0 ${l} ${h}`} preserveAspectRatio="xMidYMin slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} /><div class="titre"><Logo taille={92} /><div><h1>Touge</h1><p>La course de col au tour par tour, chacun sur son téléphone.</p></div></div></header>
+      <header class="affiche"><Horizon col={LACETS} /><svg class="colline" viewBox={`0 0 ${l} ${h}`} preserveAspectRatio="xMaxYMin slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} /><div class="titre"><Logo taille={84} /><h1>Touge</h1></div></header>
+      <p class="accroche">La course de col au tour par tour, chacun sur son téléphone.</p>
       <ol class="etapes">
-        <li><span class="vignette"><Auto voiture={p.voiture} couleur={p.couleur} metre={15} /></span><p>Choisis ta <b>voiture</b> et mets-toi sur la grille.</p></li>
+        <li><span class="vignette"><Auto voiture={p.voiture} couleur={p.couleur} metre={15} /></span><p>Choisis ta <b>voiture</b>, tes pneus et ton réglage.</p></li>
         <li><span class="vignette tampons">{['prudent', 'normal', 'attaque'].map((a, i) => <i key={a} class={`cible ${a}`}>{'›'.repeat(i + 1)}</i>)}</span><p>À chaque tour, choisis ton <b>allure</b> en secret&nbsp;: plus vite, plus risqué.</p></li>
-        <li><span class="vignette"><Icone nom="damier" taille={30} /></span><p>Le premier <b>en haut du col</b> gagne la course.</p></li>
+        <li><span class="vignette"><Icone nom="damier" taille={30} /></span><p>Monte, puis redescends&nbsp;: le premier <b>en&nbsp;bas</b> gagne.</p></li>
       </ol>
       <div class="choix">
         {place && <Bouton sorte="clair" icone="rejouer" disabled={M.occupe} onClick={() => chercher(place.code)}>Revenir dans la partie {place.code}</Bouton>}
@@ -66,23 +67,45 @@ export function Pseudo() {
   );
 }
 
-// Le garage : la voiture en grand et ses trois notes, qui restent en vue pendant qu'on parcourt le catalogue dessous.
+// La voiture en grand, son nom et ses trois notes : elle reste en vue pendant qu'on choisit, dessous.
+function Vitrine({ voiture, couleur }) {
+  const v = voitureDe(voiture);
+  return (
+    <section class="vitrine" aria-live="polite">
+      <div class="scene"><Horizon col={COLS[0]} /><i class="sol" /><Auto key={v.id} voiture={v.id} couleur={couleur} metre={46} /><h2><small>{v.marque}</small> {v.modele}</h2></div>
+      <p class="esprit">{v.esprit}</p>
+      <Notes voiture={voiture} />
+    </section>
+  );
+}
+// Le garage : le catalogue et les couleurs. Une couleur déjà prise dans la partie ne l'est qu'une fois.
 export function Garage() {
-  const moi = M.but === 'changer' ? M.salle.joueurs[M.id] : null; const p = profil(); const prises = M.salle && !M.solo ? actifs(M.salle).filter((j) => j.id !== M.id).map((j) => j.couleur) : [];
-  const [id, setId] = useState(moi?.voiture || p.voiture); const [voulue, setVoulue] = useState(moi?.couleur ?? p.couleur); const couleur = prises.includes(voulue) ? COULEURS_JOUEURS.findIndex((_, i) => !prises.includes(i)) : voulue; const v = voitureDe(id);
-  const [libelle, action] = { creer: ['Créer la partie', creer], rejoindre: ['Entrer dans la partie', () => rejoindre()], solo: ['Au départ\u00a0!', lancerSolo], changer: ['Prendre celle-ci', changerVoiture] }[M.but] || ['Au départ\u00a0!', lancerSolo];
+  const p = profil(); const prises = M.salle && !M.solo ? actifs(M.salle).filter((j) => j.id !== M.id).map((j) => j.couleur) : [];
+  const [id, setId] = useState(p.voiture); const [voulue, setVoulue] = useState(p.couleur); const couleur = prises.includes(voulue) ? COULEURS_JOUEURS.findIndex((_, i) => !prises.includes(i)) : voulue;
   return (
     <main class="ecran garage">
       <Entete retour={retour}>Ta voiture</Entete>
-      <section class="vitrine" aria-live="polite">
-        <div class="scene"><Horizon col={COLS[0]} /><i class="sol" /><Auto key={id} voiture={id} couleur={couleur} metre={46} /><h2><small>{v.marque}</small> {v.modele}</h2></div>
-        <p class="esprit">{v.esprit}</p>
-        <Notes voiture={id} />
-      </section>
+      <Vitrine voiture={id} couleur={couleur} />
       <section class="nuancier" role="radiogroup" aria-label="Couleur">{COULEURS_JOUEURS.map((c, i) => <button type="button" key={i} role="radio" aria-checked={i === couleur} aria-label={c.nom + (prises.includes(i) ? ', déjà prise' : '')} disabled={prises.includes(i)} style={{ background: c.fond, color: c.encre }} onClick={() => setVoulue(i)}>{i === couleur ? <Icone nom="coche" taille={20} /> : prises.includes(i) && <Icone nom="croix" taille={18} />}</button>)}</section>
       <section class="catalogue">{Object.entries(PAYS).map(([pays, nom]) => { const l = VOITURES.filter((x) => x.pays === pays); return l.length > 0 && <div key={pays} style={{ '--large-pays': Math.min(3, l.length) }}><h3>{nom}</h3><ul>{l.map((x) => (
         <li key={x.id}><button type="button" aria-pressed={x.id === id} aria-label={nomAuto(x.id)} onClick={() => setId(x.id)}><Auto voiture={x.id} couleur={x.id === id ? couleur : null} metre={20.5} /><span>{x.modele}</span></button></li>))}</ul></div>; })}</section>
-      <footer class="pied"><Bouton disabled={M.occupe} onClick={() => { garderProfil({ voiture: id, couleur }); action(); }}>{M.occupe ? 'Un instant…' : libelle}</Bouton></footer>
+      <footer class="pied"><Bouton onClick={() => { garderProfil({ voiture: id, couleur }); aller('depart'); }}>Prendre celle-ci</Bouton></footer>
+    </main>
+  );
+}
+
+// Avant le départ : deux questions, deux réponses chacune. Le point que donne le réglage s'allume aussitôt en rouge sur les notes de la voiture.
+const PREPARATIFS = [['gomme', 'Tes pneus', GOMMES], ['reglage', 'Ton réglage', REGLAGES]];
+export function Depart() {
+  const p = profil(); const prendre = (cle, x) => { garderProfil({ [cle]: x }); maj(); };
+  const [libelle, action] = { creer: ['Créer la partie', creer], rejoindre: ['Entrer dans la partie', () => rejoindre()], changer: ['C’est prêt', changerVoiture] }[M.but] || ['Au départ\u00a0!', lancerSolo];
+  return (
+    <main class="ecran garage depart">
+      <Entete retour={retour}>Avant le départ</Entete>
+      <Vitrine voiture={preparer(p)} couleur={p.couleur} />
+      <div class="preparatifs">{PREPARATIFS.map(([cle, titre, liste]) => <section key={cle} role="radiogroup" aria-label={titre}><h2>{titre}</h2><div class="deux">{Object.entries(liste).map(([k, x]) => (
+        <button type="button" key={k} role="radio" aria-checked={p[cle] === k} onClick={() => prendre(cle, k)}><b>{!x.icone && <Pneu gomme={k} />}{x.nom}</b><small>{x.icone && <Icone nom={x.icone} taille={17} />}{x.texte}</small></button>))}</div></section>)}</div>
+      <footer class="pied"><Bouton disabled={M.occupe} onClick={action}>{M.occupe ? 'Un instant…' : libelle}</Bouton></footer>
     </main>
   );
 }
@@ -106,7 +129,7 @@ export function Solo() {
     <main class="ecran solo">
       <Entete retour={retour}>Solo</Entete>
       <div class="segments" role="group" aria-label="Type de course">{[['course', 'Course'], ['chrono', 'Contre-la-montre']].map(([cle, nom]) => <button type="button" key={cle} aria-pressed={mode === cle} onClick={() => change(garderMode)(cle)}>{nom}</button>)}</div>
-      <p class="aide">{mode === 'course' ? `Contre ${FANTOMES} pilotes fantômes. Gagne des courses pour ouvrir de nouveaux cols.` : 'Seul sur la route\u00a0: arrive en haut en moins de tours que ton record.'}</p>
+      <p class="aide">{mode === 'course' ? `Contre ${FANTOMES} pilotes fantômes. Gagne des courses pour ouvrir de nouveaux cols.` : 'Seul sur la route\u00a0: monte et redescends en moins de tours que ton record.'}</p>
       <ListeCols valeur={col} choisir={change(garderCol)} />
       <footer class="pied"><Bouton onClick={() => aller('garage', 'solo')}>Choisir ma voiture</Bouton></footer>
     </main>
@@ -146,8 +169,8 @@ export function Salon() {
       <section><h2>Pilotes <small>{joueurs.length} sur {JOUEURS_MAX}</small></h2>
         <ul class="pilotes">{joueurs.map((j) => { const la = estPresent(s, j.id, t); return (
           <li key={j.id} class={la ? '' : 'absent'}><span class="place"><Auto voiture={j.voiture} couleur={j.couleur} metre={15} /></span>
-            <span class="qui"><span class="nom">{j.nom}{j.id === hote && <Icone nom="couronne" taille={18} />}</span><small>{la ? nomAuto(j.voiture) : 'Déconnecté'}</small></span>
-            {j.id === M.id ? <button type="button" class="mini-bouton" onClick={() => aller('garage', 'changer')}>Changer</button> : jeSuisHote && <button type="button" class="rond mini" aria-label={`Retirer ${j.nom}`} onClick={() => dialogue('retirer:' + j.id)}><Icone nom="croix" taille={16} /></button>}</li>
+            <span class="qui"><span class="nom">{j.nom}{j.id === hote && <Icone nom="couronne" taille={18} />}</span><small>{la ? <><Atouts voiture={j.voiture} />{nomAuto(j.voiture)}</> : 'Déconnecté'}</small></span>
+            {j.id === M.id ? <button type="button" class="mini-bouton" onClick={retourGarage}>Changer</button> : jeSuisHote && <button type="button" class="rond mini" aria-label={`Retirer ${j.nom}`} onClick={() => dialogue('retirer:' + j.id)}><Icone nom="croix" taille={16} /></button>}</li>
         ); })}{manque > 0 && <li class="libre"><span class="place" /><span class="qui"><Nom>Place libre</Nom><small>Envoie le code à un ami</small></span></li>}</ul></section>
       <section><h2>Le col {!jeSuisHote && <small>choisi par {patron?.nom}</small>}</h2>
         <button type="button" class="col-choisi" disabled={!jeSuisHote} onClick={() => dialogue('cols')}><Vue col={col} /><span><b>{col.nom}</b><small>{col.lieu}</small></span>{jeSuisHote && <i class="mini-bouton">Changer</i>}</button></section>

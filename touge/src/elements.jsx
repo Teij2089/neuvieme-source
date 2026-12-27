@@ -2,13 +2,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import QRCode from 'qrcode/lib/core/qrcode.js';
 import { paysageDe } from '../donnees/paysages.js';
+import { GOMMES, REGLAGES } from '../donnees/reglages.js';
 import { COULEURS_JOUEURS } from './couleurs.js';
 import { montagnes } from './horizon.js';
 import { ICONES } from './icones.js';
 import { voitureDe } from './jeu.js';
 import { CONTOUR, ENCRE, KANJI, LOGO } from './logo.js';
 import { heure } from './partie.js';
-import { initiale } from './textes.js';
+import { initiale, pluriel } from './textes.js';
 import { enSVG } from './trace.js';
 import { GARAGE, peindre } from './voiture.js';
 
@@ -53,10 +54,15 @@ export const nomAuto = (id) => { const v = voitureDe(id); return `${v.marque} ${
 export const Jeton = ({ j, taille = '' }) => <span class={classes('jeton', taille)} style={{ background: COULEURS_JOUEURS[j.couleur].fond, color: COULEURS_JOUEURS[j.couleur].encre }} aria-hidden="true">{initiale(j.nom)}</span>;
 export const Nom = ({ children }) => <span class="nom">{children}</span>;
 
-// Une note de 1 à 5, en points.
-export const Note = ({ n }) => <span class="note" role="img" aria-label={`${n} sur 5`}>{[1, 2, 3, 4, 5].map((i) => <i key={i} class={i <= n ? 'oui' : ''} />)}</span>;
+// Une note de 1 à 5, en points. Le réglage choisi avant le départ peut en ajouter : `plus`, en rouge, quitte à dépasser 5.
+export const Note = ({ n, plus = 0 }) => <span class="note" role="img" aria-label={pluriel(n, 'point')}>{Array.from({ length: Math.max(5, n) }, (_, i) => <i key={i} class={i >= n ? '' : i >= n - plus ? 'plus' : 'oui'} />)}</span>;
 export const NOTES = [['acceleration', 'Accélération'], ['tenue', 'Tenue de route'], ['freinage', 'Freinage']];
-export const Notes = ({ voiture }) => { const v = voitureDe(voiture); return <dl class="notes">{NOTES.map(([cle, nom]) => <div key={cle}><dt>{nom}</dt><dd><Note n={v[cle]} /></dd></div>)}</dl>; };
+export const Notes = ({ voiture }) => { const v = voitureDe(voiture); const nue = voitureDe(v.id); return <dl class="notes">{NOTES.map(([cle, nom]) => <div key={cle}><dt>{nom}</dt><dd><Note n={v[cle]} plus={v[cle] - nue[cle]} /></dd></div>)}</dl>; };
+
+// Un pneu, reconnaissable à sa bande de couleur : la même au garage, au paddock et sur le tableau de bord.
+export const Pneu = ({ gomme, taille = 24 }) => <svg class="pneu" viewBox="0 0 24 24" width={taille} height={taille} aria-hidden="true"><circle cx="12" cy="12" r="11.500" fill={ENCRE} />{GOMMES[gomme] && <circle cx="12" cy="12" r="8.500" fill="none" stroke={GOMMES[gomme].bande} stroke-width="1.900" />}<circle cx="12" cy="12" r="5.400" fill="#c9ced3" /><path d="M12 7.500v9M7.500 12h9" stroke={ENCRE} stroke-width="1.500" /></svg>;
+// Les pneus et le réglage d'une voiture, en deux pictogrammes.
+export function Atouts({ voiture }) { const { gomme, reglage } = voitureDe(voiture); return gomme && reglage && <span class="atouts" role="img" aria-label={`Pneus ${GOMMES[gomme].nom.toLowerCase()}, réglage ${REGLAGES[reglage].nom.toLowerCase()}`}><Pneu gomme={gomme} taille={15} /><Icone nom={REGLAGES[reglage].icone} taille={15} /></span>; }
 
 // Le chrono : un anneau qui se vide, calé sur l'heure du serveur, donc le même sur tous les téléphones.
 export function Chrono({ fin, duree }) {

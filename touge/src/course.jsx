@@ -3,7 +3,7 @@ import { useMemo, useRef } from 'preact/hooks';
 import { paysageDe } from '../donnees/paysages.js';
 import { ALLURES, ESSENCE, PNEUS, RACCOURCI, CASES } from '../donnees/reglages.js';
 import { COULEURS_JOUEURS } from './couleurs.js';
-import { Chrono, Icone, Jeton, Nom, Note, classes, useTic } from './elements.jsx';
+import { Chrono, Icone, Jeton, Nom, Note, Pneu, classes, useTic } from './elements.jsx';
 import { IMPREVU, attendus, carteAuBout, classement, deNuit, doitChoisir, enDuel, finChrono, ligne, longueur, meteo, meteoArrive, montee, nomDuLieu, numero, options, tronconNumero, voitureDe } from './jeu.js';
 import { M, basculerTurbo, choisir, dialogue, heure, passerRecit, prendreCote, situation } from './partie.js';
 import { DEPART, Piste, ROULE, SURPRISE } from './piste.jsx';
@@ -37,9 +37,9 @@ function Profil({ sit }) {
 
 const Jauge = ({ nom, icone, reste, plein }) => (
   <div class={classes('jauge', reste <= 3 && 'basse')} role="meter" aria-label={nom} aria-valuemin="0" aria-valuemax={plein} aria-valuenow={reste}>
-    <Icone nom={icone} taille={20} /><span class="crans">{Array.from({ length: plein }, (_, i) => <i key={i} class={i < reste ? 'oui' : ''} />)}</span></div>
+    {icone}<span class="crans">{Array.from({ length: plein }, (_, i) => <i key={i} class={i < reste ? 'oui' : ''} />)}</span></div>
 );
-const Jauges = ({ p }) => <div class="jauges"><Jauge nom="Pneus" icone="pneu" reste={p.pneus} plein={PNEUS} /><Jauge nom="Essence" icone="pompe" reste={p.essence} plein={ESSENCE} /></div>;
+const Jauges = ({ p, voiture }) => <div class="jauges"><Jauge nom="Pneus" icone={<Pneu gomme={voitureDe(voiture).gomme} taille={20} />} reste={p.pneus} plein={PNEUS} /><Jauge nom="Essence" icone={<Icone nom="pompe" taille={20} />} reste={p.essence} plein={ESSENCE} /></div>;
 
 // ---------- Choisir son allure ----------
 export function calculer({ s, e, cle, moi }) {
@@ -53,14 +53,14 @@ export function calculer({ s, e, cle, moi }) {
 // Ce qui attend au bout d'un choix : la même étiquette que sur la route, avec l'effet au lieu du nom.
 const Etiquette = ({ carte }) => carte && <span class={classes('carte', carte.bon ? 'bonne' : 'mauvaise')}><Icone nom={carte.icone} taille={14} />{carte.court}</span>;
 function Allures({ sit, k }) {
-  const { s, t, col } = sit; const { voiture, o, p, fait, turbo, allures, raccourci } = k; const reste = attendus(s, t).filter((j) => j.id !== M.id);
+  const { s, t, col, moi } = sit; const { voiture, o, p, fait, turbo, allures, raccourci } = k; const reste = attendus(s, t).filter((j) => j.id !== M.id);
   const info = fait ? <p class="info attente" role="status">{!reste.length ? 'C’est noté. Tout le monde a choisi\u00a0!' : `C’est noté. On attend ${reste.length > 2 ? `${reste.length} pilotes` : enumerer(reste.map((j) => j.nom))}…`}</p>
     : p.limite ? <p class="info alerte"><Icone nom="panneau" taille={18} /><span>{p.limite === 'prudent' ? 'Route encombrée\u00a0: Prudent obligatoire' : 'On n’y voit rien\u00a0: pas d’Attaque'}</span></p>
       : p.risque ? <p class="info alerte"><Icone nom="flocon" taille={18} /><span>Ça glisse&nbsp;: {pct(p.risque)} de risque en plus</span></p>
         : <p class="info"><Icone nom={o.troncon.cle} taille={18} /><b>{nomDuLieu(col, numero(p.pos)) || o.troncon.nom}</b><span class="atout">{o.troncon.lance ? 'Accélération' : 'Freinage'} <Note n={o.troncon.lance ? voiture.acceleration : voiture.freinage} /></span></p>;
   return <>
     {info}
-    <div class="reserves"><Jauges p={p} />
+    <div class="reserves"><Jauges p={p} voiture={moi.voiture} />
       <button type="button" class="turbo" aria-pressed={turbo} disabled={!!fait || !(p.turbos > 0)} onClick={basculerTurbo}><Icone nom="turbo" taille={22} /><span>Turbo<small>{p.turbos > 0 || turbo ? (turbo ? `+${o.turbo.bonus} case${o.turbo.bonus > 1 ? 's' : ''}` : `reste ${p.turbos}`) : 'épuisé'}</small></span></button></div>
     {raccourci && <button type="button" class={classes('raccourci', raccourci.choisie && 'choisie', fait && !raccourci.choisie && 'eteinte')} onClick={() => choisir('raccourci')}><Icone nom="raccourci" /><span><b>{RACCOURCI.nom} +{raccourci.avance}</b><small>Tu te perds 1 fois sur 3</small></span><Etiquette carte={raccourci.carte} /></button>}
     <div class="allures">{allures.map((a) => (
@@ -70,7 +70,7 @@ function Allures({ sit, k }) {
   </>;
 }
 function Attente({ sit, icone, titre, children }) {
-  return <div class="message-tableau"><Icone nom={icone} taille={40} /><div><h2>{titre}</h2><p>{children}</p></div>{sit.pilote && <Jauges p={sit.pilote} />}</div>;
+  return <div class="message-tableau"><Icone nom={icone} taille={40} /><div><h2>{titre}</h2><p>{children}</p></div>{sit.pilote && <Jauges p={sit.pilote} voiture={sit.moi.voiture} />}</div>;
 }
 
 // ---------- Le récit du tour ----------

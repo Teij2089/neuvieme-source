@@ -82,7 +82,7 @@ export function carteVisible(etat, n) {
   return cachee ? 'cachee' : id ? IMPREVU[id] : null;
 }
 // Une carte agit sur une voiture qui arrive sur un nouveau tronçon. Le demi-tour du sommet n'en est pas un : on y change de sens sur place.
-const arriveSur = (col, de, vers) => { const [a, b] = [numero(de), numero(vers)]; return vers < ligne(col) && b !== a && !(a === montee(col) && b === a + 1); };
+export const arriveSur = (col, de, vers) => { const [a, b] = [numero(de), numero(vers)]; return vers < ligne(col) && b !== a && !(a === montee(col) && b === a + 1); };
 // La météo : un imprévu pour tout le monde. Elle est rangée avec les cartes, à la borne 0 : « averse5a9 », une averse du tour 5 au tour 9.
 export function meteo(etat, tour = etat.tour) {
   const [, id, de, a] = /^([a-z]+)(\d+)a(\d+)$/.exec(etat.imprevus?.t0 || '') || [];

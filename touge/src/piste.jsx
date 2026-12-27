@@ -32,8 +32,8 @@ const Lointains = ({ col, garder }) => useMemo(() => paysageDe(col).plans.map((q
 
 // ---------- Ce qui tombe du ciel ----------
 // Un carreau de gouttes ou de flocons, deux fois l'un sur l'autre : en glissant d'un carreau, il recommence sans qu'on le voie.
-const tombe = { pluie: (x, y, a) => `M${px(x)} ${px(y)}v${px(13 + 12 * a)}`, neige: (x, y, a) => { const r = px(1.1 + 1.5 * a * a); return `M${px(x)} ${px(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`; } }; const carreaux = {};
-const carreau = (sorte, i) => (carreaux[sorte + i] ||= (() => { const alea = hasard(sorte + i); return Array.from({ length: sorte === 'pluie' ? 44 : 34 }, () => { const [x, y, a] = [alea() * 400, alea() * 400, alea()]; return tombe[sorte](x, y, a) + tombe[sorte](x, y + 400, a); }).join(''); })());
+const tombe = { pluie: (x, y, a) => `M${px(x)} ${px(y)}v${px(7 + 13 * a)}`, neige: (x, y, a) => { const r = px(1.3 + 1.7 * a * a); return `M${px(x)} ${px(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`; } }; const carreaux = {};
+const carreau = (sorte, i) => (carreaux[sorte + i] ||= (() => { const alea = hasard(sorte + i); return Array.from({ length: sorte === 'pluie' ? 105 : 62 }, () => { const [x, y, a] = [alea() * 400, alea() * 400, alea()]; return tombe[sorte](x, y, a) + tombe[sorte](x, y + 400, a); }).join(''); })());
 const Ciel = ({ sorte }) => sorte && <div key={sorte} class={classes('tombe', sorte)} aria-hidden="true">{[0, 1].map((i) => <svg key={i} viewBox="0 0 400 800" preserveAspectRatio="xMidYMin slice"><path d={carreau(sorte, i)} /></svg>)}</div>;
 
 // ---------- Les panneaux : les endroits connus du col, et ce que chaque tronçon réserve ----------

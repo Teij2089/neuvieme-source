@@ -38,21 +38,21 @@ export const TRONCONS = {
 // L'élan : les chances sur 100 d'avancer d'une case de plus, en Normal et en Attaque.
 // C'est l'Accélération qui compte en ligne droite et en tunnel, le Freinage partout ailleurs (freiner tard, c'est aller plus vite dans les virages).
 export const ELAN = 10; // chaque point donne 10 % de chances
-export const TENUE = 4; // chaque point de Tenue de route au-dessus de 3 retire 4 % de risque ; en dessous, il les ajoute
+export const TENUE = 5; // chaque point de Tenue de route au-dessus de 3 retire 5 % de risque ; en dessous, il les ajoute
 export const RISQUE_MIN = 5; // une Attaque n'est jamais tout à fait sûre
 export const RISQUE_MAX = 90;
 
 // ---------- Les deux choix d'avant le départ ----------
-// Les pneus. usure : crans de pneus en plus (ou en moins) pour une allure ; risque : chances sur 100 de sortir de la route en Attaque, en plus ou en moins.
-// Le réglage. points : ce qu'il ajoute aux points de la voiture, pour la course.
-// lettre : une seule, différente dans chaque liste. Elle voyage avec le nom de la voiture ; ne plus la changer ensuite.
+// Les pneus. usure : crans de pneus en plus (ou en moins) pour une allure ; risque : chances sur 100 de sortir de la route en Attaque, en plus ou en moins ; bande : la couleur peinte sur le flanc du pneu.
+// Le réglage. points : ce qu'il ajoute aux points de la voiture, pour la course ; icone : un dessin de src/icones.js.
+// nom, texte : le bouton du garage, et ce qu'il change en 32 lettres au plus. lettre : une seule, différente dans chaque liste ; elle voyage avec le nom de la voiture, ne plus la changer ensuite.
 export const GOMMES = {
-  tendre: { lettre: 't', nom: 'Tendres', texte: 'Ils collent, mais s’usent vite', usure: { attaque: 1 }, risque: -8 },
-  dure: { lettre: 'd', nom: 'Durs', texte: 'Ils durent, mais collent moins', usure: { attaque: -1 }, risque: 8 }
+  tendre: { lettre: 't', bande: '#e5352c', nom: 'Tendres', texte: 'Ils collent, mais s’usent vite', usure: { attaque: 1 }, risque: -8 },
+  dure: { lettre: 'd', bande: '#ffffff', nom: 'Durs', texte: 'Ils durent, mais collent moins', usure: { attaque: -1 }, risque: 7 }
 };
 export const REGLAGES = {
-  vitesse: { lettre: 'v', nom: 'Vitesse de pointe', texte: '+1 en Accélération', points: { acceleration: 1 } },
-  tenue: { lettre: 'r', nom: 'Tenue de route', texte: '+1 en Tenue de route', points: { tenue: 1 } }
+  vitesse: { lettre: 'v', icone: 'droite', nom: 'Vitesse de pointe', texte: 'Plus vite en ligne droite', points: { acceleration: 1 } },
+  tenue: { lettre: 'r', icone: 'virages', nom: 'Tenue de route', texte: 'Plus sûre dans les virages', points: { tenue: 1 } }
 };
 
 // ---------- La météo (les averses et la neige sont décrites dans evenements.js) ----------

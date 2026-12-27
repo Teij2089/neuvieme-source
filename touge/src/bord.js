@@ -56,7 +56,7 @@ function tunnel(M, V, { de, a: fin }, { pr, rang, poser, dehors, derriere, clart
   const coupe = (p) => { const en = (v, h) => pr(p.x - p.ty * v, p.y + p.tx * v, p.h + h); return { p, sol: en(-W, 0), mur: en(-W, 2.6), milieu: en(0.02 * W, 0), l0: en(-W, 1.5), l1: en(-W, 1.8), bas: en(-0.16 * W, 2.15), haut: en(-0.16 * W, 2.9), fond: en(-W - 1.7, 4), pied: en(-W - 1.2, 0.6) }; }; const l = pts.map(coupe);
   const z = borner(pts[0].h / M.H, 0, 1); const roche = teinte(melange(eclairer(etape(pay.pente, z), 0.98), ROCHE, 0.55), 0.8); const pierre = teinte('#cbc3b4', 0.7); const face = (p) => vuDeFace(V, [-p.ty, p.tx, 0]);
   for (let i = 0; i + 1 < l.length; i++) {
-    const [a, b] = [l[i], l[i + 1]]; const k = rang((a.milieu[3] + a.sol[3]) / 2); poser(k, 5.2, plein([a.sol, b.sol, b.milieu, a.milieu]), 'rgba(10,14,32,.42)');
+    const [a, b] = [l[i], l[i + 1]]; const k = rang((a.milieu[3] + a.sol[3]) / 2); poser(rang((a.milieu[3] + b.milieu[3]) / 2), 5.2, plein([a.sol, b.sol, b.milieu, a.milieu]), 'rgba(10,14,32,.42)'); // l'ombre va avec la route qu'elle recouvre
     if (face(a.p) > -0.1) { poser(k, 5.4, plein([a.sol, b.sol, b.mur, a.mur]), MURAILLE, MURAILLE, 0.7); if (i % 4 === 1) poser(k, 5.6, plein([a.l0, b.l0, b.l1, a.l1]), LAMPE); }
     const n2 = [-a.p.ty * 0.36, a.p.tx * 0.36, 0.93]; const c = eclairer(roche, 0.66 + clarte(n2) * 0.5 ); poser(k, 5.7, plein([a.haut, b.haut, b.fond, a.fond]), c, c, 0.8); const e = eclairer(pierre, 0.78 + clarte([-a.p.ty, a.p.tx, 0]) * 0.42); if (face(a.p) > 0) poser(k, 5.8, plein([a.bas, b.bas, b.haut, a.haut]), e, e, 0.6);
   }

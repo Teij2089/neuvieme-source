@@ -10,7 +10,7 @@ import { eclairer, melange } from './voiture.js';
 const { abs, cos, floor, hypot, max, min, round, sin } = Math;
 const PIERRE = '#bdb5a6'; const BITUME = '#646a74'; const LIGNES = '#e3e5e8'; const PARAPET = '#e3ded3'; const NEIGE = '#f3f7fc'; const NOIR = '#0c1334'; const OMBRE = 'rgba(22,38,40,.2)';
 const SOLEIL = [-0.7, 0.3, 0.65]; // vers la droite, vers nous, vers le haut
-const TRANCHE = 3; const PLATEAU = 1.5; const VALLEE = 52; export const FOULE_SOMMET = 1000; export const ARCHE = 1001; const MONTE = Math.tan(PLONGEE); // l'épaisseur d'une tranche ; le rang du sommet parmi les tranches ; le rayon de la vallée ; ce qui passe devant les voitures : le public du sommet, le portique du départ
+const TRANCHE = 3; const PLATEAU = 1.5; const rang = (F) => (F < 0 ? -1 - floor(-F / 6) : F < 6 ? floor(F / TRANCHE) : 1 + floor(F / 6)); const VALLEE = 52; export const FOULE_SOMMET = 1000; export const ARCHE = 1001; const MONTE = Math.tan(PLONGEE); // l'épaisseur d'une tranche (le double loin du sommet, où rien ne se chevauche d'aussi près) ; le rang du sommet parmi elles ; la tranche d'un point ; le rayon de la vallée ; ce qui passe devant les voitures : le public du sommet, le portique du départ
 // Les tracés sont en dixièmes de pixel, sans virgule : dix fois par image, c'est autant de temps gagné sur un vieux téléphone. Le cadre SVG les ramène à la bonne taille.
 export const FIN = 10; export const f = (z) => round(z * FIN); export const point = (q) => `${round(q[0] * FIN)} ${round(q[1] * FIN)}`;
 export const trait = (l) => { let s = 'M' + point(l[0]); for (let i = 1; i < l.length; i++) s += 'L' + point(l[i]); return s; }; export const plein = (l) => trait(l) + 'Z'; export const ruban = (a, b) => { let s = trait(a); for (let i = b.length - 1; i >= 0; i--) s += 'L' + point(b[i]); return s + 'Z'; };
@@ -22,7 +22,7 @@ export const trait = (l) => { let s = 'M' + point(l[0]); for (let i = 1; i < l.l
 // passages : les voitures qui roulent, { x, y, f }, que le public salue ; temps : l'horloge de ses sauts, en secondes.
 export function dessiner(M, V, { nuit = 0, ciel = null, force = 0, passages = [], temps = 0, cibles = [] } = {}) {
   const { P, col } = M; const pay = paysageDe(col); const pr = projeter(V); const [cp, sp] = [cos(V.phi), sin(V.phi)]; const m = V.m;
-  const clarte = ([x, y, z]) => (x * cp - y * sp) * SOLEIL[0] + (y * cp + x * sp) * SOLEIL[1] + z * SOLEIL[2]; const voir = (q) => pr(q[0], q[1], q[2]); const rang = (F) => floor(F / TRANCHE);
+  const clarte = ([x, y, z]) => (x * cp - y * sp) * SOLEIL[0] + (y * cp + x * sp) * SOLEIL[1] + z * SOLEIL[2]; const voir = (q) => pr(q[0], q[1], q[2]);
   const dehors = (l, marge = 8) => { let [a, b, c, d] = [1e9, -1e9, 1e9, -1e9]; for (const q of l) { a = min(a, q[0]); b = max(b, q[0]); c = min(c, q[1]); d = max(d, q[1]); } return b < -marge || a > V.l + marge || d < -marge || c > V.h + marge; };
 
   // Derrière la montagne ? On remonte vers la caméra : si le sol passe plus haut que notre regard, on ne voit rien. À peu près, et `marge` mètres au-dessus.
@@ -41,11 +41,11 @@ export function dessiner(M, V, { nuit = 0, ciel = null, force = 0, passages = []
   poser(-99, 0, plein(disque), sol); for (const c of M.champs) poser(-98, c.clair ? 1 : 0, plein(c.pts.map(([x, y]) => pr(x, y, -0.04))), eclairer(sol, c.clair ? 1.07 : 0.95)); let bas = 1e9; for (const q of disque) bas = min(bas, q[1]);
 
   // ---------- La pente ----------
-  const vus = M.V.map(voir); const textes = []; const total = M.H + 1; const faces = []; const seuil = pay.neige - 0.5 * gele; const pente = new Map();
+  const vus = M.V.map(voir); const textes = []; const total = M.H + 1; const faces = []; const seuil = (pay.neige < 1 ? pay.neige : 1.15) - 0.5 * gele; const pente = new Map();
   for (const t of M.F) {
     if (vuDeFace(V, t.n) < 0.004) continue; let [x0, x1, y0, y1] = [1e9, -1e9, 1e9, -1e9]; for (const k of t.f) { const q = vus[k]; x0 = min(x0, q[0]); x1 = max(x1, q[0]); y0 = min(y0, q[1]); y1 = max(y1, q[1]); } if (x1 < -8 || x0 > V.l + 8 || y1 < -8 || y0 > V.h + 8 || derriere(t.x, t.y, t.h, 1.5)) continue;
-    const F = t.y * cp + t.x * sp; faces.push([F, t.f, x0, x1, y0, y1]); const z = borner(t.h / total, 0, 0.999); const blanc = z > seuil + 0.05 * sin(3 * t.a + 1) + 0.03 * sin(7 * t.a) + (t.d - 0.5) * 0.05 ? 1 : 0; const e = round(z * 7); const n = round((clarte(t.n) + (t.d - 0.5) * 0.15) * 5); const cle = (((rang(F) + 40) * 8 + e) * 32 + n + 16) * 2 + blanc;
-    let lot = pente.get(cle); if (!lot) { const c = ternir(eclairer(brumeux(blanc ? NEIGE : etape(pay.pente, e / 7), (e / 7) * total), (blanc ? 0.7 : 0.64) + (n / 5) * (blanc ? 0.42 : 0.52)), 0.8); pente.set(cle, (lot = { k: rang(F), couche: 0, d: '', fond: c, bord: c, large: 0.9 })); }
+    const F = t.y * cp + t.x * sp; faces.push([F, t.f, x0, x1, y0, y1]); const z = borner(t.h / total, 0, 0.999); const blanc = z > seuil + 0.05 * sin(3 * t.a + 1) + 0.03 * sin(7 * t.a) + (t.d - 0.5) * 0.05 ? 1 : 0; const e = round(z * 5); const n = round((clarte(t.n) + (t.d - 0.5) * 0.15) * 4); const cle = (((rang(F) + 40) * 8 + e) * 32 + n + 16) * 2 + blanc;
+    let lot = pente.get(cle); if (!lot) { const c = ternir(eclairer(brumeux(blanc ? NEIGE : etape(pay.pente, e / 5), (e / 5) * total), (blanc ? 0.7 : 0.64) + (n / 4) * (blanc ? 0.42 : 0.52)), 0.8); pente.set(cle, (lot = { k: rang(F), couche: 0, d: '', fond: c, bord: c, large: 0.9 })); }
     let d = ''; for (const k of t.f) d += (d ? 'L' : 'M') + (textes[k] ??= point(vus[k])); lot.d += d + 'Z';
   }
 
@@ -60,18 +60,19 @@ export function dessiner(M, V, { nuit = 0, ciel = null, force = 0, passages = []
       const [q, r] = [l[i], l[i + 1]]; const { t } = q.p; routes.push([(q.c[3] + r.c[3]) / 2, [q.e, r.e, r.i, q.i], q.p.h]);
       if ((debut + i) % 3 === 0 && t < pose) lignes += trait([q.c, r.c]); if ((debut + i) % 4 === 0 && t < pose) lignes += trait([q.e, [q.e[0], q.e[1] - 0.5 * q.e[2]]]); if (t > -0.01 && t < pose && abs(t - round(t)) < 0.01) lignes += trait([q.li, q.le]);
       if (q.p.mur < 0.03 && r.p.mur < 0.03) continue; if ((r.e[0] - q.e[0]) * (q.b[1] - q.e[1]) - (r.e[1] - q.e[1]) * (q.b[0] - q.e[0]) <= 0) continue; // ce mur regarde de l'autre côté
-      const pierre = ternir(eclairer(PIERRE, 0.8 + (round(clarte([-q.p.ty, q.p.tx, 0]) * 6) / 6) * 0.42), 0.6); poser(k, c + 1, plein([q.e, r.e, r.b, q.b]), pierre, pierre, 0.7);
+      const pierre = ternir(eclairer(PIERRE, 0.8 + (round(clarte([-q.p.ty, q.p.tx, 0]) * 3.5) / 3.5) * 0.42), 0.6); poser(k, c + 1, plein([q.e, r.e, r.b, q.b]), pierre, pierre, 0.7);
       const [a, b] = [q, r].map((z) => 0.75 * m * min(1, z.p.h / 2)); if (a > 0.5) poser(k === PLATEAU ? k : rang(pr(q.p.x - q.p.ty * (W + 2.4), q.p.y + q.p.tx * (W + 2.4), 0)[3]), c, plein([q.b, r.b, [r.b[0] + b * 0.4, r.b[1] + b], [q.b[0] + a * 0.4, q.b[1] + a]]), OMBRE);
     }
     const [dedans, bord] = [l.filter((q) => q.p.t < M.tJ - 0.05), passe.map((q) => [q.e[0], q.e[1] + 0.8])]; poser(k, c + 2, ruban(l.map((q) => q.e), l.map((q) => q.i)), bitume, bitume, 0.8);
     if (bord.length > 1) poser(k, c + 3, trait(bord), null, PARAPET, 2.2); if (dedans.length > 1) lignes += trait(dedans.map((q) => q.li)) + trait(dedans.map((q) => q.le)); if (lignes) poser(k, c + 4, lignes, null, LIGNES, 1.2);
   }
 
-  // Où mènerait chaque choix : la case est peinte sur la route, dans un cadre.
+  // Où mènerait chaque choix : la case est peinte sur la route, dans un cadre. Chaque morceau va dans la tranche de la route qui le porte, pour n'être recouvert par aucune autre.
+  const axe = (p) => { const q = M.lieu(p <= M.fin ? p : 2 * M.fin - p); return pr(q.x, q.y, q.h)[3]; };
   for (const c of cibles) {
-    const n = 8; const suite = (retrait) => { const z = retrait / M.L0; return Array.from({ length: n + 1 }, (_, i) => { const b = bords(M, c.de + z + ((c.a - c.de - 2 * z) * i) / n, c.moitie, retrait); return { haut: b.haut, q: b.bords.map(([x, y]) => pr(x, y, b.h)) }; }); }; const [contour, dedans] = [suite(0), suite(0.2)];
+    const n = 8; const suite = (retrait) => { const z = retrait / M.L0; return Array.from({ length: n + 1 }, (_, i) => { const p = c.de + z + ((c.a - c.de - 2 * z) * i) / n; const b = bords(M, p, c.moitie, retrait); return { p, haut: b.haut || b.h > M.H - 0.05, q: b.bords.map(([x, y]) => pr(x, y, b.h)) }; }); }; const [contour, dedans] = [suite(0), suite(0.2)];
     for (let i = 0; i < n; i++) {
-      const [a, b, u, w] = [contour[i].q, contour[i + 1].q, dedans[i].q, dedans[i + 1].q]; const { haut } = contour[i]; const [k, couche] = haut ? [PLATEAU, 17.5] : [rang((a[0][3] + a[1][3]) / 2), 5.25]; poser(k, couche, plein([u[0], w[0], w[1], u[1]]), c.fond, c.fond, 0.6);
+      const [a, b, u, w] = [contour[i].q, contour[i + 1].q, dedans[i].q, dedans[i + 1].q]; const k = contour[i].haut ? max(PLATEAU, rang(a[0][3] / 2 + a[1][3] / 2 + W + 0.3)) : rang(max(axe(contour[i].p), axe(contour[i + 1].p)) + 0.3); const couche = k === PLATEAU ? 17.5 : 5.25; poser(k, couche, plein([u[0], w[0], w[1], u[1]]), c.fond, c.fond, 0.6);
       poser(k, couche + 0.01, plein([a[0], b[0], w[0], u[0]]) + plein([a[1], b[1], w[1], u[1]]) + (i ? '' : plein([a[0], a[1], u[1], u[0]])) + (i < n - 1 ? '' : plein([b[0], b[1], w[1], w[0]])), c.cadre, c.cadre, 0.6);
     }
   }
