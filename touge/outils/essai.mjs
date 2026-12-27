@@ -1,0 +1,63 @@
+// Une vraie course sur la vraie base : des téléphones simulés créent une partie, roulent jusqu'au podium, puis s'en vont.
+//   npm run essai                   à deux, sur la base de src/config.js : à lancer après l'avoir créée, ou après avoir changé ses règles
+//   npm run essai -- 6              à six
+//   npm run essai -- --emulateur    la même course sur une base locale, sans rien toucher en ligne
+// Joue la version publiée (docs/touge/), n'écrit que sous touge/, et vérifie à la fin que sa salle est bien effacée. Compter une à deux minutes à deux, trois à six.
+import { BASES, RACINE } from '../src/config.js';
+import { lancerEmulateur } from '../tests/emulateur.mjs';
+import { chromium } from '../tests/playwright.mjs';
+import { servir } from '../tests/serveur.mjs';
+import { IPHONE, PIXEL, telephone } from '../tests/telephones.mjs';
+
+const PILOTES = ['Léa', 'Tom', 'Zoé', 'Max', 'Nina', 'Hugo'];
+const noms = PILOTES.slice(0, Math.max(2, process.argv.map(Number).find((n) => n > 0) || 2));
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const locale = process.argv.includes('--emulateur') ? await lancerEmulateur() : null;
+const base = new URL(locale ? locale.adresse : BASES[0]);
+const site = await servir();
+const mandataire = !locale && (process.env.HTTPS_PROXY || process.env.https_proxy);
+const nav = await chromium.launch(mandataire ? { proxy: { server: mandataire, bypass: '127.0.0.1' } } : {});
+const tels = [];
+
+// Le SDK de Firebase retient une adresse interne que certains réseaux filtrés bloquent : on la lui fait oublier à chaque page.
+const oublier = () => { for (const cle of Object.keys(localStorage)) if (cle.startsWith('firebase:')) localStorage.removeItem(cle); };
+async function allumer(nom) {
+  const x = await telephone(nav, 'about:blank', { nom, appareil: tels.length % 2 ? PIXEL : IPHONE });
+  tels.push(x); x.recu = 0; x.page.setDefaultTimeout(30000);
+  x.page.on('websocket', (w) => w.on('framereceived', (m) => { x.recu += m.payload.length; }));
+  await x.contexte.addInitScript(oublier); await x.page.goto(site.url + (locale ? `?emulateur=${locale.port}` : ''));
+  return x;
+}
+// Si le jeu refuse, il dit pourquoi : autant le répéter.
+const refus = (x) => x.page.locator('.arret h1, .annonce p').first().waitFor({ timeout: 60000 }).then(async () => {
+  throw new Error((await x.page.locator('.arret, .annonce').allInnerTexts()).join('\n').split('\n').filter(Boolean).slice(0, 2).join(' '));
+}, () => new Promise(() => { /* rien à redire */ }));
+
+// Un pilote qui joue tout seul : dès qu'on lui demande un choix, il en fait un au hasard. Jamais Prudent s'il peut faire autrement : la course d'essai n'a pas à durer.
+async function rouler(x) {
+  const [vite, sinon] = ['.allures:not(:has(.choisie)) .allure:not(.prudent):not(:disabled), .cotes:not(:has(.choisie)) .cote', '.allures:not(:has(.choisie)) .allure.prudent'].map((s) => x.page.locator(s));
+  for (const fin = Date.now() + 8 * 60e3; !(await x.page.locator('.podium').count()); await attendre(250)) {
+    if (Date.now() > fin) throw new Error(`${x.nom} n’est toujours pas en haut au bout de huit minutes`);
+    const n = await vite.count(); const bouton = n ? vite.nth(Math.floor(Math.random() * n)) : sinon;
+    if (n || await sinon.count()) await bouton.click({ timeout: 1500 }).catch(() => { /* le tour vient de changer */ });
+  }
+}
+const podium = (x) => x.page.locator('.classement li').evaluateAll((l) => l.map((li) => ['.rang', '.nom', '.fait'].map((c) => li.querySelector(c).textContent.trim()).join(' ')).join(' | ').replaceAll(' (toi)', '').replaceAll('(toi)', ''));
+
+try {
+  console.log(`Base : ${base.origin}`);
+  const lea = await allumer(noms[0]); const code = await Promise.race([lea.creer(), refus(lea)]); console.log(`Partie ${code} créée`);
+  for (const nom of noms.slice(1)) { const x = await allumer(nom); await Promise.race([x.rejoindre(code), refus(x)]); await lea.page.locator('.pilotes', { hasText: nom }).waitFor(); console.log(`${nom} est entré avec le code`); }
+
+  await lea.bouton('Au départ').click(); const debut = Date.now(); await Promise.all(tels.map(rouler));
+  const vus = await Promise.all(tels.map(podium)); console.log(`Podium après ${Math.round((Date.now() - debut) / 1000)} s : ${vus[0]}`);
+  if (!vus[0] || new Set(vus).size > 1) throw new Error(`Les téléphones ne voient pas tous le même podium :\n${vus.join('\n')}`);
+  const total = tels.reduce((n, x) => n + x.recu, 0); if (total) console.log(`Données reçues de la base : ${Math.round(total / 1024)} Ko pour tous les téléphones`);
+
+  for (const x of tels) { await x.bouton('Quitter').click(); await x.page.waitForSelector('.accueil'); await attendre(1500); }
+  const reste = await lea.page.evaluate(async (u) => (await fetch(u)).json(), `${base.origin}/${RACINE}/salles/${code}.json${base.search}`);
+  if (reste !== null) throw new Error(`La salle ${code} n’a pas été effacée`);
+  const erreurs = tels.flatMap((x) => x.erreurs.map((e) => `${x.nom} : ${e}`)); if (erreurs.length) throw new Error(erreurs.join('\n'));
+  console.log('Salle effacée, aucune erreur : tout marche.');
+} catch (e) { console.error(`\nÉCHEC : ${e.message}`); process.exitCode = 1; } finally { await nav.close(); await site.arreter(); await locale?.arreter(); }

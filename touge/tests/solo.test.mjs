@@ -6,7 +6,7 @@ import { attendre, dresser, jusqua } from './table.mjs';
 
 const garde = (x, cle) => x.page.evaluate((k) => JSON.parse(localStorage.getItem('touge-' + k)), cle);
 // Change la course rangée dans le téléphone, puis recharge la page : le jeu la reprend là où elle en est.
-async function placer(x, f) { const s = await garde(x, 'course'); f(s.etat, s); await x.page.evaluate((v) => { localStorage.setItem('touge-course', v); }, JSON.stringify(s)); await x.page.reload(); await x.ecran('allures'); }
+async function placer(x, f) { const s = await garde(x, 'course'); f(s.etat, s); await x.page.evaluate((v) => { localStorage.setItem('touge-course', v); Storage.prototype.setItem = () => { /* la page s'en va : elle n'écrit plus rien par-dessus */ }; }, JSON.stringify(s)); await x.page.reload(); await x.ecran('allures'); }
 const partir = async (x, voiture) => { await x.bouton('Choisir ma voiture').click(); await x.page.waitForSelector('.garage'); if (voiture) await x.page.locator('.catalogue').getByRole('button', { name: voiture }).click(); await x.bouton('Au départ').click(); await x.ecran('course'); };
 
 test('en solo', { concurrency: 3 }, async (t) => {
