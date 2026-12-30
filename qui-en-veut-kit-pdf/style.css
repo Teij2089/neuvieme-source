@@ -1,0 +1,66 @@
+/* Kit à imprimer : fond blanc, encre noire. Couleur sur la couverture et les en-têtes de cartes seulement. */
+:root { --citron: #cdf53f; --orange: #ff7a2e; --coupe: .25mm dashed #999; }
+@page { size: A4 portrait; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { word-spacing: .05em; font: 500 14pt/1.35 Bricolage, sans-serif; color: #000; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+ul, ol { list-style: none; } b { font-weight: 800; }
+h1, h2 { font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.page { width: 210mm; height: 297mm; overflow: hidden; break-after: page; break-inside: avoid; }
+.page:last-child { break-after: auto; }
+
+/* Couverture */
+.couverture { padding: 34mm 20mm 24mm; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.etiquette { position: relative; width: 158mm; padding: 47mm 8mm 20mm; background: var(--citron); clip-path: polygon(35% 0, 65% 0, 100% 24mm, 100% calc(100% - 6mm), calc(100% - 6mm) 100%, 6mm 100%, 0 calc(100% - 6mm), 0 24mm); }
+.etiquette::before { content: ''; position: absolute; left: 50%; top: 12mm; width: 14mm; height: 14mm; margin-left: -7mm; border-radius: 50%; background: #fff; border: 2mm solid #000; }
+.etiquette h1 { font-size: 100pt; line-height: .9; letter-spacing: -.05em; }
+.sous { margin-top: 16mm; font-weight: 700; font-size: 27pt; line-height: 1.2; text-wrap: balance; }
+.infos { margin-top: 12mm; font-weight: 700; font-size: 18pt; }
+.mention { margin-top: auto; padding: 5mm 12mm; background: var(--orange); font-weight: 800; font-size: 24pt; }
+
+/* Règles et guide */
+.texte-page { padding: 14mm 17mm; display: flex; flex-direction: column; }
+.texte-page h1 { font-size: 34pt; }
+.texte-page h2 { font-size: 20pt; margin-bottom: 1mm; }
+.regles { font-size: 17.5pt; gap: 6mm; }
+.regles li { position: relative; padding-left: 8mm; margin-top: 1.8mm; }
+.regles ul li::before { content: '•'; position: absolute; left: 2mm; font-weight: 800; }
+.etapes { counter-reset: e; } .etapes li { counter-increment: e; }
+.etapes li::before { content: counter(e) '.'; position: absolute; left: 0; font-weight: 800; }
+.guide { font-size: 15pt; gap: 4mm; }
+.guide .etapes li, .guide .bareme li { position: relative; padding-left: 7mm; margin-top: 1mm; }
+.guide .bareme li::before { content: '•'; position: absolute; left: 1.5mm; font-weight: 800; }
+.guide .etapes li::before { content: counter(e, lower-alpha) '.'; }
+.bareme b::after { content: ' :'; }
+.points { display: flex; flex-direction: column; gap: 4mm; }
+.points > li { display: flex; gap: 4mm; }
+.num { flex: none; width: 9mm; height: 9mm; border: .5mm solid #000; border-radius: 50%; font-size: 14pt; line-height: 8mm; text-align: center; }
+.guide .points h2 { line-height: 9mm; margin: 0; }
+.guide .titre-or { margin: 1mm 0 -2mm; }
+.guide .or { gap: 2mm; } .guide .or p { padding-top: 1.4mm; }
+
+/* Planches de 6 cartes : 93 × 90 mm, un seul trait de coupe entre deux cartes */
+.planche { padding: 13.5mm 12mm; }
+.grille { display: grid; grid-template: repeat(3, 90mm) / repeat(2, 93mm); border-top: var(--coupe); border-left: var(--coupe); }
+.carte { isolation: isolate; padding: 5mm; display: flex; flex-direction: column; border-right: var(--coupe); border-bottom: var(--coupe); overflow: hidden; }
+.entete { flex: none; height: 12mm; font-weight: 800; font-size: 17pt; line-height: 12mm; letter-spacing: .08em; text-align: center; }
+.objet .entete { background: var(--citron); clip-path: polygon(5mm 0, 100% 0, 100% 100%, 5mm 100%, 0 50%); }
+.commande .entete { background: var(--orange); }
+.texte { position: relative; margin-top: 3mm; word-spacing: .08em; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; line-height: 1.05; letter-spacing: -.025em; }
+.texte span { max-width: 100%; text-wrap: balance; }
+.objet .texte { font-size: var(--objet); } .commande .texte { font-size: var(--commande); }
+
+/* Feuille de score */
+.score { padding: 15mm 12mm; }
+.score h1 { font-size: 34pt; margin-bottom: 8mm; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; } .c0 { width: 41mm; }
+th, td { height: 19mm; border: .3mm solid #000; } th { padding-left: 2.5mm; font-weight: 700; font-size: 15pt; text-align: left; white-space: nowrap; }
+thead th { height: 24mm; } tfoot th, tfoot td { height: 21mm; border-top-width: .9mm; font-weight: 800; font-size: 20pt; }
+
+/* Mémo */
+.memo-page { padding: 20mm 20mm; }
+.memo { padding: 7mm; border: var(--coupe); }
+.memo .entete { height: 17mm; line-height: 17mm; font-size: 26pt; background: var(--citron); }
+.memo .points { margin: 11mm 3mm; gap: 8mm; font-weight: 700; font-size: 26pt; line-height: 1.15; }
+.memo .points > li { align-items: flex-start; gap: 6mm; }
+.memo .num { width: 13mm; height: 13mm; font-size: 21pt; line-height: 12mm; } .memo .points p { padding-top: 1mm; }
+.rappel { padding: 6mm; border: .8mm solid #000; font-weight: 800; font-size: 25pt; line-height: 1.15; text-align: center; text-wrap: balance; }
