@@ -1,0 +1,63 @@
+/* Le kit imprimé. Couleur : couverture et en-têtes de cartes seulement ; tout le reste en noir sur blanc. */
+@page { size: 210mm 297mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --noir: #15171c; --bleu: #1646c9; --jaune: #ffd21a; --coupe: #8c8c8c; }
+html { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { color: #000; font: 600 13pt/1.38 Overpass; }
+.page { position: relative; width: 210mm; height: 297mm; padding: 13mm; overflow: hidden; break-after: page; }
+.page:last-child { break-after: auto; }
+.pied { position: absolute; left: 13mm; right: 13mm; bottom: 10.5mm; display: flex; justify-content: space-between; font-size: 8.5pt; line-height: 1.2; color: #444; }
+svg { display: block; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Couverture */
+.couverture { padding: 22mm 18mm; color: var(--noir); }
+.couverture h1 { font-weight: 900; font-size: 104pt; line-height: .88; letter-spacing: -.045em; }
+.couverture svg { width: 150mm; margin: 8mm 0 7mm; stroke: var(--jaune); stroke-width: 15; }
+.couverture .sous { font-weight: 800; font-size: 27pt; line-height: 1.15; }
+.panneau { position: absolute; padding: 9mm 10mm 7mm; border-radius: 8mm; font-weight: 900; line-height: 1.08; }
+.panneau::before { content: ''; position: absolute; inset: 2.5mm; border: 1mm solid; border-radius: 6mm; }
+.panneau small { display: block; font-weight: 800; font-size: 14pt; line-height: 1.4; }
+.panneau.s { left: 18mm; top: 174mm; width: 94mm; background: var(--bleu); color: #fff; font-size: 34pt; }
+.panneau.d { left: 104mm; top: 200mm; width: 84mm; background: var(--jaune); font-size: 58pt; transform: rotate(-3deg); }
+.infos { position: absolute; left: 18mm; right: 18mm; bottom: 20mm; display: flex; justify-content: space-between; font-weight: 800; font-size: 19pt; line-height: 1.2; }
+
+/* Règles et guide */
+.texte h1 { font-weight: 900; font-size: 36pt; line-height: 1.1; letter-spacing: -.02em; margin-bottom: 4mm; }
+.texte h3 { font-weight: 900; font-size: 21pt; line-height: 1.15; margin: 9mm 0 2.5mm; }
+.uni { white-space: nowrap; }
+.texte { padding: 16mm 20mm; font-size: 17.5pt; }
+.guide { font-size: 14.5pt; }
+.texte b { font-weight: 900; }
+.texte ol, .texte ul { list-style: none; }
+.texte li { position: relative; padding-left: 9mm; margin-bottom: 2.6mm; }
+.texte ol { counter-reset: n; } .texte ol li { counter-increment: n; }
+.texte ol li::before { content: counter(n); position: absolute; left: 0; font-weight: 900; font-size: 20pt; line-height: 1.1; }
+.texte ul li::before { content: ''; position: absolute; left: 1mm; top: 2.4mm; width: 2.4mm; height: 2.4mm; border-radius: 50%; background: #000; }
+
+/* Cartes : 2 x 3, traits de coupe partagés */
+.planche { display: grid; grid-template-columns: repeat(2, 92mm); grid-auto-rows: 88mm; border-left: .25mm dashed var(--coupe); border-top: .25mm dashed var(--coupe); width: 184mm; }
+.carte { padding: 5mm; display: flex; flex-direction: column; border-right: .25mm dashed var(--coupe); border-bottom: .25mm dashed var(--coupe); }
+.carte header { position: relative; display: flex; justify-content: space-between; align-items: center; height: 13mm; padding: .8mm 5mm 0; border-radius: 3.5mm; font-weight: 800; font-size: 14pt; line-height: 1; }
+.carte header::before { content: ''; position: absolute; inset: 1mm; border: .4mm solid; border-radius: 2.7mm; }
+.carte header small { font-size: 9.5pt; font-weight: 700; }
+.situation header { background: var(--bleu); color: #fff; } .detour header { background: var(--jaune); color: #000; }
+.carte p { flex: 1; min-height: 0; display: grid; align-content: center; padding: 1mm 2mm 0; font-weight: 900; line-height: 1.13; letter-spacing: -.01em; text-wrap: balance; }
+.situation p { font-size: 28pt; } .situation p.long { font-size: 24pt; }
+.detour p { font-size: 30pt; text-align: center; }
+
+/* Jetons, score, mémo : noir et blanc */
+.titre { font-weight: 900; font-size: 20pt; line-height: 1.1; } .titre + .note { font-size: 11.5pt; line-height: 1.3; margin: 1mm 0 4mm; }
+.jetons { display: grid; grid-template-columns: repeat(10, 18.4mm); grid-auto-rows: 24mm; width: 184mm; border-left: .25mm dashed var(--coupe); border-top: .25mm dashed var(--coupe); }
+.jetons div { display: grid; place-items: center; border-right: .25mm dashed var(--coupe); border-bottom: .25mm dashed var(--coupe); }
+.jetons i { width: 14.6mm; height: 14.6mm; border: .7mm solid #000; border-radius: 50%; display: grid; align-content: center; justify-items: center; font-style: normal; font-weight: 900; font-size: 18pt; line-height: 1; }
+.jetons small { font-size: 6.5pt; font-weight: 700; line-height: 1.1; margin-bottom: .7mm; }
+table { border-collapse: collapse; width: 184mm; table-layout: fixed; margin-top: 5mm; }
+th, td { border: .35mm solid #000; } th { height: 14mm; font-weight: 800; font-size: 11pt; line-height: 1.1; padding-top: .6mm; }
+td { height: 21mm; } td:first-child { padding: 1.5mm 0 0 2mm; vertical-align: top; font-size: 9.5pt; font-weight: 700; line-height: 1; color: #444; }
+th:last-child, td:last-child { border-left-width: .9mm; }
+.pagememo { display: grid; place-items: center; }
+.memo { width: 148mm; height: 210mm; border: .25mm dashed var(--coupe); padding: 10mm 11mm; font-size: 16.5pt; line-height: 1.3; font-weight: 700; }
+.memo h1 { font-weight: 900; font-size: 30pt; line-height: 1.1; } .memo h3 { font-weight: 900; font-size: 18pt; line-height: 1.1; margin: 7mm 0 3mm; }
+.memo b { font-weight: 900; } .memo ol, .memo ul { list-style: none; } .memo li { position: relative; padding-left: 9mm; margin-bottom: 2mm; }
+.memo ol { counter-reset: n; } .memo ol li { counter-increment: n; } .memo ol li::before { content: counter(n); position: absolute; left: 0; font-weight: 900; font-size: 17pt; line-height: 1.15; }
+.memo ul li::before { content: ''; position: absolute; left: 1mm; top: 2.3mm; width: 2.4mm; height: 2.4mm; border-radius: 50%; background: #000; }

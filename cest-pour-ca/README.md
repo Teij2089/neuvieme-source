@@ -37,6 +37,7 @@ npm install
 | `npm run build` | Construit le site publié dans `docs/cest-pour-ca/` |
 | `npm start` | Construit et ouvre le jeu sur l'ordinateur ; l'adresse pour un téléphone du même Wi-Fi est affichée |
 | `npm run test:rapide` | Teste les cartes et les règles, en une seconde |
+| `npm run kit` | Fabrique le kit à imprimer, 24 pages A4 : `kit/Cest-pour-ca_Kit-imprimable_A4.pdf` (il faut Playwright et son navigateur) |
 | `npm test` | Teste tout, avec des parties complètes sur des téléphones simulés (il faut Playwright et son navigateur) |
 
 | Fichier | Contenu |
@@ -44,6 +45,7 @@ npm install
 | `cartes.json` | Les 40 situations et les 60 détours. Un test vérifie qu'ils n'ont pas bougé : l'adapter si le changement est voulu |
 | `src/jeu.js` | Les règles, sans écran |
 | `src/accueil.jsx`, `src/partie.jsx`, `src/regles.jsx`, `src/style.css` | Les écrans |
+| `outils/kit.mjs`, `kit/kit.css` | Le kit à imprimer. Règles et cartes sont lues dans les sources du jeu ; le guide du chef de table cite ce README et les écrans |
 | `src/telephone.js`, `src/memoire.js` | Carillon, vibration, écran allumé ; partie en cours gardée dans le téléphone |
 
 ## Vivre à côté des autres jeux
