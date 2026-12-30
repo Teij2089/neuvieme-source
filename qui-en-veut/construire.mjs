@@ -1,5 +1,5 @@
 // Construit la page autonome : src/ (sources) → site/ (à ouvrir ou à publier telle quelle).
-//   npm run build            écrit dans qui-en-veut/site/
+//   npm run build            écrit dans qui-en-veut/site/ et dans docs/qui-en-veut/ (ce que sert GitHub Pages)
 //   node construire.mjs DIR  écrit ailleurs (pour les tests)
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import esbuild from 'esbuild';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url)); const la = (...p) => path.join(ICI, ...p);
-export const SITE = la('site');
+export const SITE = la('site'); export const PUBLIE = la('..', 'docs', 'qui-en-veut');
 const LICENCES = { 'Bricolage Grotesque (police)': '@fontsource-variable/bricolage-grotesque', Preact: 'preact' };
 
 export async function construire(sortie = SITE) {
@@ -33,6 +33,6 @@ export async function construire(sortie = SITE) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const sortie = process.argv[2] ? path.resolve(process.argv[2]) : SITE; const { version, tailles } = await construire(sortie);
-  console.log(`Qui en veut ? ${version} → ${sortie}`); for (const [nom, t] of Object.entries(tailles)) console.log(`  ${nom.padEnd(24)}${(t / 1024).toFixed(1).padStart(8)} Ko`);
+  const sorties = process.argv[2] ? [path.resolve(process.argv[2])] : [SITE, PUBLIE]; let fait; for (const s of sorties) fait = await construire(s); const { version, tailles } = fait;
+  console.log(`Qui en veut ? ${version} → ${sorties.join(' et ')}`); for (const [nom, t] of Object.entries(tailles)) console.log(`  ${nom.padEnd(24)}${(t / 1024).toFixed(1).padStart(8)} Ko`);
 }

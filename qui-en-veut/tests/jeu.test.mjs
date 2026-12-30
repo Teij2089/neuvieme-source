@@ -24,9 +24,9 @@ const integre = (p) => { const l = [...p.mains.flat(), ...p.pioche, ...p.ecartes
 // Joue jusqu'à la fin. vendeur(p) : qui vend, ou null si personne ne vend.
 const finir = (p, vendeur, alea) => { while (p.phase !== 'fin') { if (p.phase === 'commande') p = J.commencerEchanges(p); const j = vendeur(p); p = j === null ? J.personneNeVend(p, alea) : vente(troc(p, j, (j + 1) % p.joueurs.length), j, true, alea); integre(p); } return p; };
 
-test('les 60 objets et les 23 commandes sont ceux fournis, au caractère près', () => {
-  const { objets, commandes } = J.CARTES; assert.equal(objets.length, 60); assert.equal(new Set(objets).size, 60); assert.equal(commandes.length, 23); assert.equal(new Set(commandes).size, 23);
-  assert.equal(crypto.createHash('sha256').update(JSON.stringify([objets, commandes])).digest('hex'), '5e9838952d44fa17752779ca8ecb4762acd3d881f5d2f85857f0a573cd8f046b', 'cartes modifiées : si c’est voulu, mettre à jour cette empreinte');
+test('les 60 objets et les 24 commandes sont ceux fournis, au caractère près', () => {
+  const { objets, commandes } = J.CARTES; assert.equal(objets.length, 60); assert.equal(new Set(objets).size, 60); assert.equal(commandes.length, 24); assert.equal(new Set(commandes).size, 24);
+  assert.equal(crypto.createHash('sha256').update(JSON.stringify([objets, commandes])).digest('hex'), '932dd5e2b16e9a28f5834ad9cf4a9fc9af1607eaa01480b7ec1dd3c69df0885e', 'cartes modifiées : si c’est voulu, mettre à jour cette empreinte');
 });
 
 test('distribution : 5 objets chacun, le reste en pioche, chacun voit sa main à son tour', () => {

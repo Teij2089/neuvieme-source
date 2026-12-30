@@ -4,7 +4,9 @@ Le jeu où l'on chine, marchande et revend. Un client réclame un objet ; on mar
 
 Un seul téléphone, qu'on se passe. Gratuit, sans compte, sans serveur : rien ne quitte le téléphone. Une fois la page ouverte, le jeu marche aussi sans réseau.
 
-La page prête à jouer est dans `site/`. On peut ouvrir `site/index.html` directement, ou copier le dossier tel quel sur n'importe quel hébergement. **Elle n'est pas encore publiée** : voir la fin de ce fichier.
+La page prête à jouer est dans `site/`. On peut ouvrir `site/index.html` directement, ou copier le dossier tel quel sur n'importe quel hébergement. La même page est dans `docs/qui-en-veut/`, le dossier que sert GitHub Pages.
+
+**Jouer : https://teij2089.github.io/neuvieme-source/qui-en-veut/** (en ligne une fois le jeu fusionné dans la branche publiée)
 
 ## Ce que fait le jeu dans les cas particuliers
 
@@ -36,22 +38,19 @@ npm install
 
 | Commande | Effet |
 |---|---|
-| `npm run build` | Construit la page dans `site/` |
+| `npm run build` | Construit la page dans `site/` et dans `docs/qui-en-veut/` |
 | `npm start` | Construit et sert le jeu sur l'ordinateur ; l'adresse pour un téléphone du même Wi-Fi est affichée |
 | `npm run test:rapide` | Teste les cartes et les règles, en une seconde |
 | `npm test` | Teste tout, avec des parties complètes sur des téléphones simulés (il faut Playwright et son navigateur) |
 
 | Fichier | Contenu |
 |---|---|
-| `cartes.json` | Les 60 objets et les 23 commandes. Un test vérifie qu'ils n'ont pas bougé : l'adapter si le changement est voulu |
+| `cartes.json` | Les 60 objets et les 24 commandes. Un test vérifie qu'ils n'ont pas bougé : l'adapter si le changement est voulu |
 | `src/jeu.js` | Les règles, sans écran |
 | `src/accueil.jsx`, `src/partie.jsx`, `src/regles.jsx`, `src/style.css` | Les écrans |
 | `src/telephone.js`, `src/memoire.js` | Écran qui reste allumé ; partie en cours gardée dans le téléphone |
 | `site/` | La page construite. Ne pas la modifier à la main |
 
-## Pour publier à côté des autres jeux
+## Vivre à côté des autres jeux
 
-Deux changements en dehors de ce dossier, pas encore faits :
-
-1. copier `site/` dans `docs/qui-en-veut/`, le dossier que sert GitHub Pages ;
-2. ajouter `'qui-en-veut'` à la liste `APART` de `src/build/build.mjs`, sinon la prochaine reconstruction du jeu d'enquête effacerait la copie.
+Reconstruire le jeu d'enquête vide `docs/`, sauf les dossiers de la liste `APART` dans `src/build/build.mjs`. `qui-en-veut` est dans cette liste : ne pas l'en retirer. Un test le vérifie.
