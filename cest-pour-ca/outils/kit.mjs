@@ -1,5 +1,5 @@
 // Fabrique le kit à imprimer (24 pages A4) avec Chromium (Playwright).
-//   npm run kit      les règles viennent de src/regles.jsx, les cartes de cartes.json
+//   npm run kit      les règles viennent de src/regles.jsx (adaptées au papier), les cartes de cartes.json
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -22,16 +22,23 @@ function rendre(n) {
   if (n.props.onClick) return ''; // le bouton « Compris ! » n'a pas de sens sur papier
   return n.props.titre ? `<h1>${n.props.titre}</h1>${rendre(children)}` : rendre(n.type(n.props));
 }
-const regles = rendre(Regles({ fermer() {} })); const memo = rendre(Memo({ fermer() {} })); const coupure = regles.indexOf('<section><h3>Un exemple');
+// Sur papier, pas de téléphone : ces passages-là, et eux seuls, sont réécrits. Un passage qui n'est plus dans la source arrête tout.
+const PAPIER = [
+  ['Un seul téléphone, qu’on se passe.', 'Tout se joue avec les cartes et les jetons du kit.'],
+  ['Chacun prend le téléphone à son tour et découvre sa carte, sans la montrer.', 'Chacun pioche une carte Détour et la découvre, sans la montrer.'],
+  ['Tu lances le minuteur : 30 secondes', 'Le chef de table lance un minuteur : 30 secondes'],
+  ['Un carillon annonce la fin.', 'Il annonce la fin.'],
+  ['dans l’ordre affiché', 'dans l’ordre du tour de table'],
+  ['Le téléphone refait le tour. Chacun donne', 'Quand tout le monde a parlé, chacun donne']
+];
+const regles = PAPIER.reduce((t, [ecran, papier]) => { if (t.split(ecran).length !== 2) throw new Error(`Passage à adapter introuvable dans les règles : ${ecran}`); return t.replace(ecran, papier); }, rendre(Regles({ fermer() {} }))); const memo = rendre(Memo({ fermer() {} })); const coupure = regles.indexOf('<section><h3>Un exemple');
 if (coupure < 0) throw new Error('Les règles ont changé : revoir la coupure entre les deux pages.');
 
-// Le jeu n'a pas de guide du chef de table : celui-ci ne fait que citer ses phrases sur ce rôle. Une citation qui n'est plus dans la source arrête tout.
-const nu = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
-const citer = (source, phrase) => { const texte = source === 'regles' ? nu(regles) : lire(source); if (!texte.includes(nu(phrase))) throw new Error(`Citation absente de ${source} : ${phrase}`); return phrase; };
-const or = regles.match(/<section class="or">.*?<\/section>/s)[0];
-const guide = `<h1>Guide du chef de table</h1><section><h3>${citer('src/elements.jsx', 'Chef de table')}</h3><p>${citer('README.md', "Le chef de table de la première manche est le premier de la liste ; ensuite le rôle suit l'ordre des prénoms.")}</p></section>
-<section><h3>${citer('regles', 'Une manche')}</h3><ul><li>${citer('regles', '<b>La situation.</b> Le chef de table lit la carte à voix haute. Elle est la même pour tous.')}</li><li>${citer('regles', '<b>La lecture.</b> Chacun dit sa phrase à voix haute, dans l’ordre affiché. Le chef de table parle en premier.')} ${citer('src/partie.jsx', 'On écoute, on rit, mais on ne commente pas avant le vote.')}</li><li>${citer('regles', '<b>Les points.</b> 1 jeton reçu = 1 point. Le rôle de chef passe au joueur suivant.')}</li></ul></section>
-<section><h3>${citer('README.md', 'Égalité en tête après 5 manches')}</h3><p>${citer('README.md', 'Au choix : manche de départage, ou victoire partagée')}. ${citer('README.md', 'Seuls les ex-æquo inventent et reçoivent des points ; toute la table vote. Le chef est pris parmi eux.')}</p></section>${or}`;
+// Le guide n'existe que sur papier. Il suit src/jeu.js : premier chef = premier joueur, rôle qui tourne, départage entre ex-æquo.
+const guide = `<h1>Guide du chef de table</h1><p>Le chef de table mène la manche, et il joue comme les autres.</p>
+<section><h3>Avant la partie</h3><ul><li>Numérotez-vous dans l’ordre du tour de table. Chacun prend les 10 jetons à son numéro.</li><li>Mélangez les cartes Situation et les cartes Détour. Faites deux piles, faces cachées.</li><li>Écrivez les prénoms sur la feuille de score. Préparez un crayon et un minuteur de 30 secondes.</li><li>Le joueur 1 est le premier chef de table. Le rôle passe ensuite au joueur suivant à chaque manche.</li></ul></section>
+<section><h3>Pendant la manche</h3><ol><li><b>Situation.</b> Retourne une carte et lis-la à voix haute.</li><li><b>Détour.</b> Fais piocher une carte à chacun, toi compris. Personne ne montre la sienne.</li><li><b>Préparation.</b> Lance les 30 secondes et annonce la fin.</li><li><b>Lecture.</b> Dis ta phrase en premier, puis chacun parle à son tour. Si un joueur a oublié son détour, il relit sa carte en secret.</li><li><b>Vote.</b> Chacun donne 2 de ses jetons, jamais à soi-même.</li><li><b>Points.</b> Note 1 point par jeton reçu. Écarte les cartes jouées et les jetons donnés.</li></ol></section>
+<section><h3>Égalité en tête après 5 manches</h3><p>Au choix : manche de départage, ou victoire partagée. Au départage, le chef est pris parmi les ex-æquo. Eux seuls inventent une phrase et reçoivent des points. Toute la table vote : chacun reprend 2 jetons à son numéro. Encore une égalité ? On peut recommencer. S’il manque des cartes Détour, remélangez celles déjà jouées.</p></section>`;
 
 const planches = (cartes, classe, nom) => {
   const n = Math.ceil(cartes.length / PAR_PAGE);
