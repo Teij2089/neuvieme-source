@@ -1,0 +1,19 @@
+{
+  "name": "cest-pour-ca",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node construire.mjs",
+    "start": "node outils/jouer.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:rapide": "node --test tests/jeu.test.mjs"
+  },
+  "description": "C’est pour ça ! — le jeu des explications les plus tordues, sur un seul téléphone",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@fontsource-variable/overpass": "6.0.1",
+    "esbuild": "0.28.2",
+    "preact": "11.3.0"
+  }
+}
