@@ -1,0 +1,19 @@
+{
+  "name": "qui-en-veut",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node construire.mjs",
+    "start": "node outils/jouer.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:rapide": "node --test tests/jeu.test.mjs"
+  },
+  "description": "Qui en veut ? — le jeu où l'on chine, marchande et revend, sur un seul téléphone",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "6.0.3",
+    "esbuild": "0.28.2",
+    "preact": "11.3.0"
+  }
+}
