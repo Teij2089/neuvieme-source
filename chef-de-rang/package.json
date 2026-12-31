@@ -1,0 +1,25 @@
+{
+  "name": "chef-de-rang",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node construire.mjs",
+    "start": "node outils/jouer.mjs",
+    "test": "node --test --test-concurrency=2 tests/*.test.mjs",
+    "test:rapide": "node --test tests/jeu.test.mjs tests/base.test.mjs",
+    "cartes": "node outils/cartes.mjs",
+    "code": "node outils/code.mjs",
+    "regles": "node outils/regles.mjs"
+  },
+  "description": "Le Chef de Rang — à chacun son menu, chacun sur son téléphone",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@fontsource-variable/nunito": "5.3.1",
+    "@fontsource/young-serif": "6.0.2",
+    "esbuild": "0.28.2",
+    "firebase": "13.5.1",
+    "preact": "11.3.0",
+    "qrcode": "1.5.4"
+  }
+}

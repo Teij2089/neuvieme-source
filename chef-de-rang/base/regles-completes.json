@@ -1,0 +1,641 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "motbidon": {
+      "ouvert": {
+        ".read": true
+      },
+      "activite": {
+        ".indexOn": ".value",
+        ".read": "query.orderByValue && query.limitToFirst == 1",
+        "$code": {
+          ".write": "$code.matches(/^[BCDFGHJKLMNPRSTVXZ]{4}$/) && (newData.exists() || !newData.parent().parent().child('salles').child($code).exists())",
+          ".validate": "newData.isNumber() && newData.val() <= now + 10800000 && newData.parent().parent().child('salles').child($code).exists()"
+        }
+      },
+      "salles": {
+        "$code": {
+          ".read": "$code.matches(/^[BCDFGHJKLMNPRSTVXZ]{4}$/)",
+          ".write": "!data.exists() || (!newData.exists() && (data.child('expire').val() < now || !data.child('joueurs').exists()))",
+          ".validate": "$code.matches(/^[BCDFGHJKLMNPRSTVXZ]{4}$/) && newData.hasChildren(['cree', 'expire', 'reglages', 'etat'])",
+          "cree": {
+            ".validate": "newData.isNumber() && (data.exists() ? newData.val() == data.val() : newData.val() == now)"
+          },
+          "expire": {
+            ".write": "data.exists()",
+            ".validate": "newData.isNumber() && newData.val() <= now + 10800000"
+          },
+          "reglages": {
+            ".write": "data.parent().child('cree').exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['chrono', 'manches'])",
+            "chrono": {
+              ".validate": "newData.val() == 45 || newData.val() == 60 || newData.val() == 90"
+            },
+            "manches": {
+              ".validate": "newData.isNumber() && newData.val() >= 4 && newData.val() <= 8 && newData.val() % 1 == 0"
+            },
+            "$autre": {
+              ".validate": false
+            }
+          },
+          "joueurs": {
+            ".write": "data.parent().child('cree').exists()",
+            "$id": {
+              ".validate": "$id.matches(/^j[a-z0-9]{7}$/) && newData.hasChildren(['nom', 'couleur', 'arrivee'])",
+              "nom": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+              },
+              "couleur": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9 && newData.val() % 1 == 0"
+              },
+              "arrivee": {
+                ".validate": "newData.isNumber()"
+              },
+              "parti": {
+                ".validate": "newData.val() == true"
+              },
+              "$autre": {
+                ".validate": false
+              }
+            }
+          },
+          "presence": {
+            "$id": {
+              ".write": "!newData.exists() || root.child('motbidon/salles/' + $code + '/joueurs/' + $id).exists()",
+              "vu": {
+                ".validate": "newData.isNumber()"
+              },
+              "c": {
+                "$connexion": {
+                  ".validate": "newData.val() == true"
+                }
+              },
+              "$autre": {
+                ".validate": false
+              }
+            }
+          },
+          "etat": {
+            ".write": "data.parent().child('cree').exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['phase', 'partie', 'manche', 'debut'])",
+            "phase": {
+              ".validate": "newData.isString() && newData.val().matches(/^(salon|ecriture|vote|revelation|classement|podium)$/)"
+            },
+            "partie": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+            },
+            "manche": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 8"
+            },
+            "total": {
+              ".validate": "newData.isNumber() && newData.val() >= 4 && newData.val() <= 8"
+            },
+            "chrono": {
+              ".validate": "newData.isNumber() && newData.val() >= 30 && newData.val() <= 90"
+            },
+            "eclair": {
+              ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 7"
+            },
+            "debut": {
+              ".validate": "newData.isNumber() && newData.val() <= now"
+            },
+            "intro": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
+            },
+            "duree": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 600000"
+            },
+            "cartes": {
+              "$i": {
+                ".validate": "$i.matches(/^[0-7]$/) && newData.isString() && newData.val().matches(/^M[0-9]{2}$/)"
+              }
+            },
+            "vues": {
+              "$i": {
+                ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isString() && newData.val().matches(/^M[0-9]{2}$/)"
+              }
+            },
+            "ordre": {
+              "$i": {
+                ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isString() && newData.val().matches(/^(officielle|j[a-z0-9]{7})$/)"
+              }
+            },
+            "$autre": {
+              ".validate": false
+            }
+          },
+          "manches": {
+            "$cle": {
+              ".validate": "$cle.matches(/^p[0-9]{1,3}m[1-8]$/)",
+              "textes": {
+                "$id": {
+                  ".write": "root.child('motbidon/salles/' + $code + '/etat/phase').val() == 'ecriture' && $cle == 'p' + root.child('motbidon/salles/' + $code + '/etat/partie').val() + 'm' + root.child('motbidon/salles/' + $code + '/etat/manche').val()",
+                  ".validate": "$id.matches(/^j[a-z0-9]{7}$/) && newData.hasChildren(['t', 'a'])",
+                  "t": {
+                    ".validate": "newData.isString() && newData.val().length <= 200"
+                  },
+                  "a": {
+                    ".validate": "newData.val() == now"
+                  },
+                  "$autre": {
+                    ".validate": false
+                  }
+                }
+              },
+              "votes": {
+                "$id": {
+                  ".write": "root.child('motbidon/salles/' + $code + '/etat/phase').val() == 'vote' && $cle == 'p' + root.child('motbidon/salles/' + $code + '/etat/partie').val() + 'm' + root.child('motbidon/salles/' + $code + '/etat/manche').val()",
+                  ".validate": "$id.matches(/^j[a-z0-9]{7}$/)",
+                  "vrai": {
+                    ".validate": "newData.isString() && newData.val() != $id && (newData.val() == 'officielle' || root.child('motbidon/salles/' + $code + '/manches/' + $cle + '/textes/' + newData.val() + '/t').exists())"
+                  },
+                  "drole": {
+                    ".validate": "newData.isString() && newData.val() != $id && (newData.val() == 'officielle' || root.child('motbidon/salles/' + $code + '/manches/' + $cle + '/textes/' + newData.val() + '/t').exists())"
+                  },
+                  "$autre": {
+                    ".validate": false
+                  }
+                }
+              },
+              "$autre": {
+                ".validate": false
+              }
+            }
+          },
+          "$autre": {
+            ".validate": false
+          }
+        }
+      },
+      "$autre": {
+        ".validate": false
+      }
+    },
+    "touge": {
+      "ouvert": {
+        ".read": true
+      },
+      "activite": {
+        ".indexOn": ".value",
+        ".read": "query.orderByValue && query.limitToFirst == 1",
+        "$code": {
+          ".write": "$code.matches(/^[BCDFGHJKLMNPRSTVXZ]{4}$/) && (newData.exists() || !newData.parent().parent().child('salles').child($code).exists())",
+          ".validate": "newData.isNumber() && newData.val() <= now + 10800000 && newData.parent().parent().child('salles').child($code).exists()"
+        }
+      },
+      "salles": {
+        "$code": {
+          ".read": "$code.matches(/^[BCDFGHJKLMNPRSTVXZ]{4}$/)",
+          ".write": "!data.exists() || (!newData.exists() && (data.child('expire').val() < now || !data.child('joueurs').exists()))",
+          ".validate": "$code.matches(/^[BCDFGHJKLMNPRSTVXZ]{4}$/) && newData.hasChildren(['cree', 'expire', 'reglages', 'etat'])",
+          "cree": {
+            ".validate": "newData.isNumber() && (data.exists() ? newData.val() == data.val() : newData.val() == now)"
+          },
+          "expire": {
+            ".write": "data.exists()",
+            ".validate": "newData.isNumber() && newData.val() <= now + 10800000"
+          },
+          "reglages": {
+            ".write": "data.parent().child('cree').exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['col'])",
+            "col": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{2,20}$/)"
+            },
+            "$autre": {
+              ".validate": false
+            }
+          },
+          "joueurs": {
+            ".write": "data.parent().child('cree').exists()",
+            "$id": {
+              ".validate": "$id.matches(/^j[a-z0-9]{7}$/) && newData.hasChildren(['nom', 'couleur', 'voiture', 'arrivee'])",
+              "nom": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+              },
+              "couleur": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5 && newData.val() % 1 == 0"
+              },
+              "voiture": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{2,20}$/)"
+              },
+              "arrivee": {
+                ".validate": "newData.isNumber()"
+              },
+              "parti": {
+                ".validate": "newData.val() == true"
+              },
+              "$autre": {
+                ".validate": false
+              }
+            }
+          },
+          "presence": {
+            "$id": {
+              ".write": "!newData.exists() || root.child('touge/salles/' + $code + '/joueurs/' + $id).exists()",
+              "vu": {
+                ".validate": "newData.isNumber()"
+              },
+              "c": {
+                "$connexion": {
+                  ".validate": "newData.val() == true"
+                }
+              },
+              "$autre": {
+                ".validate": false
+              }
+            }
+          },
+          "etat": {
+            ".write": "data.parent().child('cree').exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['phase', 'partie', 'tour', 'debut'])",
+            "phase": {
+              ".validate": "newData.isString() && newData.val().matches(/^(salon|choix|recit|duel|verdict|podium)$/)"
+            },
+            "partie": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+            },
+            "tour": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+            },
+            "col": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{2,20}$/)"
+            },
+            "debut": {
+              ".validate": "newData.isNumber() && newData.val() <= now"
+            },
+            "intro": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
+            },
+            "duree": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 600000"
+            },
+            "imprevus": {
+              "$t": {
+                ".validate": "$t.matches(/^t[0-9]{1,2}$/) && newData.isString() && newData.val().matches(/^[a-z0-9]{2,20}$/)"
+              }
+            },
+            "raccourcis": {
+              "$t": {
+                ".validate": "$t.matches(/^t[0-9]{1,2}$/) && newData.val() == true"
+              }
+            },
+            "vus": {
+              "$t": {
+                ".validate": "$t.matches(/^t[0-9]{1,2}$/) && newData.val() == true"
+              }
+            },
+            "pilotes": {
+              "$id": {
+                ".validate": "$id.matches(/^j[a-z0-9]{7}$/) && newData.hasChildren(['pos', 'pneus', 'essence', 'turbos'])",
+                "pos": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+                },
+                "pneus": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99"
+                },
+                "essence": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99"
+                },
+                "turbos": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9"
+                },
+                "stand": {
+                  ".validate": "newData.val() == true"
+                },
+                "risque": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+                },
+                "limite": {
+                  ".validate": "newData.isString() && newData.val().matches(/^(prudent|normal)$/)"
+                },
+                "stands": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+                },
+                "sorties": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+                },
+                "duels": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+                },
+                "fini": {
+                  ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999"
+                },
+                "$autre": {
+                  ".validate": false
+                }
+              }
+            },
+            "recit": {
+              "$id": {
+                ".validate": "$id.matches(/^j[a-z0-9]{7}$/) && newData.hasChildren(['de', 'vers', 'fin', 'issue'])",
+                "de": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+                },
+                "vers": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+                },
+                "fin": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+                },
+                "issue": {
+                  ".validate": "newData.isString() && newData.val().matches(/^(ok|stand|sortie|perdu)$/)"
+                },
+                "allure": {
+                  ".validate": "newData.isString() && newData.val().matches(/^(prudent|normal|attaque|raccourci)$/)"
+                },
+                "turbo": {
+                  ".validate": "newData.val() == true"
+                },
+                "elan": {
+                  ".validate": "newData.val() == true"
+                },
+                "auto": {
+                  ".validate": "newData.val() == true"
+                },
+                "imprevu": {
+                  ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{2,20}$/)"
+                },
+                "evite": {
+                  ".validate": "newData.isString() && newData.val().matches(/^(prudent|allure)$/)"
+                },
+                "$autre": {
+                  ".validate": false
+                }
+              }
+            },
+            "duels": {
+              "$i": {
+                ".validate": "$i.matches(/^[0-9]$/) && newData.hasChildren(['lieu', 'fort', 'autre'])",
+                "lieu": {
+                  ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99"
+                },
+                "fort": {
+                  ".validate": "newData.isString() && newData.val().matches(/^j[a-z0-9]{7}$/)"
+                },
+                "autre": {
+                  ".validate": "newData.isString() && newData.val().matches(/^j[a-z0-9]{7}$/)"
+                },
+                "coteFort": {
+                  ".validate": "newData.isString() && newData.val().matches(/^(interieur|exterieur)$/)"
+                },
+                "coteAutre": {
+                  ".validate": "newData.isString() && newData.val().matches(/^(interieur|exterieur)$/)"
+                },
+                "gagnant": {
+                  ".validate": "newData.isString() && newData.val().matches(/^j[a-z0-9]{7}$/)"
+                },
+                "$autre": {
+                  ".validate": false
+                }
+              }
+            },
+            "$autre": {
+              ".validate": false
+            }
+          },
+          "choix": {
+            "$cle": {
+              ".validate": "$cle.matches(/^p[0-9]{1,3}t[0-9]{1,3}$/)",
+              "$id": {
+                ".write": "root.child('touge/salles/' + $code + '/etat/phase').val() == 'choix' && $cle == 'p' + root.child('touge/salles/' + $code + '/etat/partie').val() + 't' + root.child('touge/salles/' + $code + '/etat/tour').val() && root.child('touge/salles/' + $code + '/etat/pilotes/' + $id).exists()",
+                ".validate": "newData.hasChildren(['allure'])",
+                "allure": {
+                  ".validate": "newData.isString() && newData.val().matches(/^(prudent|normal|attaque|raccourci)$/)"
+                },
+                "turbo": {
+                  ".validate": "newData.val() == true"
+                },
+                "$autre": {
+                  ".validate": false
+                }
+              }
+            }
+          },
+          "cotes": {
+            "$cle": {
+              ".validate": "$cle.matches(/^p[0-9]{1,3}t[0-9]{1,3}$/)",
+              "$id": {
+                ".write": "root.child('touge/salles/' + $code + '/etat/phase').val() == 'duel' && $cle == 'p' + root.child('touge/salles/' + $code + '/etat/partie').val() + 't' + root.child('touge/salles/' + $code + '/etat/tour').val() && root.child('touge/salles/' + $code + '/etat/pilotes/' + $id).exists()",
+                ".validate": "newData.isString() && newData.val().matches(/^(interieur|exterieur)$/)"
+              }
+            }
+          },
+          "$autre": {
+            ".validate": false
+          }
+        }
+      },
+      "$autre": {
+        ".validate": false
+      }
+    },
+    "chefderang": {
+      "ouvert": {
+        ".read": true
+      },
+      "activite": {
+        ".indexOn": ".value",
+        ".read": "query.orderByValue && query.limitToFirst == 1",
+        "$code": {
+          ".write": "$code.matches(/^[BCDFGHJKLMNPRSTVXZ]{4}$/) && (newData.exists() || !newData.parent().parent().child('salles').child($code).exists())",
+          ".validate": "newData.isNumber() && newData.val() <= now + 10800000 && newData.parent().parent().child('salles').child($code).exists()"
+        }
+      },
+      "salles": {
+        "$code": {
+          ".read": "$code.matches(/^[BCDFGHJKLMNPRSTVXZ]{4}$/)",
+          ".write": "!data.exists() || (!newData.exists() && (data.child('expire').val() < now || !data.child('joueurs').exists()))",
+          ".validate": "$code.matches(/^[BCDFGHJKLMNPRSTVXZ]{4}$/) && newData.hasChildren(['cree', 'expire', 'etat'])",
+          "cree": {
+            ".validate": "newData.isNumber() && (data.exists() ? newData.val() == data.val() : newData.val() == now)"
+          },
+          "expire": {
+            ".write": "data.exists()",
+            ".validate": "newData.isNumber() && newData.val() <= now + 10800000"
+          },
+          "jeune": {
+            ".write": "data.parent().child('cree').exists()",
+            ".validate": "newData.isString() && newData.val().matches(/^j[a-z0-9]{7}$/)"
+          },
+          "joueurs": {
+            ".write": "data.parent().child('cree').exists()",
+            "$id": {
+              ".validate": "$id.matches(/^j[a-z0-9]{7}$/) && newData.hasChildren(['nom', 'couleur', 'arrivee'])",
+              "nom": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+              },
+              "couleur": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9 && newData.val() % 1 == 0"
+              },
+              "arrivee": {
+                ".validate": "newData.isNumber()"
+              },
+              "parti": {
+                ".validate": "newData.val() == true"
+              },
+              "$autre": {
+                ".validate": false
+              }
+            }
+          },
+          "presence": {
+            "$id": {
+              ".write": "!newData.exists() || root.child('chefderang/salles/' + $code + '/joueurs/' + $id).exists()",
+              "vu": {
+                ".validate": "newData.isNumber()"
+              },
+              "c": {
+                "$connexion": {
+                  ".validate": "newData.val() == true"
+                }
+              },
+              "$autre": {
+                ".validate": false
+              }
+            }
+          },
+          "etat": {
+            ".write": "data.parent().child('cree').exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['phase', 'partie', 'manche', 'coup', 'debut'])",
+            "phase": {
+              ".validate": "newData.isString() && newData.val().matches(/^(salon|marche|sens|service|choix|podium)$/)"
+            },
+            "partie": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999 && newData.val() % 1 == 0"
+            },
+            "manche": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999 && newData.val() % 1 == 0"
+            },
+            "coup": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999 && newData.val() % 1 == 0"
+            },
+            "debut": {
+              ".validate": "newData.isNumber() && newData.val() <= now"
+            },
+            "table": {
+              ".validate": "newData.isString() && newData.val().length <= 89 && newData.val().matches(/^j[a-z0-9]{7}( j[a-z0-9]{7})*$/)"
+            },
+            "ordre": {
+              ".validate": "newData.isString() && newData.val().length <= 89 && newData.val().matches(/^j[a-z0-9]{7}( j[a-z0-9]{7})*$/)"
+            },
+            "chef": {
+              ".validate": "newData.isString() && newData.val().matches(/^j[a-z0-9]{7}$/)"
+            },
+            "sens": {
+              ".validate": "newData.isString() && newData.val().matches(/^(horaire|antihoraire)$/)"
+            },
+            "tour": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9 && newData.val() % 1 == 0"
+            },
+            "court": {
+              ".validate": "newData.val() == true"
+            },
+            "marche": {
+              ".validate": "newData.isString() && newData.val().length <= 43 && newData.val().matches(/^I[0-9][0-9]( I[0-9][0-9])*$/)"
+            },
+            "pioche": {
+              ".validate": "newData.isString() && newData.val().length <= 319 && newData.val().matches(/^I[0-9][0-9]( I[0-9][0-9])*$/)"
+            },
+            "defausse": {
+              ".validate": "newData.isString() && newData.val().length <= 319 && newData.val().matches(/^I[0-9][0-9]( I[0-9][0-9])*$/)"
+            },
+            "reste": {
+              ".validate": "newData.isString() && newData.val().matches(/^I[0-9][0-9]$/)"
+            },
+            "menus": {
+              "jour": {
+                "pioche": {
+                  ".validate": "newData.isString() && newData.val().length <= 59 && newData.val().matches(/^M[0-9][0-9]( M[0-9][0-9])*$/)"
+                },
+                "defausse": {
+                  ".validate": "newData.isString() && newData.val().length <= 59 && newData.val().matches(/^M[0-9][0-9]( M[0-9][0-9])*$/)"
+                },
+                "$autre": {
+                  ".validate": false
+                }
+              },
+              "gourmand": {
+                "pioche": {
+                  ".validate": "newData.isString() && newData.val().length <= 59 && newData.val().matches(/^M[0-9][0-9]( M[0-9][0-9])*$/)"
+                },
+                "defausse": {
+                  ".validate": "newData.isString() && newData.val().length <= 59 && newData.val().matches(/^M[0-9][0-9]( M[0-9][0-9])*$/)"
+                },
+                "$autre": {
+                  ".validate": false
+                }
+              },
+              "degustation": {
+                "pioche": {
+                  ".validate": "newData.isString() && newData.val().length <= 59 && newData.val().matches(/^M[0-9][0-9]( M[0-9][0-9])*$/)"
+                },
+                "defausse": {
+                  ".validate": "newData.isString() && newData.val().length <= 59 && newData.val().matches(/^M[0-9][0-9]( M[0-9][0-9])*$/)"
+                },
+                "$autre": {
+                  ".validate": false
+                }
+              },
+              "$autre": {
+                ".validate": false
+              }
+            },
+            "places": {
+              "$id": {
+                ".validate": "$id.matches(/^j[a-z0-9]{7}$/) && newData.hasChildren(['menu', 'points', 'servis'])",
+                "menu": {
+                  ".validate": "newData.isString() && newData.val().matches(/^M[0-9][0-9]$/)"
+                },
+                "garde": {
+                  ".validate": "newData.isString() && newData.val().length <= 319 && newData.val().matches(/^I[0-9][0-9]( I[0-9][0-9])*$/)"
+                },
+                "points": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99 && newData.val() % 1 == 0"
+                },
+                "servis": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99 && newData.val() % 1 == 0"
+                },
+                "$autre": {
+                  ".validate": false
+                }
+              }
+            },
+            "coups": {
+              "$i": {
+                ".validate": "$i.matches(/^c[0-9]$/) && newData.hasChildren(['j', 'c'])",
+                "j": {
+                  ".validate": "newData.isString() && newData.val().matches(/^j[a-z0-9]{7}$/)"
+                },
+                "c": {
+                  ".validate": "newData.isString() && newData.val().matches(/^I[0-9][0-9]$/)"
+                },
+                "m": {
+                  ".validate": "newData.isString() && newData.val().matches(/^M[0-9][0-9]$/)"
+                },
+                "u": {
+                  ".validate": "newData.isString() && newData.val().length <= 19 && newData.val().matches(/^I[0-9][0-9]( I[0-9][0-9])*$/)"
+                },
+                "p": {
+                  ".validate": "newData.isString() && newData.val().matches(/^j[a-z0-9]{7}$/)"
+                },
+                "$autre": {
+                  ".validate": false
+                }
+              }
+            },
+            "$autre": {
+              ".validate": false
+            }
+          },
+          "$autre": {
+            ".validate": false
+          }
+        }
+      },
+      "$autre": {
+        ".validate": false
+      }
+    }
+  }
+}

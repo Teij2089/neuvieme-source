@@ -13,7 +13,7 @@ import { RETRO6 } from '../../episodes/retro-six.mjs';
 
 const OUT = EP.docs;
 const OTHER = EPISODES.filter((e) => e.slug && e.slug !== EP.slug).map((e) => e.slug); // sous-dossiers des autres épisodes, à préserver
-const APART = ['3d', 'mot-bidon', 'touge', 'cest-pour-ca', 'qui-en-veut']; // l’application 3D (dossier 3d/), Mot Bidon (dossier mot-bidon/), Touge (dossier touge/), C’est pour ça ! (dossier cest-pour-ca/) et Qui en veut ? (dossier qui-en-veut/) sont publiés à côté : ni effacés, ni mis en cache par ce jeu
+const APART = ['3d', 'mot-bidon', 'touge', 'cest-pour-ca', 'qui-en-veut', 'chef-de-rang']; // l’application 3D (dossier 3d/), Mot Bidon (dossier mot-bidon/), Touge (dossier touge/), C’est pour ça ! (dossier cest-pour-ca/), Qui en veut ? (dossier qui-en-veut/) et Le Chef de Rang (dossier chef-de-rang/) sont publiés à côté : ni effacés, ni mis en cache par ce jeu
 // L'accueil du site (épisode 1 seulement) mène aussi à Touge, juste au-dessus de la liste des enquêtes.
 // Le lien est ajouté ici et non dans src/app/ : les pages et la version des enquêtes ne changent pas.
 const TOUGE = EP.slug ? '' : `<template id="touge"><div style="margin-top:2rem;text-align:left"><h2 style="font-size:1.1rem">Un autre jeu</h2><ul class="list"><li><a class="item" href="touge/"><span class="tag" aria-hidden="true">🏁</span><span class="grow"><b>Touge</b><span class="sub">La course de col au tour par tour, chacun sur son téléphone</span></span><span aria-hidden="true">→</span></a></li></ul></div></template>
