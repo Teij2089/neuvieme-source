@@ -1,0 +1,86 @@
+/* Kit à imprimer : fond blanc, encre noire, une couleur par famille d'ingrédients. */
+:root { --orange: #ff8a3c; --encre: #1c1a1e; --coupe: .25mm dashed #888; }
+.F { --c: #cf2e45; --clair: #f6c9cf; --sur: #fff; } .L { --c: #2f8043; --clair: #cfe6d2; --sur: #fff; } .P { --c: #f5c42c; --clair: #fdf0c0; --sur: #1c1a1e; }
+.S { --c: #a0479f; --clair: #ecd2ec; --sur: #fff; } .B { --c: #1f70b8; --clair: #cbe1f4; --sur: #fff; }
+@page { size: A4 portrait; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font: 500 11pt/1.36 Bricolage, 'DejaVu Sans', sans-serif; word-spacing: .05em; color: var(--encre); background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+ul, ol { list-style: none; } b, strong { font-weight: 800; } i, em { font-style: normal; } u { font-family: 'DejaVu Sans Mono', monospace; font-weight: 700; font-size: .93em; text-decoration: none; }
+h1, h2, h3 { font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.page { width: 210mm; height: 297mm; overflow: hidden; break-after: page; break-inside: avoid; }
+.page:last-child { break-after: auto; }
+.dessin { display: block; } .dessin path, .dessin circle { stroke: var(--encre); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.dessin .c { fill: var(--c); } .dessin .p { fill: var(--clair); } .dessin .b { fill: #fff; }
+.pastille { display: inline-block; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--c); color: var(--sur); font-weight: 800; line-height: 1.5em; text-align: center; }
+.num { flex: none; width: 7mm; height: 7mm; border: .45mm solid var(--encre); border-radius: 50%; font-size: 11pt; line-height: 6mm; text-align: center; }
+
+/* Couverture : le titre sous la cloche */
+.couverture { padding: 26mm 18mm 22mm; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.bouton { width: 20mm; height: 20mm; margin: 0 auto -6mm; border: 2mm solid var(--encre); border-radius: 50%; background: #fff; }
+.dome { position: relative; width: 158mm; margin: 0 auto; height: 104mm; padding: 32mm 14mm 0; border-radius: 79mm 79mm 0 0 / 92mm 92mm 0 0; background: var(--orange); }
+.dome h1 span { display: block; } .dome h1 { font-size: 86pt; line-height: .92; letter-spacing: -.045em; }
+.plateau { width: 172mm; height: 7mm; margin: 0 auto; border-radius: 0 0 7mm 7mm; background: var(--encre); }
+.sous { margin-top: 15mm; font-weight: 700; font-size: 25pt; line-height: 1.22; } .sous span { display: block; white-space: nowrap; }
+.frise { display: flex; gap: 9mm; margin-top: 13mm; } .frise .dessin { width: 19mm; height: 19mm; }
+.infos { margin-top: 12mm; font-weight: 700; font-size: 18pt; }
+.mention { margin-top: auto; padding: 4mm 11mm; border: .8mm solid var(--encre); font-weight: 800; font-size: 20pt; }
+
+/* Règles */
+.texte-page { padding: 14mm 17mm; display: flex; flex-direction: column; }
+.texte-page h1 { font-size: 32pt; } .texte-page h2 { font-size: 15.5pt; margin-bottom: .8mm; }
+.chapeau { font-weight: 600; }
+.regles { font-size: 11pt; justify-content: space-between; }
+.regles li { position: relative; padding-left: 5mm; margin-top: 1mm; }
+.regles li::before { content: ''; position: absolute; left: .8mm; top: .56em; width: 1.7mm; height: 1.7mm; border-radius: 50%; background: var(--orange); }
+.phase { display: flex; gap: 4mm; } .phase h3 { font-size: 13.5pt; line-height: 7mm; } .phase .num { background: var(--orange); }
+
+/* Guide de l'hôte et carte Mémo */
+.guide { font-size: 10.5pt; gap: 4mm; }
+.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 9mm; }
+.etapes { display: flex; flex-direction: column; gap: 2.4mm; margin-top: 2mm; } .etapes li, .phases li { display: flex; gap: 3mm; } .etapes p { padding-top: .8mm; }
+.memo { margin-top: auto; padding: 6mm; border: var(--coupe); }
+.titre-memo { height: 11mm; margin-bottom: 4.5mm; background: var(--orange); font-weight: 800; font-size: 19pt; line-height: 11mm; text-align: center; }
+.memo h3 { font-size: 13pt; margin-bottom: 2mm; }
+.tables { display: grid; grid-template-columns: 56mm 1fr; gap: 10mm; margin-bottom: 4mm; }
+.ligne { display: flex; align-items: center; gap: 3mm; height: 9mm; font-weight: 700; font-size: 13pt; } .ligne .dessin { width: 8mm; height: 8mm; } .ligne .pastille { font-size: 11.5pt; }
+.niveau { height: 10mm; margin-bottom: 1.6mm; padding: 0 3mm; font-size: 12pt; } .niveau span { margin-left: auto; font-weight: 500; } .niveau strong { width: 19mm; text-align: right; }
+.pourboire { font-weight: 600; margin-top: 2.5mm; }
+.phases { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 8mm; } .phases .num { background: var(--orange); }
+
+/* Exemple de partie */
+.exemple { font-size: 9.9pt; line-height: 1.35; } .exemple .intro { display: grid; gap: 1.5mm; margin: 2.5mm 0 4mm; font-weight: 600; }
+.colonnes { columns: 2; column-gap: 8mm; }
+.manche { break-inside: avoid; margin-bottom: 3.6mm; padding: 2.6mm 3.2mm 3mm; border: .3mm solid #b9b4bd; border-radius: 2mm; }
+.manche h3 { font-size: 12.5pt; margin-bottom: 1mm; line-height: 1.25; } .manche h3 span { display: block; font-size: 10pt; font-weight: 600; letter-spacing: 0; }
+.marche { margin-bottom: 1mm; padding-bottom: 1.2mm; border-bottom: .2mm solid #d8d4db; }
+.exemple .pastille { width: 1.45em; height: 1.45em; font-size: .78em; line-height: 1.45em; vertical-align: .08em; margin-right: .2em; }
+.fin { margin-top: 3mm; padding: 4mm 5mm; border: .7mm solid var(--orange); border-radius: 2mm; font-size: 10.5pt; }
+
+/* Feuille de score */
+.score { padding: 11mm 11mm 10mm; } .score h1 { font-size: 26pt; } .aide { margin: 1mm 0 3mm; font-size: 9.5pt; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; } .c0 { width: 15mm; } .c1 { width: 27mm; }
+th, td { height: 6mm; border: .2mm solid #777; } th { padding-left: 1.5mm; font-weight: 600; font-size: 9pt; line-height: 1; text-align: left; white-space: nowrap; }
+tbody { border: .6mm solid var(--encre); } tbody tr:last-child > * { background: #f0edf1; font-weight: 800; }
+.n { padding: 0; font-weight: 800; font-size: 15pt; text-align: center; } .n small { display: block; margin-bottom: .8mm; font-size: 7.5pt; font-weight: 600; }
+thead { border: .6mm solid var(--encre); } thead th { height: 12mm; font-size: 12pt; font-weight: 800; }
+tfoot { border: .9mm solid var(--encre); } tfoot th, tfoot td { height: 10mm; font-size: 13pt; font-weight: 800; }
+
+/* Planches de 9 cartes : 63 × 88 mm (format des pochettes de cartes à jouer), un seul trait de coupe entre deux cartes */
+.planche { padding: 16.5mm 10.5mm; }
+.grille { display: grid; grid-template: repeat(3, 88mm) / repeat(3, 63mm); }
+.carte { position: relative; padding: 4mm; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.carte::after { content: ''; position: absolute; inset: 0 -.125mm -.125mm 0; border-right: var(--coupe); border-bottom: var(--coupe); }
+.carte:nth-child(-n+3)::after { border-top: var(--coupe); } .carte:nth-child(3n+1)::after { border-left: var(--coupe); }
+.bande { flex: none; width: 100%; height: 11mm; display: flex; align-items: center; font-weight: 800; }
+.bande em { margin-left: auto; font-weight: 600; font-size: 10.5pt; }
+.nom { width: 100%; display: flex; align-items: center; justify-content: center; font-weight: 800; line-height: 1.06; letter-spacing: -.02em; } .nom span { max-width: 100%; text-wrap: balance; }
+.ingredient .bande { gap: 2.2mm; padding: 0 2.5mm 0 1.75mm; border-radius: 5.5mm; background: var(--c); color: var(--sur); font-size: 14pt; }
+.ingredient .bande i { width: 7.5mm; height: 7.5mm; border-radius: 50%; background: #fff; color: var(--encre); line-height: 7.5mm; }
+.ingredient .dessin { flex: none; width: 19mm; height: 19mm; margin-bottom: 3mm; }
+.ingredient .nom { flex: 1; min-height: 0; font-size: var(--ingredient); }
+.menu .bande, .niveau { border: .5mm solid var(--encre); } .menu .bande { padding: 0 2.5mm; font-size: 10.3pt; white-space: nowrap; }
+.jour .bande, .niveau.jour { background: #fff; } .gourmand .bande, .niveau.gourmand { background: var(--orange); } .degustation .bande, .niveau.degustation { background: var(--encre); color: #fff; }
+.menu .nom { height: 16mm; margin-top: 4mm; font-size: var(--menu); }
+.pastilles { display: flex; gap: 1.4mm; margin-top: 3mm; font-size: 16pt; } .pastilles .pastille { width: 9mm; height: 9mm; line-height: 9mm; }
+.formule { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; column-gap: 1.2mm; font-weight: 600; font-size: 12pt; line-height: 1.3; } .terme { white-space: nowrap; }
+.points { flex: none; font-weight: 700; font-size: 13pt; line-height: 1; } .points b { font-size: 26pt; letter-spacing: -.03em; }
