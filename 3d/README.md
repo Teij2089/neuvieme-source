@@ -9,6 +9,7 @@ Même jeu (coopératif, 1 à 4 téléphones reliés par QR code, 3 actes, codes 
 | 1 | **Grandeur nature** — Une enquête à Merlevent, haut Jura | https://teij2089.github.io/neuvieme-source/3d/grandeur-nature/ |
 | 2 | **Un quart de tour** — Une enquête en mer du Nord, plateforme Alcyon | https://teij2089.github.io/neuvieme-source/3d/un-quart-de-tour/ |
 | 3 | **Le dos tourné** — Une enquête à Corvanne, au Comptoir Saint-Éloi | https://teij2089.github.io/neuvieme-source/3d/le-dos-tourne/ |
+| 4 | **À tour de rôle** — Une enquête au château de Vireval | https://teij2089.github.io/neuvieme-source/3d/a-tour-de-role/ |
 
 ## Ce qui est partagé avec le jeu d'origine, et ce qui ne l'est pas
 
