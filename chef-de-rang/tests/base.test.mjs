@@ -35,8 +35,8 @@ test('règles : une partie entière à dix joueurs passe, coup par coup', async 
   for (; e.phase !== 'podium'; n++) { await oui('PUT', S + '/etat', J.ranger(e)); assert.deepEqual({ ...J.relire(await E.lire(S + '/etat')), debut: 0 }, { ...e, debut: 0 }); e = J.jouerPour(e, TS); }
   await oui('PUT', S + '/etat', J.ranger(e)); assert.ok(n > 20);
 });
-test('le fichier à coller dans la console réunit les règles des trois jeux, et l’émulateur l’accepte', async () => {
-  assert.equal(fs.readFileSync(COMPLETES, 'utf8'), reunir(), 'une des trois règles a changé : npm run regles'); await E.regler(reunir()); for (const c of ['motbidon', 'touge', 'chefderang']) await oui('GET', c + '/ouvert'); await non('GET', 'courses/ouvert');
+test('le fichier à coller dans la console réunit les règles des quatre jeux, et l’émulateur l’accepte', async () => {
+  assert.equal(fs.readFileSync(COMPLETES, 'utf8'), reunir(), 'une des quatre règles a changé : npm run regles'); await E.regler(reunir()); for (const c of ['motbidon', 'touge', 'chefderang', 'verdict']) await oui('GET', c + '/ouvert'); await non('GET', 'courses/ouvert');
 });
 
 test('une salle, de la création à la fermeture', { timeout: 20000 }, async (t) => { t.after(() => B.fermerBase());

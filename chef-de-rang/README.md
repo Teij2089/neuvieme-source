@@ -12,12 +12,12 @@ Les règles et les listes de cartes validées sont dans [`REGLES.md`](REGLES.md)
 
 ## Avant la toute première partie : publier les règles de la base (une seule fois)
 
-Le jeu partage la Realtime Database du projet Firebase `liste-courses-867a9` avec Mot Bidon et Touge. Il n'écrit que sous `chefderang/`. Tant que ce chemin n'est pas autorisé, « Créer une partie » affiche « Le jeu n'est pas encore branché ».
+Le jeu partage la Realtime Database du projet Firebase `liste-courses-867a9` avec Mot Bidon, Touge et Le Verdict. Il n'écrit que sous `chefderang/`. Tant que ce chemin n'est pas autorisé, « Créer une partie » affiche « Le jeu n'est pas encore branché ».
 
 1. Ouvrir la [console Firebase](https://console.firebase.google.com/project/liste-courses-867a9/database), « Realtime Database », onglet « Règles ».
-2. Tout remplacer par le contenu de [`base/regles-completes.json`](base/regles-completes.json), qui réunit les règles des trois jeux, puis « Publier ».
+2. Tout remplacer par le contenu de [`base/regles-completes.json`](base/regles-completes.json), qui réunit les règles des quatre jeux (Le Verdict compris), puis « Publier ».
 
-Si la console contient un autre bloc que `motbidon` et `touge`, ne pas tout remplacer : ajouter seulement le bloc `"chefderang": { … }` de [`base/regles.json`](base/regles.json) à côté des autres.
+Si la console contient un autre bloc que `motbidon`, `touge`, `chefderang` et `verdict`, ne pas tout remplacer : ajouter seulement le bloc `"chefderang": { … }` de [`base/regles.json`](base/regles.json) à côté des autres.
 
 ## Le code d'accès
 
@@ -47,7 +47,7 @@ Tout se passe dans ce dossier, qui a ses propres dépendances (`npm install`).
 | `npm run test:rapide` | Teste les règles du jeu et celles de la base |
 | `npm test` | Teste tout, avec des parties sur des téléphones simulés |
 | `npm run cartes` | Refait `cartes.json` à partir de `REGLES.md` |
-| `npm run regles` | Refait `base/regles-completes.json` à partir des règles des trois jeux |
+| `npm run regles` | Refait `base/regles-completes.json` à partir des règles des quatre jeux |
 
 `npm start` et les tests ont besoin de Java 11 ou plus, pour l'émulateur officiel de Firebase. `npm test` a aussi besoin de Playwright et de son navigateur. Aucun test ne touche à la vraie base.
 
